@@ -13,7 +13,8 @@ using TextBlock = System.Windows.Controls.TextBlock;
 namespace LauncherApp.App.Views;
 
 /// <summary>
-/// Personalizar: tema principal, cor de destaque (original, uma só, uma por tema) e tema por parte do app.
+/// Personalizar: tema principal, cor de destaque (original, uma só, uma por tema), tema por parte do app,
+/// imagens próprias e Wallpaper Engine.
 /// Cada mudança é salva e aplicada na hora; a prévia à direita mostra a janela inteira em miniatura.
 /// </summary>
 public partial class CustomizePage : Page
@@ -30,6 +31,7 @@ public partial class CustomizePage : Page
     public CustomizePage()
     {
         InitializeComponent();
+        InitMedia();
         LocalizationService.LanguageChanged += (_, _) => Refresh();
         LibraryStore.Instance.Reloaded += (_, _) => FillPreviewItems();
         Loaded += (_, _) =>
@@ -81,6 +83,7 @@ public partial class CustomizePage : Page
             BuildQuick();
             BuildRegions(a);
             UpdatePreview(a);
+            RefreshMedia(a);
         }
         finally
         {
@@ -297,13 +300,15 @@ public partial class CustomizePage : Page
 
     private void OnTab(object sender, RoutedEventArgs e)
     {
-        if (ColorsPanel is null || WherePanel is null)
+        if (ColorsPanel is null || WherePanel is null || MinePanel is null || WePanel is null)
         {
             return;
         }
 
         ColorsPanel.Visibility = TabColors.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         WherePanel.Visibility = TabWhere.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        MinePanel.Visibility = TabMine.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        WePanel.Visibility = TabWe.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void OnMode(object sender, RoutedEventArgs e)

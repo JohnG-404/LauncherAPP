@@ -35,8 +35,11 @@ public partial class MainWindow : FluentWindow
         };
 
         // Desinstalação entregue a um launcher (Steam, Epic...): reescaneia quando o usuário volta para cá.
+        StateChanged += (_, _) => MediaService.Instance.SetMinimized(WindowState == WindowState.Minimized);
+
         Activated += async (_, _) =>
         {
+            MediaService.Instance.WindowActivated();
             if (LibraryStore.Instance.PendingRescan)
             {
                 await LibraryStore.Instance.RescanAsync();

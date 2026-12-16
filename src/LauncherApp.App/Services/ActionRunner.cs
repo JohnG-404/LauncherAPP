@@ -13,8 +13,14 @@ public static class ActionRunner
     private const int ErrorElevationRequired = 740;
     private const int ErrorCancelled = 1223;
 
-    public static void Open(AppItemViewModel item) =>
-        Run(LaunchPlan.Open(item.Item.Entry, item.Item.LaunchArgs), item.Name);
+    public static void Open(AppItemViewModel item)
+    {
+        var process = Run(LaunchPlan.Open(item.Item.Entry, item.Item.LaunchArgs), item.Name);
+        if (item.IsGame)
+        {
+            MediaService.Instance.GameLaunched(process);
+        }
+    }
 
     public static void OpenFolder(AppItemViewModel item) => Run(LaunchPlan.OpenFolder(item.Item.Entry), item.Name);
 
