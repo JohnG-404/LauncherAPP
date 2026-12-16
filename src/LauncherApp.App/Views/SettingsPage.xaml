@@ -1,0 +1,46 @@
+<Page
+    x:Class="LauncherApp.App.Views.SettingsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <StackPanel Margin="32,24,32,24">
+        <TextBlock
+            Margin="0,0,0,24"
+            FontSize="28"
+            FontWeight="SemiBold"
+            Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+            Text="{DynamicResource Nav_Settings}" />
+
+        <TextBlock
+            Margin="0,0,0,6"
+            Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+            Text="{DynamicResource Settings_Language}" />
+        <ComboBox
+            x:Name="LanguageBox"
+            Width="260"
+            Margin="0,0,0,20"
+            HorizontalAlignment="Left"
+            SelectionChanged="OnLanguageChanged">
+            <ComboBoxItem Content="Português (Brasil)" Tag="pt-BR" />
+            <ComboBoxItem Content="English" Tag="en" />
+        </ComboBox>
+
+        <TextBlock
+            Margin="0,0,0,6"
+            Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+            Text="{DynamicResource Settings_Theme}" />
+        <ComboBox
+            x:Name="ThemeBox"
+            Width="260"
+            Margin="0,0,0,20"
+            HorizontalAlignment="Left"
+            SelectionChanged="OnThemeChanged">
+            <ComboBoxItem Content="{DynamicResource Theme_Dark}" Tag="Dark" />
+            <ComboBoxItem Content="{DynamicResource Theme_Light}" Tag="Light" />
+        </ComboBox>
+
+        <TextBlock Foreground="{DynamicResource TextFillColorSecondaryBrush}">
+            <Run Text="{DynamicResource Settings_Version}" />
+            <Run x:Name="VersionRun" />
+        </TextBlock>
+    </StackPanel>
+</Page>
