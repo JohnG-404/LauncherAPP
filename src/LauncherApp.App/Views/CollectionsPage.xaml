@@ -1,0 +1,127 @@
+<Page
+    x:Class="LauncherApp.App.Views.CollectionsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:svc="clr-namespace:LauncherApp.App.Services"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    xmlns:vm="clr-namespace:LauncherApp.App.ViewModels">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Border
+            Padding="28,18,28,14"
+            svc:ThemeManager.Region="Topo"
+            Background="{DynamicResource Theme.Bg}">
+            <DockPanel>
+                <ui:Button
+                    Appearance="Primary"
+                    Click="OnNewCollection"
+                    Content="{DynamicResource Action_NewCollection}"
+                    DockPanel.Dock="Right"
+                    Icon="{ui:SymbolIcon Add24}" />
+                <TextBlock
+                    VerticalAlignment="Center"
+                    FontFamily="{DynamicResource Theme.FontDisplay}"
+                    FontSize="28"
+                    FontWeight="SemiBold"
+                    Foreground="{DynamicResource Theme.Ink}"
+                    Text="{DynamicResource Nav_Collections}" />
+            </DockPanel>
+        </Border>
+
+        <ScrollViewer
+            Grid.Row="1"
+            Padding="28,6,28,24"
+            svc:ThemeManager.Region="Estantes"
+            VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+                <TextBlock
+                    x:Name="EmptyText"
+                    MaxWidth="520"
+                    Margin="0,60,0,0"
+                    HorizontalAlignment="Center"
+                    Foreground="{DynamicResource Theme.Ink2}"
+                    Text="{DynamicResource Empty_Collections}"
+                    TextAlignment="Center"
+                    TextWrapping="Wrap" />
+                <ItemsControl x:Name="CollectionsList">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="{x:Type vm:CollectionViewModel}">
+                            <StackPanel Margin="0,0,0,14">
+                                <DockPanel Margin="0,0,0,12">
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                        <ui:Button
+                                            Appearance="Transparent"
+                                            Click="OnRename"
+                                            Icon="{ui:SymbolIcon Rename24}"
+                                            ToolTip="{DynamicResource Action_Rename}" />
+                                        <ui:Button
+                                            Margin="4,0,0,0"
+                                            Appearance="Transparent"
+                                            Click="OnDelete"
+                                            Icon="{ui:SymbolIcon Delete24}"
+                                            ToolTip="{DynamicResource Action_DeleteCollection}" />
+                                    </StackPanel>
+                                    <TextBlock
+                                        VerticalAlignment="Center"
+                                        FontFamily="{DynamicResource Theme.FontDisplay}"
+                                        FontSize="{DynamicResource Theme.ShelfTitleSize}"
+                                        FontWeight="SemiBold"
+                                        Foreground="{DynamicResource Theme.Ink}"
+                                        Text="{Binding Name}" />
+                                    <TextBlock
+                                        Margin="10,0,0,0"
+                                        VerticalAlignment="Center"
+                                        Foreground="{DynamicResource Theme.Ink2}"
+                                        Text="{Binding Items.Count}" />
+                                    <Border
+                                        Height="1"
+                                        Margin="16,0,12,0"
+                                        VerticalAlignment="Center"
+                                        Background="{DynamicResource Theme.ShelfLine}" />
+                                </DockPanel>
+                                <TextBlock
+                                    Margin="0,0,0,12"
+                                    Foreground="{DynamicResource Theme.Ink2}"
+                                    Text="{DynamicResource Empty_Collection}">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Items.Count}" Value="0">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                <ItemsControl ItemsSource="{Binding Items}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <WrapPanel />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate DataType="{x:Type vm:AppItemViewModel}">
+                                            <Button
+                                                Margin="0,0,14,18"
+                                                Click="OnCoverClick"
+                                                ContextMenuOpening="OnCoverContextMenu"
+                                                Style="{StaticResource BareButton}"
+                                                Tag="{Binding DataContext.Id, RelativeSource={RelativeSource AncestorType=ItemsControl, AncestorLevel=2}}">
+                                                <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource CoverTemplate}" />
+                                            </Button>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</Page>

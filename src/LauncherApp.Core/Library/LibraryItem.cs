@@ -18,6 +18,9 @@ public sealed record LibraryItem
 
     public AppKind? KindOverride { get; init; }
 
+    /// <summary>Argumentos extras ao abrir (itens adicionados manualmente).</summary>
+    public string? LaunchArgs { get; init; }
+
     public string DisplayName => string.IsNullOrWhiteSpace(CustomName) ? Entry.Name : CustomName;
 
     public AppKind Kind => KindOverride ?? Entry.Kind;

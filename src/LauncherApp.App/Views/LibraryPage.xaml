@@ -4,95 +4,26 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:svc="clr-namespace:LauncherApp.App.Services"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
     xmlns:vm="clr-namespace:LauncherApp.App.ViewModels"
     d:DataContext="{d:DesignInstance Type=vm:LibraryViewModel}"
     mc:Ignorable="d">
     <Page.Resources>
-        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
-
-        <!--  Ícone do app, ou as iniciais num quadrado colorido quando não há ícone  -->
-        <DataTemplate x:Key="AppGlyph" DataType="{x:Type vm:AppItemViewModel}">
-            <Grid>
-                <Border Background="{Binding InitialsBrush}" CornerRadius="10">
-                    <TextBlock
-                        HorizontalAlignment="Center"
-                        VerticalAlignment="Center"
-                        FontWeight="SemiBold"
-                        Foreground="White"
-                        Text="{Binding Initials}" />
-                </Border>
-                <Border Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" CornerRadius="10">
-                    <Border.Style>
-                        <Style TargetType="Border">
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding Icon}" Value="{x:Null}">
-                                    <Setter Property="Visibility" Value="Collapsed" />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </Border.Style>
-                    <Image
-                        Margin="6"
-                        RenderOptions.BitmapScalingMode="HighQuality"
-                        Source="{Binding Icon}" />
-                </Border>
-            </Grid>
+        <!--  Uma capa clicável: clique seleciona (vai para a vitrine), duplo clique abre, botão direito mostra o menu  -->
+        <DataTemplate x:Key="ShelfCover" DataType="{x:Type vm:AppItemViewModel}">
+            <Button
+                Margin="0,0,14,18"
+                Command="{Binding DataContext.SelectCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                CommandParameter="{Binding}"
+                ContextMenuOpening="OnItemContextMenu"
+                MouseDoubleClick="OnItemDoubleClick"
+                Style="{StaticResource BareButton}">
+                <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource CoverTemplate}" />
+            </Button>
         </DataTemplate>
 
-        <DataTemplate x:Key="CardTemplate" DataType="{x:Type vm:AppItemViewModel}">
-            <Border
-                Width="148"
-                Height="148"
-                Padding="12"
-                Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
-                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
-                BorderThickness="1"
-                CornerRadius="8"
-                ToolTip="{Binding Tooltip}">
-                <Grid>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="*" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
-                    <ContentPresenter
-                        Width="56"
-                        Height="56"
-                        HorizontalAlignment="Center"
-                        VerticalAlignment="Center"
-                        Content="{Binding}"
-                        ContentTemplate="{StaticResource AppGlyph}" />
-                    <TextBlock
-                        Grid.Row="1"
-                        MaxHeight="36"
-                        Margin="0,6,0,2"
-                        FontSize="13"
-                        FontWeight="SemiBold"
-                        Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                        Text="{Binding Name}"
-                        TextAlignment="Center"
-                        TextTrimming="CharacterEllipsis"
-                        TextWrapping="Wrap" />
-                    <StackPanel
-                        Grid.Row="2"
-                        HorizontalAlignment="Center"
-                        Orientation="Horizontal">
-                        <Ellipse
-                            Width="7"
-                            Height="7"
-                            Margin="0,0,5,0"
-                            VerticalAlignment="Center"
-                            Fill="{Binding SourceBrush}" />
-                        <TextBlock
-                            FontSize="11.5"
-                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                            Text="{Binding SourceLabel}" />
-                    </StackPanel>
-                </Grid>
-            </Border>
-        </DataTemplate>
-
+        <!--  Linha do modo lista  -->
         <DataTemplate x:Key="RowTemplate" DataType="{x:Type vm:AppItemViewModel}">
             <Grid Height="40" ToolTip="{Binding Tooltip}">
                 <Grid.ColumnDefinitions>
@@ -107,18 +38,12 @@
                     Width="28"
                     Height="28"
                     Content="{Binding}"
-                    ContentTemplate="{StaticResource AppGlyph}">
-                    <ContentPresenter.Resources>
-                        <Style TargetType="TextBlock">
-                            <Setter Property="FontSize" Value="11" />
-                        </Style>
-                    </ContentPresenter.Resources>
-                </ContentPresenter>
+                    ContentTemplate="{StaticResource AppGlyph}" />
                 <TextBlock
                     Grid.Column="1"
                     Margin="8,0"
                     VerticalAlignment="Center"
-                    Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                    Foreground="{DynamicResource Theme.Ink}"
                     Text="{Binding Name}"
                     TextTrimming="CharacterEllipsis" />
                 <StackPanel
@@ -130,158 +55,261 @@
                         Height="7"
                         Margin="0,0,6,0"
                         Fill="{Binding SourceBrush}" />
-                    <TextBlock Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="{Binding SourceLabel}" />
+                    <TextBlock Foreground="{DynamicResource Theme.Ink2}" Text="{Binding SourceLabel}" />
                 </StackPanel>
                 <TextBlock
                     Grid.Column="3"
                     VerticalAlignment="Center"
-                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                    Foreground="{DynamicResource Theme.Ink2}"
                     Text="{Binding KindLabel}" />
                 <TextBlock
                     Grid.Column="4"
                     VerticalAlignment="Center"
-                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                    Foreground="{DynamicResource Theme.Ink2}"
                     Text="{Binding SizeText}" />
                 <TextBlock
                     Grid.Column="5"
                     VerticalAlignment="Center"
-                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                    Foreground="{DynamicResource Theme.Ink2}"
                     Text="{Binding InstalledText}" />
             </Grid>
         </DataTemplate>
     </Page.Resources>
 
-    <Grid Margin="28,16,28,0">
+    <Grid>
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <!--  Título, contagem e estado do escaneamento  -->
-        <DockPanel Margin="0,0,0,14" LastChildFill="False">
-            <TextBlock
-                x:Name="TitleText"
-                VerticalAlignment="Bottom"
-                FontSize="28"
-                FontWeight="SemiBold"
-                Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
-            <TextBlock
-                Margin="12,0,0,5"
-                VerticalAlignment="Bottom"
-                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                Text="{Binding CountText}" />
-            <StackPanel
-                Margin="0,0,0,5"
-                VerticalAlignment="Bottom"
-                DockPanel.Dock="Right"
-                Orientation="Horizontal">
-                <TextBlock
-                    Margin="0,0,12,0"
+        <!--  TOPO: busca, filtros, origem, modo de exibição, adicionar e reescanear  -->
+        <Border
+            Padding="28,14,28,14"
+            svc:ThemeManager.Region="Topo"
+            Background="{DynamicResource Theme.Bg}">
+            <DockPanel LastChildFill="False">
+                <ui:TextBox
+                    x:Name="SearchBox"
+                    Width="300"
                     VerticalAlignment="Center"
-                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                    Text="{Binding StatusText}" />
-                <ui:Button
-                    Command="{Binding RescanCommand}"
-                    Content="{DynamicResource Action_Rescan}"
-                    Icon="{ui:SymbolIcon ArrowSync24}" />
-            </StackPanel>
-        </DockPanel>
+                    DockPanel.Dock="Left"
+                    Icon="{ui:SymbolIcon Search24}"
+                    PlaceholderText="{DynamicResource Search_Placeholder}"
+                    Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" />
+                <StackPanel
+                    Margin="16,0,0,0"
+                    VerticalAlignment="Center"
+                    DockPanel.Dock="Left"
+                    Orientation="Horizontal">
+                    <RadioButton
+                        Content="{DynamicResource Nav_All}"
+                        GroupName="Kind"
+                        IsChecked="{Binding IsAll}"
+                        Style="{StaticResource Chip}" />
+                    <RadioButton
+                        Content="{DynamicResource Nav_Games}"
+                        GroupName="Kind"
+                        IsChecked="{Binding IsGames}"
+                        Style="{StaticResource Chip}" />
+                    <RadioButton
+                        Content="{DynamicResource Nav_Apps}"
+                        GroupName="Kind"
+                        IsChecked="{Binding IsApps}"
+                        Style="{StaticResource Chip}" />
+                    <ComboBox
+                        Width="190"
+                        Margin="4,0,0,0"
+                        DisplayMemberPath="Label"
+                        ItemsSource="{Binding SourceOptions}"
+                        SelectedItem="{Binding SelectedSource}" />
+                </StackPanel>
 
-        <!--  Busca, filtro de origem e modo de exibição  -->
-        <DockPanel Grid.Row="1" Margin="0,0,0,14">
-            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                <ui:Button
-                    Margin="8,0,0,0"
-                    Command="{Binding ShowGridCommand}"
-                    Icon="{ui:SymbolIcon Grid24}"
-                    ToolTip="{DynamicResource View_Grid}" />
-                <ui:Button
-                    Margin="4,0,0,0"
-                    Command="{Binding ShowListCommand}"
-                    Icon="{ui:SymbolIcon AppsList24}"
-                    ToolTip="{DynamicResource View_List}" />
-            </StackPanel>
-            <ComboBox
-                Width="200"
-                Margin="8,0,0,0"
-                DisplayMemberPath="Label"
-                DockPanel.Dock="Right"
-                ItemsSource="{Binding SourceOptions}"
-                SelectedItem="{Binding SelectedSource}" />
-            <ui:TextBox
-                x:Name="SearchBox"
-                MaxWidth="420"
-                HorizontalAlignment="Left"
-                Icon="{ui:SymbolIcon Search24}"
-                PlaceholderText="{DynamicResource Search_Placeholder}"
-                Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" />
-        </DockPanel>
+                <StackPanel
+                    VerticalAlignment="Center"
+                    DockPanel.Dock="Right"
+                    Orientation="Horizontal">
+                    <TextBlock
+                        Margin="0,0,12,0"
+                        VerticalAlignment="Center"
+                        Foreground="{DynamicResource Theme.Ink2}"
+                        Text="{Binding StatusText}" />
+                    <ui:Button
+                        Command="{Binding RescanCommand}"
+                        Icon="{ui:SymbolIcon ArrowSync24}"
+                        ToolTip="{DynamicResource Action_Rescan}" />
+                    <ui:Button
+                        Margin="6,0,0,0"
+                        Click="OnAddManual"
+                        Icon="{ui:SymbolIcon Add24}"
+                        ToolTip="{DynamicResource Action_AddManual}" />
+                    <ui:Button
+                        Margin="14,0,0,0"
+                        Command="{Binding ShowGridCommand}"
+                        Icon="{ui:SymbolIcon Grid24}"
+                        ToolTip="{DynamicResource View_Grid}" />
+                    <ui:Button
+                        Margin="4,0,0,0"
+                        Command="{Binding ShowListCommand}"
+                        Icon="{ui:SymbolIcon AppsList24}"
+                        ToolTip="{DynamicResource View_List}" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
 
-        <!--  Grade  -->
-        <ListBox
-            Grid.Row="2"
-            Background="Transparent"
-            BorderThickness="0"
-            ItemTemplate="{StaticResource CardTemplate}"
-            ItemsSource="{Binding View}"
-            ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+        <!--  MODO ESTANTE: vitrine + estantes de capas  -->
+        <ScrollViewer
+            x:Name="ShelfScroller"
+            Grid.Row="1"
+            Padding="28,6,28,24"
+            VerticalScrollBarVisibility="Auto"
             Visibility="{Binding IsGrid, Converter={StaticResource BoolToVisibility}}">
-            <ListBox.ItemsPanel>
-                <ItemsPanelTemplate>
-                    <WrapPanel />
-                </ItemsPanelTemplate>
-            </ListBox.ItemsPanel>
+            <StackPanel>
+                <!--  VITRINE  -->
+                <Border
+                    Height="300"
+                    Margin="0,0,0,26"
+                    svc:ThemeManager.Region="Vitrine"
+                    Background="{Binding Selected.HeroBrush}"
+                    CornerRadius="{DynamicResource Theme.HeroRadius}"
+                    Visibility="{Binding HasSelection, Converter={StaticResource BoolToVisibility}}">
+                    <Grid Margin="36,0,36,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel VerticalAlignment="Center">
+                            <Border
+                                Padding="10,3"
+                                HorizontalAlignment="Left"
+                                Background="#40000000"
+                                CornerRadius="10">
+                                <StackPanel Orientation="Horizontal">
+                                    <Ellipse
+                                        Width="7"
+                                        Height="7"
+                                        Margin="0,0,6,0"
+                                        Fill="{Binding Selected.SourceBrush}" />
+                                    <TextBlock
+                                        FontSize="12"
+                                        Foreground="White"
+                                        Text="{Binding Selected.KindLabel}" />
+                                </StackPanel>
+                            </Border>
+                            <TextBlock
+                                Margin="0,10,0,4"
+                                FontFamily="{DynamicResource Theme.FontDisplay}"
+                                FontSize="{DynamicResource Theme.HeroTitleSize}"
+                                FontWeight="Bold"
+                                Foreground="White"
+                                Text="{Binding Selected.Name}"
+                                TextTrimming="CharacterEllipsis" />
+                            <TextBlock
+                                Margin="0,0,0,22"
+                                FontFamily="{DynamicResource Theme.FontBody}"
+                                FontSize="14"
+                                Foreground="#D9FFFFFF"
+                                Text="{Binding Selected.HeroSubtitle}"
+                                TextTrimming="CharacterEllipsis" />
+                            <StackPanel Orientation="Horizontal">
+                                <Button
+                                    Command="{Binding OpenCommand}"
+                                    Content="{Binding Selected.LaunchLabel}"
+                                    Style="{StaticResource HeroPrimaryButton}" />
+                                <Button
+                                    Command="{Binding OpenFolderCommand}"
+                                    Content="{DynamicResource Action_OpenFolder}"
+                                    IsEnabled="{Binding Selected.CanOpenFolder}"
+                                    Style="{StaticResource HeroButton}" />
+                                <Button
+                                    Command="{Binding OpenOriginCommand}"
+                                    Content="{Binding Selected.OriginLabel}"
+                                    IsEnabled="{Binding Selected.CanOpenOrigin}"
+                                    Style="{StaticResource HeroButton}" />
+                                <Button
+                                    Width="46"
+                                    Padding="0"
+                                    Click="OnHeroMenu"
+                                    Content="···"
+                                    Style="{StaticResource HeroButton}"
+                                    ToolTip="{DynamicResource Action_More}" />
+                            </StackPanel>
+                        </StackPanel>
+                        <ContentPresenter
+                            Grid.Column="1"
+                            Margin="24,0,0,0"
+                            VerticalAlignment="Center"
+                            Content="{Binding Selected}"
+                            ContentTemplate="{StaticResource CoverTemplate}">
+                            <ContentPresenter.LayoutTransform>
+                                <ScaleTransform ScaleX="1.08" ScaleY="1.08" />
+                            </ContentPresenter.LayoutTransform>
+                        </ContentPresenter>
+                    </Grid>
+                </Border>
+
+                <!--  ESTANTES  -->
+                <ItemsControl svc:ThemeManager.Region="Estantes" ItemsSource="{Binding Shelves}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="{x:Type vm:ShelfViewModel}">
+                            <StackPanel Margin="0,0,0,10">
+                                <DockPanel Margin="0,0,0,12">
+                                    <TextBlock
+                                        FontFamily="{DynamicResource Theme.FontDisplay}"
+                                        FontSize="{DynamicResource Theme.ShelfTitleSize}"
+                                        FontWeight="SemiBold"
+                                        Foreground="{DynamicResource Theme.Ink}"
+                                        Text="{Binding Title}" />
+                                    <TextBlock
+                                        Margin="10,0,0,2"
+                                        VerticalAlignment="Bottom"
+                                        Foreground="{DynamicResource Theme.Ink2}"
+                                        Text="{Binding Count}" />
+                                    <Border
+                                        Height="1"
+                                        Margin="16,0,0,0"
+                                        VerticalAlignment="Center"
+                                        Background="{DynamicResource Theme.ShelfLine}" />
+                                </DockPanel>
+                                <ItemsControl ItemTemplate="{StaticResource ShelfCover}" ItemsSource="{Binding Items}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <WrapPanel />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                </ItemsControl>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <TextBlock
+                    Margin="0,40,0,0"
+                    HorizontalAlignment="Center"
+                    Foreground="{DynamicResource Theme.Ink2}"
+                    Text="{DynamicResource Empty_NoResults}"
+                    Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}}" />
+            </StackPanel>
+        </ScrollViewer>
+
+        <!--  MODO LISTA  -->
+        <ListBox
+            x:Name="List"
+            Grid.Row="1"
+            Margin="28,6,28,12"
+            svc:ThemeManager.Region="Estantes"
+            Background="Transparent"
+            ItemTemplate="{StaticResource RowTemplate}"
+            ItemsSource="{Binding ListItems}"
+            SelectedItem="{Binding Selected}"
+            VirtualizingPanel.IsVirtualizing="True"
+            Visibility="{Binding IsList, Converter={StaticResource BoolToVisibility}}">
             <ListBox.ItemContainerStyle>
                 <Style BasedOn="{StaticResource {x:Type ListBoxItem}}" TargetType="ListBoxItem">
-                    <Setter Property="Padding" Value="0" />
-                    <Setter Property="Margin" Value="0,0,12,12" />
+                    <EventSetter Event="MouseDoubleClick" Handler="OnItemDoubleClick" />
+                    <EventSetter Event="ContextMenuOpening" Handler="OnItemContextMenu" />
+                    <EventSetter Event="KeyDown" Handler="OnListKeyDown" />
                 </Style>
             </ListBox.ItemContainerStyle>
         </ListBox>
-
-        <!--  Lista  -->
-        <DockPanel Grid.Row="2" Visibility="{Binding IsList, Converter={StaticResource BoolToVisibility}}">
-            <Grid
-                Margin="12,0,12,6"
-                DockPanel.Dock="Top"
-                TextElement.Foreground="{DynamicResource TextFillColorSecondaryBrush}">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="40" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="170" />
-                    <ColumnDefinition Width="110" />
-                    <ColumnDefinition Width="100" />
-                    <ColumnDefinition Width="110" />
-                </Grid.ColumnDefinitions>
-                <TextBlock Grid.Column="1" Margin="8,0" Text="{DynamicResource Col_Name}" />
-                <TextBlock Grid.Column="2" Text="{DynamicResource Col_Source}" />
-                <TextBlock Grid.Column="3" Text="{DynamicResource Col_Kind}" />
-                <TextBlock Grid.Column="4" Text="{DynamicResource Col_Size}" />
-                <TextBlock Grid.Column="5" Text="{DynamicResource Col_Installed}" />
-            </Grid>
-            <ListBox
-                Background="Transparent"
-                BorderThickness="0"
-                ItemTemplate="{StaticResource RowTemplate}"
-                ItemsSource="{Binding View}"
-                VirtualizingPanel.IsVirtualizing="True"
-                VirtualizingPanel.VirtualizationMode="Recycling">
-                <ListBox.ItemContainerStyle>
-                    <Style BasedOn="{StaticResource {x:Type ListBoxItem}}" TargetType="ListBoxItem">
-                        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-                    </Style>
-                </ListBox.ItemContainerStyle>
-            </ListBox>
-        </DockPanel>
-
-        <!--  Nada para mostrar  -->
-        <TextBlock
-            Grid.Row="2"
-            Margin="0,40,0,0"
-            HorizontalAlignment="Center"
-            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-            Text="{DynamicResource Empty_NoResults}"
-            Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}}" />
     </Grid>
 </Page>

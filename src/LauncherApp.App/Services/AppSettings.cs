@@ -4,24 +4,29 @@ using System.Text.Json.Serialization;
 
 namespace LauncherApp.App.Services;
 
-public enum AppTheme
-{
-    Dark,
-    Light,
-}
-
 public sealed record AppSettings
 {
     public string Language { get; init; } = LocalizationService.DefaultLanguage();
 
-    [JsonConverter(typeof(JsonStringEnumConverter))]
-    public AppTheme Theme { get; init; } = AppTheme.Dark;
+    public AppearanceSettings Appearance { get; init; } = new();
+
+    /// <summary>Origens que o usuário desligou em Configurações; não são escaneadas.</summary>
+    public HashSet<LauncherApp.Core.Models.AppSource> DisabledSources { get; init; } = [];
+}
+
+/// <summary>Aparência. Na Fase 2 só o tema "neutro" existe; cores, regiões e imagens chegam nas Fases 3 e 4.</summary>
+public sealed record AppearanceSettings
+{
+    public string MainTheme { get; init; } = ThemeManager.DefaultTheme;
+
+    /// <summary>Tema por região (Lateral, Topo, Vitrine, Estantes). Sem entrada = tema principal.</summary>
+    public Dictionary<string, string> Regions { get; init; } = [];
 }
 
 /// <summary>Guarda as preferências em %LocalAppData%\LauncherAPP\settings.json.</summary>
 public sealed class SettingsStore
 {
-    private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
+    private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true, Converters = { new JsonStringEnumConverter() } };
 
     private readonly string _path = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LauncherAPP", "settings.json");

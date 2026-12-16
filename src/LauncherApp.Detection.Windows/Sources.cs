@@ -17,11 +17,43 @@ public sealed class RegistryAppSource : IAppSource
 
     public Task<IReadOnlyList<AppEntry>> ScanAsync(CancellationToken cancellationToken = default)
     {
-        IReadOnlyList<AppEntry> entries = RegistryReader.ReadUninstallEntries()
+        var entries = RegistryReader.ReadUninstallEntries()
             .Select(UninstallEntryMapper.Map)
             .OfType<AppEntry>()
+            .Select(FillExecutable)
             .ToList();
-        return Task.FromResult(entries);
+        return Task.FromResult(UninstallEntryMapper.LinkAdobeLauncher(entries));
+    }
+
+    /// <summary>Sem ícone no registro: procura o executável na pasta de instalação (e em "bin").</summary>
+    private static AppEntry FillExecutable(AppEntry entry)
+    {
+        if ((entry.IconSource is not null && File.Exists(entry.IconSource)) || entry.InstallPath is not { } dir)
+        {
+            return entry;
+        }
+
+        try
+        {
+            if (!Directory.Exists(dir))
+            {
+                return entry;
+            }
+
+            var exes = Directory.EnumerateFiles(dir, "*.exe").ToList();
+            var bin = Path.Combine(dir, "bin");
+            if (Directory.Exists(bin))
+            {
+                exes.AddRange(Directory.EnumerateFiles(bin, "*.exe"));
+            }
+
+            return ExeGuesser.Pick(exes, entry.Name) is not { } pick ? entry
+                : entry with { IconSource = pick.Path, ExePath = entry.ExePath ?? (pick.NameMatches ? pick.Path : null) };
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return entry;
+        }
     }
 }
 

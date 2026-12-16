@@ -1,0 +1,135 @@
+using System.ComponentModel;
+using System.Diagnostics;
+using System.IO;
+using LauncherApp.App.ViewModels;
+using LauncherApp.Core.Actions;
+using LauncherApp.Detection.Windows;
+
+namespace LauncherApp.App.Services;
+
+/// <summary>Executa as ações de um item. As regras (qual comando) ficam em <see cref="LaunchPlan"/>.</summary>
+public static class ActionRunner
+{
+    private const int ErrorElevationRequired = 740;
+    private const int ErrorCancelled = 1223;
+
+    public static void Open(AppItemViewModel item) =>
+        Run(LaunchPlan.Open(item.Item.Entry, item.Item.LaunchArgs), item.Name);
+
+    public static void OpenFolder(AppItemViewModel item) => Run(LaunchPlan.OpenFolder(item.Item.Entry), item.Name);
+
+    public static void OpenInOrigin(AppItemViewModel item) => Run(LaunchPlan.OpenInOrigin(item.Item.Entry), item.Name);
+
+    /// <summary>
+    /// Dispara o desinstalador oficial e reescaneia quando ele termina. O LauncherAPP nunca apaga pastas.
+    /// </summary>
+    public static async Task UninstallAsync(AppItemViewModel item)
+    {
+        var store = LibraryStore.Instance;
+        var raw = item.Item.Entry.UninstallCommand;
+
+        if (raw?.StartsWith("appx:", StringComparison.OrdinalIgnoreCase) == true)
+        {
+            try
+            {
+                var error = await StoreUninstaller.RemoveAsync(raw[5..]);
+                if (error is not null)
+                {
+                    store.ShowNotice(LocalizationService.Format("Notice_UninstallFailed", item.Name, error));
+                }
+            }
+            catch (Exception ex) when (ex is UnauthorizedAccessException or System.Runtime.InteropServices.COMException)
+            {
+                store.ShowNotice(LocalizationService.Format("Notice_UninstallFailed", item.Name, ex.Message));
+            }
+
+            await store.RescanAsync();
+            return;
+        }
+
+        var command = LaunchPlan.Uninstall(item.Item.Entry);
+        if (command is null)
+        {
+            // Epic e itens sem desinstalador: o launcher de origem é quem desinstala.
+            if (LaunchPlan.OpenInOrigin(item.Item.Entry) is { } origin)
+            {
+                Run(origin, item.Name);
+                store.PendingRescan = true;
+                store.ShowNotice(LocalizationService.Format("Notice_UninstallInLauncher", item.Name, item.OriginName));
+            }
+            else
+            {
+                store.ShowNotice(LocalizationService.Format("Notice_NoUninstaller", item.Name));
+            }
+
+            return;
+        }
+
+        var process = Run(command, item.Name);
+        if (process is null)
+        {
+            // Link (steam://...) ou nada a esperar: reescaneia quando a janela voltar ao foco.
+            store.PendingRescan = true;
+            return;
+        }
+
+        try
+        {
+            await process.WaitForExitAsync();
+        }
+        catch (InvalidOperationException)
+        {
+            // Processo sem handle (já entregue a outro): segue.
+        }
+
+        await store.RescanAsync();
+    }
+
+    /// <returns>O processo iniciado, quando dá para acompanhar (um .exe); null para links ou erro.</returns>
+    private static Process? Run(ProcessCommand? command, string name)
+    {
+        if (command is null)
+        {
+            LibraryStore.Instance.ShowNotice(LocalizationService.Format("Notice_NothingToRun", name));
+            return null;
+        }
+
+        var info = new ProcessStartInfo(command.FileName, command.Arguments) { UseShellExecute = command.UseShell };
+        try
+        {
+            return Process.Start(info);
+        }
+        catch (Win32Exception ex) when (ex.NativeErrorCode == ErrorElevationRequired)
+        {
+            info.UseShellExecute = true;
+            info.Verb = "runas";
+            return TryStart(info, name);
+        }
+        catch (Win32Exception ex) when (ex.NativeErrorCode == ErrorCancelled)
+        {
+            return null; // o usuário recusou o UAC
+        }
+        catch (Exception ex) when (ex is Win32Exception or InvalidOperationException or FileNotFoundException)
+        {
+            LibraryStore.Instance.ShowNotice(LocalizationService.Format("Notice_OpenFailed", name, ex.Message));
+            return null;
+        }
+    }
+
+    private static Process? TryStart(ProcessStartInfo info, string name)
+    {
+        try
+        {
+            return Process.Start(info);
+        }
+        catch (Win32Exception ex) when (ex.NativeErrorCode == ErrorCancelled)
+        {
+            return null;
+        }
+        catch (Win32Exception ex)
+        {
+            LibraryStore.Instance.ShowNotice(LocalizationService.Format("Notice_OpenFailed", name, ex.Message));
+            return null;
+        }
+    }
+}

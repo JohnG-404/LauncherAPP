@@ -1,11 +1,21 @@
+using System.Diagnostics;
+using System.IO;
 using System.Reflection;
+using System.Windows;
 using System.Windows.Controls;
 using LauncherApp.App.Services;
+using LauncherApp.App.ViewModels;
+using LauncherApp.Core.Models;
+using LauncherApp.Data;
+using Wpf.Ui.Controls;
+using TextBlock = System.Windows.Controls.TextBlock;
 
 namespace LauncherApp.App.Views;
 
+/// <summary>Idioma, origens ligadas/desligadas, reescanear, itens escondidos e informações do app.</summary>
 public partial class SettingsPage : Page
 {
+    private readonly LibraryStore _store = LibraryStore.Instance;
     private readonly bool _ready;
 
     public SettingsPage()
@@ -13,16 +23,92 @@ public partial class SettingsPage : Page
         InitializeComponent();
 
         var settings = App.Settings.Current;
-        Select(LanguageBox, settings.Language);
-        Select(ThemeBox, settings.Theme.ToString());
+        LanguageBox.SelectedItem = LanguageBox.Items.OfType<ComboBoxItem>().FirstOrDefault(i => (string)i.Tag == settings.Language) ?? LanguageBox.Items[0];
         VersionRun.Text = Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "";
+        DataPathText.Text = DataFolder;
+        HiddenList.ItemsSource = _store.HiddenItems;
 
+        _store.Reloaded += (_, _) => Refresh();
+        _store.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName is nameof(LibraryStore.IsScanning) or nameof(LibraryStore.LastScan))
+            {
+                Refresh();
+            }
+        };
+        LocalizationService.LanguageChanged += (_, _) => Refresh();
+        Refresh();
         _ready = true;
+    }
+
+    private static string DataFolder => Path.GetDirectoryName(LibraryRepository.DefaultPath)!;
+
+    private void Refresh()
+    {
+        HiddenEmpty.Visibility = _store.HiddenItems.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        ScanText.Text = _store.IsScanning ? LocalizationService.Get("Status_Scanning")
+            : _store.LastScan is { } at ? LocalizationService.Format("Status_LastScan", at.LocalDateTime.ToShortTimeString())
+            : "";
+        BuildSources();
+    }
+
+    /// <summary>Uma chave por origem, com quantos itens ela achou no último escaneamento.</summary>
+    private void BuildSources()
+    {
+        SourcesPanel.Children.Clear();
+        var disabled = App.Settings.Current.DisabledSources;
+        foreach (var source in Enum.GetValues<AppSource>().Where(s => s != AppSource.Manual))
+        {
+            var report = _store.LastReports.FirstOrDefault(r => r.Source == source);
+            var detail = disabled.Contains(source) ? LocalizationService.Get("Settings_SourceOff")
+                : report is null ? ""
+                : report.Error is not null ? LocalizationService.Get("FirstRun_Failed")
+                : LocalizationService.Format("Status_Items", report.Count);
+
+            var toggle = new ToggleSwitch { IsChecked = !disabled.Contains(source), Tag = source };
+            toggle.Checked += OnSourceToggled;
+            toggle.Unchecked += OnSourceToggled;
+
+            var dot = new System.Windows.Shapes.Ellipse { Width = 8, Height = 8, Fill = SourceBrushes.For(source), Margin = new Thickness(0, 0, 10, 0), VerticalAlignment = VerticalAlignment.Center };
+            var name = new TextBlock { Text = LocalizationService.Get("Source_" + source), VerticalAlignment = VerticalAlignment.Center };
+            name.SetResourceReference(TextBlock.ForegroundProperty, "Theme.Ink");
+            var count = new TextBlock { Text = detail, Margin = new Thickness(10, 0, 16, 0), VerticalAlignment = VerticalAlignment.Center };
+            count.SetResourceReference(TextBlock.ForegroundProperty, "Theme.Ink2");
+
+            var row = new DockPanel { Margin = new Thickness(0, 6, 0, 6) };
+            DockPanel.SetDock(toggle, Dock.Right);
+            row.Children.Add(toggle);
+            row.Children.Add(dot);
+            row.Children.Add(name);
+            row.Children.Add(count);
+            SourcesPanel.Children.Add(row);
+        }
+    }
+
+    private void OnSourceToggled(object sender, RoutedEventArgs e)
+    {
+        if (!_ready || sender is not ToggleSwitch { Tag: AppSource source } toggle)
+        {
+            return;
+        }
+
+        var disabled = new HashSet<AppSource>(App.Settings.Current.DisabledSources);
+        if (toggle.IsChecked == true)
+        {
+            disabled.Remove(source);
+        }
+        else
+        {
+            disabled.Add(source);
+        }
+
+        App.Settings.Save(App.Settings.Current with { DisabledSources = disabled });
+        _ = _store.RescanAsync();
     }
 
     private void OnLanguageChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (!_ready || SelectedTag(LanguageBox) is not { } language)
+        if (!_ready || (LanguageBox.SelectedItem as ComboBoxItem)?.Tag is not string language)
         {
             return;
         }
@@ -31,19 +117,21 @@ public partial class SettingsPage : Page
         App.Settings.Save(App.Settings.Current with { Language = language });
     }
 
-    private void OnThemeChanged(object sender, SelectionChangedEventArgs e)
-    {
-        if (!_ready || SelectedTag(ThemeBox) is not { } tag || !Enum.TryParse<AppTheme>(tag, out var theme))
-        {
-            return;
-        }
+    private void OnRescan(object sender, RoutedEventArgs e) => _ = _store.RescanAsync();
 
-        ThemeService.Apply(theme);
-        App.Settings.Save(App.Settings.Current with { Theme = theme });
+    private void OnUnhide(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { DataContext: AppItemViewModel item })
+        {
+            _ = _store.SetHiddenAsync(item.Key, false);
+        }
     }
 
-    private static string? SelectedTag(ComboBox box) => (box.SelectedItem as ComboBoxItem)?.Tag as string;
-
-    private static void Select(ComboBox box, string tag) =>
-        box.SelectedItem = box.Items.OfType<ComboBoxItem>().FirstOrDefault(i => (string)i.Tag == tag) ?? box.Items[0];
+    private void OnOpenDataFolder(object sender, RoutedEventArgs e)
+    {
+        if (Directory.Exists(DataFolder))
+        {
+            Process.Start(new ProcessStartInfo("explorer.exe", $"\"{DataFolder}\"") { UseShellExecute = false });
+        }
+    }
 }

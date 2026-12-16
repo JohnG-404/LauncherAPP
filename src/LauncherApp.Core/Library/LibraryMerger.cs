@@ -1,4 +1,5 @@
 using LauncherApp.Core.Models;
+using System.Text.RegularExpressions;
 using LauncherApp.Core.Text;
 
 namespace LauncherApp.Core.Library;
@@ -8,7 +9,7 @@ namespace LauncherApp.Core.Library;
 /// Quando dois detectores apontam para o mesmo programa, fica o de origem mais específica:
 /// uma loja (Steam, Epic, GOG, Microsoft Store) ganha do registro, que ganha do Menu Iniciar.
 /// </summary>
-public static class LibraryMerger
+public static partial class LibraryMerger
 {
     /// <summary>Pastas com menos partes que isto não "reivindicam" subpastas (evita que um C:\Program Files mal cadastrado engula tudo).</summary>
     private const int MinDepthToClaimChildren = 3;
@@ -36,9 +37,10 @@ public static class LibraryMerger
 
         var result = new List<AppEntry>();
         var keys = new HashSet<string>(StringComparer.Ordinal);
-        var claimedDirs = new List<string>();
-        var claimedExes = new HashSet<string>(StringComparer.Ordinal);
-        var claimedNames = new HashSet<string>(StringComparer.Ordinal);
+        var claimedDirs = new List<(string Dir, int Index)>();
+        var claimedExes = new Dictionary<string, int>(StringComparer.Ordinal);
+        var claimedNames = new Dictionary<string, int>(StringComparer.Ordinal);
+        var claimedBaseNames = new Dictionary<string, int>(StringComparer.Ordinal);
 
         foreach (var entry in ordered)
         {
@@ -50,55 +52,120 @@ public static class LibraryMerger
             var dir = PathText.Normalize(entry.InstallPath);
             var exe = PathText.Normalize(entry.ExePath);
             var name = NormalizeName(entry.Name);
+            var baseName = BaseName(entry.Name);
 
-            if (IsDuplicate(entry, dir, exe, name, claimedDirs, claimedExes, claimedNames))
+            if (FindDuplicate(entry, dir, exe, name, baseName, claimedDirs, claimedExes, claimedNames, claimedBaseNames) is { } existing)
             {
+                // O que fica herda ícone e executável do repetido, quando não tem (ex.: MSI sem ícone + atalho com ícone).
+                result[existing] = Enrich(result[existing], entry);
                 continue;
             }
 
+            var index = result.Count;
             result.Add(entry);
 
             if (dir is not null)
             {
-                claimedDirs.Add(dir);
+                claimedDirs.Add((dir, index));
             }
 
             if (exe is not null)
             {
-                claimedExes.Add(exe);
+                claimedExes.TryAdd(exe, index);
             }
 
-            claimedNames.Add(name);
+            claimedNames.TryAdd(name, index);
+            if (baseName.Length > 0)
+            {
+                claimedBaseNames.TryAdd(baseName, index);
+            }
         }
 
         return result;
     }
 
-    private static bool IsDuplicate(
-        AppEntry entry, string? dir, string? exe, string name,
-        List<string> claimedDirs, HashSet<string> claimedExes, HashSet<string> claimedNames)
+    /// <summary>
+    /// Nome sem versão nem arquitetura no fim: "aTube Catcher 26.1.2" e "WinRAR 7.20 (64-bit)" viram "atubecatcher" e "winrar".
+    /// </summary>
+    public static string BaseName(string name)
     {
-        if (exe is not null && claimedExes.Contains(exe))
+        var text = ArchTag().Replace(name, " ");
+        string previous;
+        do
         {
-            return true;
+            previous = text;
+            text = TrailingVersion().Replace(text, "");
+        }
+        while (text != previous);
+
+        return NormalizeName(text);
+    }
+
+    private static AppEntry Enrich(AppEntry kept, AppEntry duplicate)
+    {
+        var keptIconOk = kept.IconSource is not null;
+        return kept with
+        {
+            IconSource = keptIconOk ? kept.IconSource : duplicate.IconSource ?? duplicate.ExePath,
+            ExePath = kept.ExePath ?? (kept.LaunchUri is null ? duplicate.ExePath : null),
+        };
+    }
+
+    private static int? FindDuplicate(
+        AppEntry entry, string? dir, string? exe, string name, string baseName,
+        List<(string Dir, int Index)> claimedDirs, Dictionary<string, int> claimedExes,
+        Dictionary<string, int> claimedNames, Dictionary<string, int> claimedBaseNames)
+    {
+        if (exe is not null && claimedExes.TryGetValue(exe, out var byExe))
+        {
+            return byExe;
         }
 
-        if (dir is not null && claimedDirs.Any(c => c == dir || (PathText.Depth(c) >= MinDepthToClaimChildren && PathText.IsSameOrInside(dir, c))))
+        if (dir is not null)
         {
-            return true;
+            foreach (var (c, index) in claimedDirs)
+            {
+                if (c == dir || (PathText.Depth(c) >= MinDepthToClaimChildren && PathText.IsSameOrInside(dir, c)))
+                {
+                    return index;
+                }
+            }
         }
 
         // Um atalho do Menu Iniciar que aponta para dentro da pasta de algo já listado é o mesmo programa.
-        if (exe is not null && entry.Source == AppSource.StartMenu
-            && claimedDirs.Any(c => PathText.Depth(c) >= MinDepthToClaimChildren && PathText.IsSameOrInside(exe, c)))
+        if (exe is not null && entry.Source == AppSource.StartMenu)
         {
-            return true;
+            foreach (var (c, index) in claimedDirs)
+            {
+                if (PathText.Depth(c) >= MinDepthToClaimChildren && PathText.IsSameOrInside(exe, c))
+                {
+                    return index;
+                }
+            }
         }
 
         // Mesmo nome vindo do registro duas vezes (64 e 32 bits, máquina e usuário) ou do Menu Iniciar.
-        return entry.Source is AppSource.Registry or AppSource.Adobe or AppSource.StartMenu && claimedNames.Contains(name);
+        if (entry.Source is AppSource.Registry or AppSource.Adobe or AppSource.StartMenu && claimedNames.TryGetValue(name, out var byName))
+        {
+            return byName;
+        }
+
+        // Atalho "aTube Catcher" para o programa "aTube Catcher 26.1": mesmo nome sem a versão.
+        // Só para atalhos: duas versões instaladas (Unity 6000.3 e 6000.5) continuam separadas.
+        if (entry.Source == AppSource.StartMenu && baseName.Length >= 3 && claimedBaseNames.TryGetValue(baseName, out var byBase))
+        {
+            return byBase;
+        }
+
+        return null;
     }
 
     internal static string NormalizeName(string name) =>
         new string(name.Where(char.IsLetterOrDigit).ToArray()).ToLowerInvariant();
+
+    [GeneratedRegex(@"\((?:[^)]*\b(?:64|32)[- ]?bits?|x64|x86|arm64|amd64)\)|\b(?:x64|x86|arm64|amd64|64[- ]bits?|32[- ]bits?)\b", RegexOptions.IgnoreCase)]
+    private static partial Regex ArchTag();
+
+    [GeneratedRegex(@"[\s_-]+(?:v(?:ersion)?\s*)?\d+(?:[._]\d+)*[a-z]?\d*\s*$", RegexOptions.IgnoreCase)]
+    private static partial Regex TrailingVersion();
 }

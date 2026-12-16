@@ -86,3 +86,52 @@ public class MergerTests
         public Task<IReadOnlyList<AppEntry>> ScanAsync(CancellationToken cancellationToken = default) => throw new IOException("quebrou");
     }
 }
+
+public class ScanProgressTests
+{
+    [Fact]
+    public async Task Reports_running_then_done_or_failed_per_source()
+    {
+        var reports = new List<LauncherApp.Core.Library.SourceScanProgress>();
+        var progress = new SyncProgress(reports.Add);
+        var service = new LauncherApp.Core.Library.ScanService([new OkSource(), new FailSource()]);
+
+        await service.ScanAsync(progress);
+
+        Assert.Contains(reports, r => r is { Source: AppSource.Steam, State: LauncherApp.Core.Library.SourceScanState.Done, Count: 1 });
+        Assert.Contains(reports, r => r is { Source: AppSource.Steam, State: LauncherApp.Core.Library.SourceScanState.Running });
+        Assert.Contains(reports, r => r is { Source: AppSource.Epic, State: LauncherApp.Core.Library.SourceScanState.Failed });
+    }
+
+    private sealed class SyncProgress(Action<LauncherApp.Core.Library.SourceScanProgress> report) : IProgress<LauncherApp.Core.Library.SourceScanProgress>
+    {
+        private readonly object _lock = new();
+
+        public void Report(LauncherApp.Core.Library.SourceScanProgress value)
+        {
+            lock (_lock)
+            {
+                report(value);
+            }
+        }
+    }
+
+    private sealed class OkSource : LauncherApp.Core.Sources.IAppSource
+    {
+        public AppSource Source => AppSource.Steam;
+
+        public bool IsAvailable() => true;
+
+        public Task<IReadOnlyList<AppEntry>> ScanAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<AppEntry>>([new AppEntry { Source = AppSource.Steam, SourceId = "1", Name = "A" }]);
+    }
+
+    private sealed class FailSource : LauncherApp.Core.Sources.IAppSource
+    {
+        public AppSource Source => AppSource.Epic;
+
+        public bool IsAvailable() => true;
+
+        public Task<IReadOnlyList<AppEntry>> ScanAsync(CancellationToken cancellationToken = default) => throw new IOException("x");
+    }
+}

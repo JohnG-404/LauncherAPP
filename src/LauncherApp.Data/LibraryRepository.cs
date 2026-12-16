@@ -89,7 +89,7 @@ public sealed class LibraryRepository(string databasePath)
     {
         using var db = Open();
         return db.Query<Row>("""
-                SELECT a.*, p.favorite, p.hidden, p.custom_name, p.kind_override
+                SELECT a.*, p.favorite, p.hidden, p.custom_name, p.kind_override, p.launch_args
                 FROM apps a LEFT JOIN app_prefs p ON p.app_key = a.key
                 ORDER BY a.name COLLATE NOCASE
                 """)
@@ -106,7 +106,8 @@ public sealed class LibraryRepository(string databasePath)
         using var db = Open();
         using var tx = db.BeginTransaction();
 
-        var existing = db.Query<(string Key, long Missing)>("SELECT key, missing FROM apps", transaction: tx)
+        // Itens adicionados à mão não vêm de nenhum detector, então o escaneamento não mexe neles.
+        var existing = db.Query<(string Key, long Missing)>("SELECT key, missing FROM apps WHERE source <> 'Manual'", transaction: tx)
             .ToDictionary(r => r.Key, r => r.Missing, StringComparer.Ordinal);
         var stamp = now.ToString("O", CultureInfo.InvariantCulture);
         int added = 0, updated = 0;
@@ -114,6 +115,37 @@ public sealed class LibraryRepository(string databasePath)
         foreach (var e in entries)
         {
             var isNew = !existing.Remove(e.Key);
+            Upsert(db, tx, e, stamp);
+            if (isNew)
+            {
+                added++;
+            }
+            else
+            {
+                updated++;
+            }
+        }
+
+        // O que sobrou em "existing" não apareceu neste escaneamento.
+        var toRemove = existing.Where(kv => kv.Value != 0).Select(kv => kv.Key).ToList();
+        var toMark = existing.Where(kv => kv.Value == 0).Select(kv => kv.Key).ToList();
+        db.Execute("UPDATE apps SET missing = 1 WHERE key = @Key", toMark.Select(k => new { Key = k }), tx);
+        db.Execute("DELETE FROM apps WHERE key = @Key", toRemove.Select(k => new { Key = k }), tx);
+
+        tx.Commit();
+        return new ApplyScanResult(added, updated, toMark.Count, toRemove.Count);
+    }
+
+    private void ApplyScanInternal(AppEntry entry, DateTimeOffset now)
+    {
+        using var db = Open();
+        using var tx = db.BeginTransaction();
+        Upsert(db, tx, entry, now.ToString("O", CultureInfo.InvariantCulture));
+        tx.Commit();
+    }
+
+    private static void Upsert(SqliteConnection db, SqliteTransaction tx, AppEntry e, string stamp)
+    {
             db.Execute("""
                 INSERT INTO apps (key, source, source_id, name, kind, publisher, version, install_path, exe_path, launch_uri,
                                   uninstall_cmd, origin_uri, icon_source, size_bytes, installed_at, first_seen_at, last_seen_at, missing)
@@ -147,26 +179,77 @@ public sealed class LibraryRepository(string databasePath)
                     Stamp = stamp,
                 },
                 tx);
+    }
 
-            if (isNew)
-            {
-                added++;
-            }
-            else
-            {
-                updated++;
-            }
+    /// <summary>Grava um item escolhido à mão. Escaneamentos nunca o removem.</summary>
+    public void AddManual(AppEntry entry, string? launchArgs, DateTimeOffset now)
+    {
+        if (entry.Source != AppSource.Manual)
+        {
+            throw new ArgumentException("Só itens de origem Manual entram por aqui.", nameof(entry));
         }
 
-        // O que sobrou em "existing" não apareceu neste escaneamento.
-        var toRemove = existing.Where(kv => kv.Value != 0).Select(kv => kv.Key).ToList();
-        var toMark = existing.Where(kv => kv.Value == 0).Select(kv => kv.Key).ToList();
-        db.Execute("UPDATE apps SET missing = 1 WHERE key = @Key", toMark.Select(k => new { Key = k }), tx);
-        db.Execute("DELETE FROM apps WHERE key = @Key", toRemove.Select(k => new { Key = k }), tx);
-
-        tx.Commit();
-        return new ApplyScanResult(added, updated, toMark.Count, toRemove.Count);
+        ApplyScanInternal(entry, now);
+        if (!string.IsNullOrWhiteSpace(launchArgs))
+        {
+            UpsertPref(entry.Key, "launch_args", launchArgs.Trim());
+        }
     }
+
+    /// <summary>Tira da biblioteca um item adicionado à mão (não mexe no programa).</summary>
+    public void RemoveManual(string key)
+    {
+        using var db = Open();
+        db.Execute("DELETE FROM apps WHERE key = @Key AND source = 'Manual'; DELETE FROM app_prefs WHERE app_key = @Key; DELETE FROM collection_items WHERE app_key = @Key;", new { Key = key });
+    }
+
+    public IReadOnlyList<Collection> GetCollections()
+    {
+        using var db = Open();
+        var collections = db.Query<(long Id, string Name)>("SELECT id, name FROM collections ORDER BY sort_order, name COLLATE NOCASE").ToList();
+        var items = db.Query<(long CollectionId, string AppKey)>("SELECT collection_id, app_key FROM collection_items ORDER BY sort_order, rowid")
+            .GroupBy(i => i.CollectionId)
+            .ToDictionary(g => g.Key, g => (IReadOnlyList<string>)g.Select(i => i.AppKey).ToList());
+        return collections.Select(c => new Collection(c.Id, c.Name, items.GetValueOrDefault(c.Id, []))).ToList();
+    }
+
+    public long CreateCollection(string name)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        using var db = Open();
+        return db.ExecuteScalar<long>(
+            "INSERT INTO collections (name, sort_order) VALUES (@Name, (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM collections)); SELECT last_insert_rowid();",
+            new { Name = name.Trim() });
+    }
+
+    public void RenameCollection(long id, string name)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        using var db = Open();
+        db.Execute("UPDATE collections SET name = @Name WHERE id = @Id", new { Id = id, Name = name.Trim() });
+    }
+
+    public void DeleteCollection(long id)
+    {
+        using var db = Open();
+        db.Execute("DELETE FROM collection_items WHERE collection_id = @Id; DELETE FROM collections WHERE id = @Id;", new { Id = id });
+    }
+
+    public void AddToCollection(long id, string key)
+    {
+        using var db = Open();
+        db.Execute(
+            "INSERT OR IGNORE INTO collection_items (collection_id, app_key, sort_order) VALUES (@Id, @Key, (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM collection_items WHERE collection_id = @Id))",
+            new { Id = id, Key = key });
+    }
+
+    public void RemoveFromCollection(long id, string key)
+    {
+        using var db = Open();
+        db.Execute("DELETE FROM collection_items WHERE collection_id = @Id AND app_key = @Key", new { Id = id, Key = key });
+    }
+
+    public void SetLaunchArgs(string key, string? args) => UpsertPref(key, "launch_args", string.IsNullOrWhiteSpace(args) ? null : args.Trim());
 
     public void SetIconPath(string key, string? iconPath)
     {
@@ -178,7 +261,7 @@ public sealed class LibraryRepository(string databasePath)
 
     public void SetHidden(string key, bool hidden) => UpsertPref(key, "hidden", hidden ? 1 : 0);
 
-    private void UpsertPref(string key, string column, object value)
+    private void UpsertPref(string key, string column, object? value)
     {
         using var db = Open();
         db.Execute(
@@ -218,6 +301,7 @@ public sealed class LibraryRepository(string databasePath)
         Hidden = r.hidden == 1,
         CustomName = r.custom_name,
         KindOverride = r.kind_override is null ? null : Enum.Parse<AppKind>(r.kind_override),
+        LaunchArgs = r.launch_args,
     };
 
     // Linha como o SQLite devolve; nomes iguais às colunas para o Dapper mapear sozinho.
@@ -245,6 +329,7 @@ public sealed class LibraryRepository(string databasePath)
         public long? hidden { get; set; }
         public string? custom_name { get; set; }
         public string? kind_override { get; set; }
+        public string? launch_args { get; set; }
     }
 #pragma warning restore IDE1006, SA1300
 }

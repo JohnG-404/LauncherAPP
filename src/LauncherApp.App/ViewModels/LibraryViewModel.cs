@@ -1,5 +1,4 @@
-using System.ComponentModel;
-using System.Windows.Data;
+using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LauncherApp.App.Services;
@@ -7,7 +6,7 @@ using LauncherApp.Core.Models;
 
 namespace LauncherApp.App.ViewModels;
 
-public enum LibraryFilter
+public enum KindFilter
 {
     All,
     Games,
@@ -16,33 +15,47 @@ public enum LibraryFilter
 
 public sealed record SourceOption(AppSource? Source, string Label);
 
-/// <summary>Uma tela da biblioteca (Todos, Jogos ou Aplicativos): busca, filtro de origem e modo de exibição.</summary>
+/// <summary>
+/// A estante (layout v2): vitrine com o item selecionado e estantes de capas,
+/// com busca, filtro de tipo, filtro de origem e modo lista.
+/// </summary>
 public sealed class LibraryViewModel : ObservableObject
 {
     private readonly LibraryStore _store = LibraryStore.Instance;
-    private readonly LibraryFilter _filter;
     private string _searchText = "";
+    private KindFilter _kind = KindFilter.All;
     private SourceOption? _selectedSource;
     private bool _isGrid = true;
     private IReadOnlyList<SourceOption> _sourceOptions = [];
+    private IReadOnlyList<AppItemViewModel> _listItems = [];
+    private AppItemViewModel? _selected;
+    private string? _selectedKey;
 
-    public LibraryViewModel(LibraryFilter filter)
+    public LibraryViewModel()
     {
-        _filter = filter;
-        View = new ListCollectionView(_store.Items) { Filter = o => o is AppItemViewModel item && Matches(item) };
-        View.SortDescriptions.Add(new SortDescription(nameof(AppItemViewModel.Name), ListSortDirection.Ascending));
-
         BuildSourceOptions();
-        _store.Items.CollectionChanged += (_, _) => { OnPropertyChanged(nameof(CountText)); OnPropertyChanged(nameof(IsEmpty)); };
-        _store.PropertyChanged += (_, _) => { OnPropertyChanged(nameof(StatusText)); OnPropertyChanged(nameof(IsEmpty)); };
+        _store.Reloaded += (_, _) => Rebuild();
+        _store.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName is nameof(LibraryStore.IsScanning) or nameof(LibraryStore.LastScan) or nameof(LibraryStore.LastError))
+            {
+                OnPropertyChanged(nameof(StatusText));
+                OnPropertyChanged(nameof(IsEmpty));
+            }
+        };
         LocalizationService.LanguageChanged += (_, _) => OnLanguageChanged();
 
         RescanCommand = new AsyncRelayCommand(_store.RescanAsync);
         ShowGridCommand = new RelayCommand(() => IsGrid = true);
         ShowListCommand = new RelayCommand(() => IsGrid = false);
+        SelectCommand = new RelayCommand<AppItemViewModel>(item => Selected = item);
+        OpenCommand = new RelayCommand<AppItemViewModel>(item => Do(item, ActionRunner.Open));
+        OpenFolderCommand = new RelayCommand<AppItemViewModel>(item => Do(item, ActionRunner.OpenFolder));
+        OpenOriginCommand = new RelayCommand<AppItemViewModel>(item => Do(item, ActionRunner.OpenInOrigin));
+        Rebuild();
     }
 
-    public ListCollectionView View { get; }
+    public ObservableCollection<ShelfViewModel> Shelves { get; } = [];
 
     public IAsyncRelayCommand RescanCommand { get; }
 
@@ -50,12 +63,13 @@ public sealed class LibraryViewModel : ObservableObject
 
     public IRelayCommand ShowListCommand { get; }
 
-    public string TitleKey => _filter switch
-    {
-        LibraryFilter.Games => "Nav_Games",
-        LibraryFilter.Apps => "Nav_Apps",
-        _ => "Nav_All",
-    };
+    public IRelayCommand<AppItemViewModel> SelectCommand { get; }
+
+    public IRelayCommand<AppItemViewModel> OpenCommand { get; }
+
+    public IRelayCommand<AppItemViewModel> OpenFolderCommand { get; }
+
+    public IRelayCommand<AppItemViewModel> OpenOriginCommand { get; }
 
     public string SearchText
     {
@@ -64,9 +78,27 @@ public sealed class LibraryViewModel : ObservableObject
         {
             if (SetProperty(ref _searchText, value))
             {
-                Refresh();
+                Rebuild();
             }
         }
+    }
+
+    public bool IsAll
+    {
+        get => _kind == KindFilter.All;
+        set => SetKind(value, KindFilter.All);
+    }
+
+    public bool IsGames
+    {
+        get => _kind == KindFilter.Games;
+        set => SetKind(value, KindFilter.Games);
+    }
+
+    public bool IsApps
+    {
+        get => _kind == KindFilter.Apps;
+        set => SetKind(value, KindFilter.Apps);
     }
 
     public IReadOnlyList<SourceOption> SourceOptions
@@ -82,7 +114,7 @@ public sealed class LibraryViewModel : ObservableObject
         {
             if (SetProperty(ref _selectedSource, value))
             {
-                Refresh();
+                Rebuild();
             }
         }
     }
@@ -101,9 +133,35 @@ public sealed class LibraryViewModel : ObservableObject
 
     public bool IsList => !IsGrid;
 
-    public string CountText => LocalizationService.Format("Status_Items", View.Count);
+    /// <summary>Itens filtrados, em ordem alfabética (modo lista).</summary>
+    public IReadOnlyList<AppItemViewModel> ListItems
+    {
+        get => _listItems;
+        private set => SetProperty(ref _listItems, value);
+    }
 
-    public bool IsEmpty => View.Count == 0 && !_store.IsScanning;
+    /// <summary>O item da vitrine.</summary>
+    public AppItemViewModel? Selected
+    {
+        get => _selected;
+        set
+        {
+            var old = _selected;
+            if (SetProperty(ref _selected, value))
+            {
+                old?.IsSelected = false;
+                value?.IsSelected = true;
+                _selectedKey = value?.Key ?? _selectedKey;
+                OnPropertyChanged(nameof(HasSelection));
+            }
+        }
+    }
+
+    public bool HasSelection => Selected is not null;
+
+    public string CountText => LocalizationService.Format("Status_Items", ListItems.Count);
+
+    public bool IsEmpty => ListItems.Count == 0 && !_store.IsScanning;
 
     public string StatusText =>
         _store.IsScanning ? LocalizationService.Get("Status_Scanning")
@@ -111,12 +169,34 @@ public sealed class LibraryViewModel : ObservableObject
         : _store.LastScan is { } at ? LocalizationService.Format("Status_LastScan", at.LocalDateTime.ToShortTimeString())
         : "";
 
+    private void Do(AppItemViewModel? item, Action<AppItemViewModel> action)
+    {
+        if ((item ?? Selected) is { } target)
+        {
+            action(target);
+        }
+    }
+
+    private void SetKind(bool on, KindFilter kind)
+    {
+        if (!on || _kind == kind)
+        {
+            return;
+        }
+
+        _kind = kind;
+        OnPropertyChanged(nameof(IsAll));
+        OnPropertyChanged(nameof(IsGames));
+        OnPropertyChanged(nameof(IsApps));
+        Rebuild();
+    }
+
     private bool Matches(AppItemViewModel item)
     {
-        var kindOk = _filter switch
+        var kindOk = _kind switch
         {
-            LibraryFilter.Games => item.IsGame,
-            LibraryFilter.Apps => !item.IsGame,
+            KindFilter.Games => item.IsGame,
+            KindFilter.Apps => !item.IsGame,
             _ => true,
         };
         var sourceOk = SelectedSource?.Source is not { } source || item.Source == source;
@@ -124,9 +204,37 @@ public sealed class LibraryViewModel : ObservableObject
         return kindOk && sourceOk && queryOk;
     }
 
-    private void Refresh()
+    /// <summary>Refaz as estantes: Favoritos, Jogos e Aplicativos, já filtrados.</summary>
+    private void Rebuild()
     {
-        View.Refresh();
+        var filtered = _store.Items.Where(Matches)
+            .OrderBy(i => i.Name, StringComparer.CurrentCultureIgnoreCase)
+            .ToList();
+        ListItems = filtered;
+
+        Shelves.Clear();
+        var favorites = filtered.Where(i => i.IsFavorite).ToList();
+        if (favorites.Count > 0)
+        {
+            Shelves.Add(new ShelfViewModel(LocalizationService.Get("Shelf_Favorites"), favorites));
+        }
+
+        var games = filtered.Where(i => i.IsGame).ToList();
+        if (games.Count > 0)
+        {
+            Shelves.Add(new ShelfViewModel(LocalizationService.Get("Nav_Games"), games));
+        }
+
+        var apps = filtered.Where(i => !i.IsGame).ToList();
+        if (apps.Count > 0)
+        {
+            Shelves.Add(new ShelfViewModel(LocalizationService.Get("Nav_Apps"), apps));
+        }
+
+        Selected = filtered.FirstOrDefault(i => i.Key == _selectedKey)
+            ?? favorites.FirstOrDefault()
+            ?? filtered.FirstOrDefault();
+
         OnPropertyChanged(nameof(CountText));
         OnPropertyChanged(nameof(IsEmpty));
     }
@@ -144,7 +252,12 @@ public sealed class LibraryViewModel : ObservableObject
     private void OnLanguageChanged()
     {
         BuildSourceOptions();
-        Refresh(); // refaz os rótulos de origem e tipo nos cards
+        foreach (var item in _store.Items)
+        {
+            item.RefreshTexts();
+        }
+
+        Rebuild();
         OnPropertyChanged(nameof(StatusText));
     }
 }

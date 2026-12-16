@@ -39,6 +39,17 @@ dotnet run --project tools/LauncherApp.ScanCli
 dotnet run --project tools/LauncherApp.ScanCli -- --json relatorio.json
 ```
 
+Instalador (Windows, precisa do [Inno Setup 6](https://jrsoftware.org/isinfo.php)):
+
+```powershell
+dotnet publish src/LauncherApp.App -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish
+iscc installer\LauncherAPP.iss
+```
+
+O instalador sai em `dist\`. Pelo GitHub, o workflow **Release** gera o mesmo arquivo ao criar uma tag `v1.0.0`
+ou ao rodá-lo manualmente em Actions; o `.exe` fica nos artefatos da execução.
+Instala só para o usuário atual, sem pedir administrador.
+
 Testes:
 
 ```powershell
@@ -50,9 +61,26 @@ dotnet test
 A interface está em português (Brasil) e inglês. O idioma inicial segue o do Windows e pode ser trocado
 em Configurações. Os textos ficam em `src/LauncherApp.App/Resources/Strings.<idioma>.xaml`.
 
+## Usando
+
+- **Estante:** vitrine com o item selecionado (Jogar/Abrir, Abrir pasta, Abrir no launcher, menu ···) e estantes de capas
+  (Favoritos, Jogos, Aplicativos). Clique seleciona, duplo clique abre, botão direito mostra todas as ações. Ctrl+F busca.
+- **Desinstalar** sempre chama o desinstalador oficial do programa (ou o launcher de origem, como a Epic) depois de uma
+  confirmação que mostra o comando. O LauncherAPP nunca apaga pastas sozinho.
+- **Coleções**, **favoritos**, **esconder** e **adicionar manualmente** (um .exe ou atalho, com argumentos opcionais).
+- **Configurações:** idioma, origens ligadas/desligadas, itens escondidos e a pasta de dados.
+
+## Temas
+
+As telas usam só recursos `Theme.*` (cores, raios, fontes). Cada parte da janela é uma região
+(`Lateral`, `Topo`, `Vitrine`, `Estantes`) marcada com `ThemeManager.Region`, que recebe o dicionário do tema
+escolhido para ela. A versão 1.0 tem só o tema "Sem tema" (`Themes/Neutro.xaml`); os temas e a tela
+Personalizar chegam na Fase 3.
+
 ## Roadmap
 
 - **Fase 0 — Fundação:** solução, janela com navegação, tema, idiomas, CI
 - **Fase 1 — Detecção e biblioteca:** registro, Menu Iniciar, Steam, Epic, GOG, Microsoft Store; SQLite; grade e lista
-- **Fase 2 — Ações e organização:** abrir, desinstalar, abrir pasta, abrir no launcher, favoritos, coleções, instalador 1.0
-- **Fase 3 — Além do MVP:** mais launchers, capas, tempo de uso, bandeja e atalho global
+- **Fase 2 — Ações e organização (1.0):** abrir, desinstalar, abrir pasta, abrir no launcher, favoritos, coleções, esconder, adicionar manualmente, layout v2 (vitrine e estantes), instalador
+- **Fase 3 — Temas:** tela Personalizar e temas por região (Lateral, Topo, Vitrine, Estantes)
+- **Fases seguintes:** veja o plano do projeto

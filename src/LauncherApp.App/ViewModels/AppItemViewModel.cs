@@ -1,23 +1,30 @@
 using System.IO;
+using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using CommunityToolkit.Mvvm.ComponentModel;
 using LauncherApp.App.Services;
+using LauncherApp.Core.Actions;
 using LauncherApp.Core.Library;
 using LauncherApp.Core.Models;
 
 namespace LauncherApp.App.ViewModels;
 
-/// <summary>Um item da biblioteca pronto para a tela: textos, cores e ícone.</summary>
-public sealed class AppItemViewModel(LibraryItem item)
+/// <summary>Um item da biblioteca pronto para a tela: textos, cores, capa e ícone.</summary>
+public sealed class AppItemViewModel(LibraryItem item) : ObservableObject
 {
-    private static readonly Color[] InitialsPalette =
+    private static readonly Color[] CoverPalette =
     [
-        Color.FromRgb(0x9C, 0x2F, 0x3C), Color.FromRgb(0xB8, 0x5F, 0x17), Color.FromRgb(0x2E, 0x6B, 0x4F), Color.FromRgb(0x2C, 0x5D, 0x8F),
-        Color.FromRgb(0x6B, 0x3F, 0x8F), Color.FromRgb(0x8A, 0x6D, 0x1F), Color.FromRgb(0x3F, 0x5F, 0x6B), Color.FromRgb(0x7A, 0x3B, 0x63),
+        Color.FromRgb(0x9C, 0x2F, 0x3C), Color.FromRgb(0xB0, 0x6A, 0x1C), Color.FromRgb(0x2E, 0x6B, 0x4F), Color.FromRgb(0x24, 0x5C, 0x9C),
+        Color.FromRgb(0x6B, 0x3F, 0x8F), Color.FromRgb(0x8A, 0x7A, 0x10), Color.FromRgb(0x3F, 0x7F, 0x31), Color.FromRgb(0x46, 0x56, 0xC2),
+        Color.FromRgb(0x7A, 0x3B, 0x63), Color.FromRgb(0x2C, 0x6E, 0x7A),
     ];
+
+    private static readonly Color NeutralCover = Color.FromRgb(0x34, 0x37, 0x41);
 
     private ImageSource? _icon;
     private bool _iconLoaded;
+    private bool _isSelected;
 
     public LibraryItem Item { get; } = item;
 
@@ -29,15 +36,62 @@ public sealed class AppItemViewModel(LibraryItem item)
 
     public bool IsGame => Item.Kind == AppKind.Game;
 
+    public bool IsFavorite => Item.Favorite;
+
+    public bool IsManual => Source == AppSource.Manual;
+
     public bool Missing => Item.Missing;
 
     public string? Publisher => Item.Entry.Publisher;
 
+    public string? Version => Item.Entry.Version;
+
     public string? InstallPath => Item.Entry.InstallPath;
+
+    public bool IsSelected
+    {
+        get => _isSelected;
+        set => SetProperty(ref _isSelected, value);
+    }
 
     public string Initials { get; } = MakeInitials(item.DisplayName);
 
-    public Brush InitialsBrush => Frozen(InitialsPalette[Math.Abs(StableHash(Name)) % InitialsPalette.Length]);
+    private Color? _coverColor;
+
+    /// <summary>
+    /// Cor da capa: tirada do próprio ícone (a cor mais forte dele, escurecida), para o ícone combinar com o fundo.
+    /// Ícone cinza vira um fundo neutro; sem ícone, uma cor fixa pelo nome.
+    /// </summary>
+    public Color CoverColor => _coverColor ??= Icon is BitmapSource bitmap
+        ? IconColors.Background(bitmap) ?? NeutralCover
+        : CoverPalette[Math.Abs(StableHash(Name)) % CoverPalette.Length];
+
+    /// <summary>Fundo da capa: a cor do item com um brilho no canto, como no protótipo.</summary>
+    public Brush CoverBrush => Frozen(new RadialGradientBrush
+    {
+        GradientOrigin = new Point(0.8, 0.1),
+        Center = new Point(0.8, 0.1),
+        RadiusX = 1.2,
+        RadiusY = 0.9,
+        GradientStops = { new GradientStop(Mix(CoverColor, Colors.White, 0.22), 0), new GradientStop(CoverColor, 0.55), new GradientStop(CoverColor, 1) },
+    });
+
+    /// <summary>Fundo da vitrine: a cor do item escurecendo para a direita e para baixo.</summary>
+    public Brush HeroBrush => Frozen(new RadialGradientBrush
+    {
+        GradientOrigin = new Point(0.85, 0.2),
+        Center = new Point(0.85, 0.2),
+        RadiusX = 1.2,
+        RadiusY = 1.4,
+        GradientStops =
+        {
+            new GradientStop(Mix(CoverColor, Colors.White, 0.12), 0),
+            new GradientStop(Mix(CoverColor, Colors.Black, 0.35), 0.45),
+            new GradientStop(Mix(CoverColor, Colors.Black, 0.8), 1),
+        },
+    });
+
+    public Brush InitialsBrush => Frozen(new SolidColorBrush(CoverColor));
 
     public Brush SourceBrush => SourceBrushes.For(Source);
 
@@ -45,9 +99,28 @@ public sealed class AppItemViewModel(LibraryItem item)
 
     public string KindLabel => LocalizationService.Get(IsGame ? "Kind_Game" : "Kind_App");
 
+    /// <summary>"Jogar" para jogos, "Abrir" para o resto.</summary>
+    public string LaunchLabel => LocalizationService.Get(IsGame ? "Action_Play" : "Action_Open");
+
+    public bool CanOpenOrigin => LaunchPlan.OpenInOrigin(Item.Entry) is not null;
+
+    public string OriginName => Source == AppSource.Adobe ? "Creative Cloud" : SourceLabel;
+
+    public string OriginLabel => CanOpenOrigin
+        ? LocalizationService.Format("Action_OpenIn", OriginName)
+        : LocalizationService.Get("Action_NoLauncher");
+
+    public bool CanOpenFolder => LaunchPlan.OpenFolder(Item.Entry) is not null;
+
+    public string FavoriteLabel => LocalizationService.Get(IsFavorite ? "Action_Unfavorite" : "Action_Favorite");
+
     public string SizeText => Item.Entry.SizeBytes is { } bytes ? FormatSize(bytes) : "—";
 
     public string InstalledText => Item.Entry.InstalledAt?.LocalDateTime.ToShortDateString() ?? "—";
+
+    /// <summary>Linha embaixo do título da vitrine: "Valve, Steam. Tamanho 33,4 GB".</summary>
+    public string HeroSubtitle => string.Join(", ", new[] { Publisher, SourceLabel }.Where(s => !string.IsNullOrWhiteSpace(s)))
+        + (Item.Entry.SizeBytes is null ? "" : ". " + LocalizationService.Get("Col_Size") + " " + SizeText);
 
     public string Tooltip => string.Join(Environment.NewLine, new[] { Name, Publisher, InstallPath }.Where(s => !string.IsNullOrWhiteSpace(s)));
 
@@ -70,6 +143,15 @@ public sealed class AppItemViewModel(LibraryItem item)
         Name.Contains(query, StringComparison.CurrentCultureIgnoreCase)
         || Publisher?.Contains(query, StringComparison.CurrentCultureIgnoreCase) == true
         || SourceLabel.Contains(query, StringComparison.CurrentCultureIgnoreCase);
+
+    /// <summary>Textos que dependem do idioma.</summary>
+    public void RefreshTexts()
+    {
+        foreach (var name in new[] { nameof(SourceLabel), nameof(KindLabel), nameof(LaunchLabel), nameof(OriginLabel), nameof(FavoriteLabel), nameof(HeroSubtitle), nameof(OriginName) })
+        {
+            OnPropertyChanged(name);
+        }
+    }
 
     internal static string MakeInitials(string name)
     {
@@ -111,7 +193,7 @@ public sealed class AppItemViewModel(LibraryItem item)
             var image = new BitmapImage();
             image.BeginInit();
             image.CacheOption = BitmapCacheOption.OnLoad;
-            image.DecodePixelWidth = 64;
+            image.DecodePixelWidth = 192;
             image.UriSource = new Uri(path);
             image.EndInit();
             image.Freeze();
@@ -122,6 +204,9 @@ public sealed class AppItemViewModel(LibraryItem item)
             return null;
         }
     }
+
+    private static Color Mix(Color a, Color b, double t) => Color.FromRgb(
+        (byte)(a.R + ((b.R - a.R) * t)), (byte)(a.G + ((b.G - a.G) * t)), (byte)(a.B + ((b.B - a.B) * t)));
 
     private static int StableHash(string text)
     {
@@ -137,9 +222,8 @@ public sealed class AppItemViewModel(LibraryItem item)
         }
     }
 
-    private static SolidColorBrush Frozen(Color color)
+    private static Brush Frozen(Brush brush)
     {
-        var brush = new SolidColorBrush(color);
         brush.Freeze();
         return brush;
     }
@@ -157,7 +241,7 @@ public static class SourceBrushes
         [AppSource.Adobe] = Make(0xF0, 0x7A, 0x6A),
         [AppSource.Registry] = Make(0xE0, 0xB0, 0x50),
         [AppSource.StartMenu] = Make(0x9A, 0x9A, 0x9A),
-        [AppSource.Manual] = Make(0x60, 0xCD, 0xFF),
+        [AppSource.Manual] = Make(0x8A, 0xB4, 0xF8),
     };
 
     public static Brush For(AppSource source) => Brushes.TryGetValue(source, out var b) ? b : Brushes[AppSource.StartMenu];
@@ -167,5 +251,105 @@ public static class SourceBrushes
         var brush = new SolidColorBrush(Color.FromRgb(r, g, b));
         brush.Freeze();
         return brush;
+    }
+}
+
+/// <summary>Acha a cor predominante de um ícone para usar de fundo.</summary>
+public static class IconColors
+{
+    private const int Buckets = 24;
+
+    public static Color? Background(BitmapSource icon)
+    {
+        try
+        {
+            var source = icon.PixelWidth > 64 ? new TransformedBitmap(icon, new ScaleTransform(64.0 / icon.PixelWidth, 64.0 / icon.PixelWidth)) : (BitmapSource)icon;
+            var bgra = new FormatConvertedBitmap(source, PixelFormats.Bgra32, null, 0);
+            var pixels = new byte[bgra.PixelWidth * bgra.PixelHeight * 4];
+            bgra.CopyPixels(pixels, bgra.PixelWidth * 4, 0);
+            return Pick(pixels);
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or NotSupportedException or ArgumentException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>Agrupa os pixels saturados por matiz; o grupo mais forte dá a cor, ajustada para um fundo escuro.</summary>
+    internal static Color? Pick(byte[] bgra)
+    {
+        var weight = new double[Buckets];
+        var r = new double[Buckets];
+        var g = new double[Buckets];
+        var b = new double[Buckets];
+        var opaque = 0;
+
+        for (var i = 0; i < bgra.Length; i += 4)
+        {
+            if (bgra[i + 3] < 200)
+            {
+                continue;
+            }
+
+            opaque++;
+            var (h, sat, val) = ToHsv(bgra[i + 2], bgra[i + 1], bgra[i]);
+            if (sat < 0.3 || val < 0.25)
+            {
+                continue;
+            }
+
+            var k = Math.Min(Buckets - 1, (int)(h / 360 * Buckets));
+            var w = sat * val;
+            weight[k] += w;
+            r[k] += bgra[i + 2] * w;
+            g[k] += bgra[i + 1] * w;
+            b[k] += bgra[i] * w;
+        }
+
+        var best = Array.IndexOf(weight, weight.Max());
+        if (opaque == 0 || weight[best] < opaque * 0.04)
+        {
+            return null; // ícone praticamente cinza
+        }
+
+        var (hue, s, _) = ToHsv(r[best] / weight[best], g[best] / weight[best], b[best] / weight[best]);
+        return FromHsv(hue, Math.Clamp(s, 0.35, 0.7), 0.46);
+    }
+
+    private static (double H, double S, double V) ToHsv(double r, double g, double b)
+    {
+        r /= 255;
+        g /= 255;
+        b /= 255;
+        var max = Math.Max(r, Math.Max(g, b));
+        var min = Math.Min(r, Math.Min(g, b));
+        var d = max - min;
+        var h = d == 0 ? 0
+            : max == r ? 60 * (((g - b) / d) % 6)
+            : max == g ? 60 * (((b - r) / d) + 2)
+            : 60 * (((r - g) / d) + 4);
+        if (h < 0)
+        {
+            h += 360;
+        }
+
+        return (h, max == 0 ? 0 : d / max, max);
+    }
+
+    private static Color FromHsv(double h, double s, double v)
+    {
+        var c = v * s;
+        var x = c * (1 - Math.Abs((h / 60 % 2) - 1));
+        var m = v - c;
+        var (r, g, b) = h switch
+        {
+            < 60 => (c, x, 0.0),
+            < 120 => (x, c, 0.0),
+            < 180 => (0.0, c, x),
+            < 240 => (0.0, x, c),
+            < 300 => (x, 0.0, c),
+            _ => (c, 0.0, x),
+        };
+        return Color.FromRgb((byte)((r + m) * 255), (byte)((g + m) * 255), (byte)((b + m) * 255));
     }
 }
