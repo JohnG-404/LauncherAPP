@@ -1,23 +1,28 @@
 using System.IO;
+using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using CommunityToolkit.Mvvm.ComponentModel;
 using LauncherApp.App.Services;
+using LauncherApp.Core.Actions;
 using LauncherApp.Core.Library;
 using LauncherApp.Core.Models;
 
 namespace LauncherApp.App.ViewModels;
 
-/// <summary>Um item da biblioteca pronto para a tela: textos, cores e ícone.</summary>
-public sealed class AppItemViewModel(LibraryItem item)
+/// <summary>Um item da biblioteca pronto para a tela: textos, cores, capa e ícone.</summary>
+public sealed class AppItemViewModel(LibraryItem item) : ObservableObject
 {
-    private static readonly Color[] InitialsPalette =
+    private static readonly Color[] CoverPalette =
     [
-        Color.FromRgb(0x9C, 0x2F, 0x3C), Color.FromRgb(0xB8, 0x5F, 0x17), Color.FromRgb(0x2E, 0x6B, 0x4F), Color.FromRgb(0x2C, 0x5D, 0x8F),
-        Color.FromRgb(0x6B, 0x3F, 0x8F), Color.FromRgb(0x8A, 0x6D, 0x1F), Color.FromRgb(0x3F, 0x5F, 0x6B), Color.FromRgb(0x7A, 0x3B, 0x63),
+        Color.FromRgb(0x9C, 0x2F, 0x3C), Color.FromRgb(0xB0, 0x6A, 0x1C), Color.FromRgb(0x2E, 0x6B, 0x4F), Color.FromRgb(0x24, 0x5C, 0x9C),
+        Color.FromRgb(0x6B, 0x3F, 0x8F), Color.FromRgb(0x8A, 0x7A, 0x10), Color.FromRgb(0x3F, 0x7F, 0x31), Color.FromRgb(0x46, 0x56, 0xC2),
+        Color.FromRgb(0x7A, 0x3B, 0x63), Color.FromRgb(0x2C, 0x6E, 0x7A),
     ];
 
     private ImageSource? _icon;
     private bool _iconLoaded;
+    private bool _isSelected;
 
     public LibraryItem Item { get; } = item;
 
@@ -29,15 +34,54 @@ public sealed class AppItemViewModel(LibraryItem item)
 
     public bool IsGame => Item.Kind == AppKind.Game;
 
+    public bool IsFavorite => Item.Favorite;
+
+    public bool IsManual => Source == AppSource.Manual;
+
     public bool Missing => Item.Missing;
 
     public string? Publisher => Item.Entry.Publisher;
 
+    public string? Version => Item.Entry.Version;
+
     public string? InstallPath => Item.Entry.InstallPath;
+
+    public bool IsSelected
+    {
+        get => _isSelected;
+        set => SetProperty(ref _isSelected, value);
+    }
 
     public string Initials { get; } = MakeInitials(item.DisplayName);
 
-    public Brush InitialsBrush => Frozen(InitialsPalette[Math.Abs(StableHash(Name)) % InitialsPalette.Length]);
+    public Color CoverColor => CoverPalette[Math.Abs(StableHash(Name)) % CoverPalette.Length];
+
+    /// <summary>Fundo da capa: a cor do item com um brilho no canto, como no protótipo.</summary>
+    public Brush CoverBrush => Frozen(new RadialGradientBrush
+    {
+        GradientOrigin = new Point(0.8, 0.1),
+        Center = new Point(0.8, 0.1),
+        RadiusX = 1.2,
+        RadiusY = 0.9,
+        GradientStops = { new GradientStop(Mix(CoverColor, Colors.White, 0.22), 0), new GradientStop(CoverColor, 0.55), new GradientStop(CoverColor, 1) },
+    });
+
+    /// <summary>Fundo da vitrine: a cor do item escurecendo para a direita e para baixo.</summary>
+    public Brush HeroBrush => Frozen(new RadialGradientBrush
+    {
+        GradientOrigin = new Point(0.85, 0.2),
+        Center = new Point(0.85, 0.2),
+        RadiusX = 1.2,
+        RadiusY = 1.4,
+        GradientStops =
+        {
+            new GradientStop(Mix(CoverColor, Colors.White, 0.12), 0),
+            new GradientStop(Mix(CoverColor, Colors.Black, 0.35), 0.45),
+            new GradientStop(Mix(CoverColor, Colors.Black, 0.8), 1),
+        },
+    });
+
+    public Brush InitialsBrush => Frozen(new SolidColorBrush(CoverColor));
 
     public Brush SourceBrush => SourceBrushes.For(Source);
 
@@ -45,9 +89,28 @@ public sealed class AppItemViewModel(LibraryItem item)
 
     public string KindLabel => LocalizationService.Get(IsGame ? "Kind_Game" : "Kind_App");
 
+    /// <summary>"Jogar" para jogos, "Abrir" para o resto.</summary>
+    public string LaunchLabel => LocalizationService.Get(IsGame ? "Action_Play" : "Action_Open");
+
+    public bool CanOpenOrigin => LaunchPlan.OpenInOrigin(Item.Entry) is not null;
+
+    public string OriginName => Source == AppSource.Adobe ? "Creative Cloud" : SourceLabel;
+
+    public string OriginLabel => CanOpenOrigin
+        ? LocalizationService.Format("Action_OpenIn", OriginName)
+        : LocalizationService.Get("Action_NoLauncher");
+
+    public bool CanOpenFolder => LaunchPlan.OpenFolder(Item.Entry) is not null;
+
+    public string FavoriteLabel => LocalizationService.Get(IsFavorite ? "Action_Unfavorite" : "Action_Favorite");
+
     public string SizeText => Item.Entry.SizeBytes is { } bytes ? FormatSize(bytes) : "—";
 
     public string InstalledText => Item.Entry.InstalledAt?.LocalDateTime.ToShortDateString() ?? "—";
+
+    /// <summary>Linha embaixo do título da vitrine: "Valve, Steam. Tamanho 33,4 GB".</summary>
+    public string HeroSubtitle => string.Join(", ", new[] { Publisher, SourceLabel }.Where(s => !string.IsNullOrWhiteSpace(s)))
+        + (Item.Entry.SizeBytes is null ? "" : ". " + LocalizationService.Get("Col_Size") + " " + SizeText);
 
     public string Tooltip => string.Join(Environment.NewLine, new[] { Name, Publisher, InstallPath }.Where(s => !string.IsNullOrWhiteSpace(s)));
 
@@ -70,6 +133,15 @@ public sealed class AppItemViewModel(LibraryItem item)
         Name.Contains(query, StringComparison.CurrentCultureIgnoreCase)
         || Publisher?.Contains(query, StringComparison.CurrentCultureIgnoreCase) == true
         || SourceLabel.Contains(query, StringComparison.CurrentCultureIgnoreCase);
+
+    /// <summary>Textos que dependem do idioma.</summary>
+    public void RefreshTexts()
+    {
+        foreach (var name in new[] { nameof(SourceLabel), nameof(KindLabel), nameof(LaunchLabel), nameof(OriginLabel), nameof(FavoriteLabel), nameof(HeroSubtitle), nameof(OriginName) })
+        {
+            OnPropertyChanged(name);
+        }
+    }
 
     internal static string MakeInitials(string name)
     {
@@ -111,7 +183,7 @@ public sealed class AppItemViewModel(LibraryItem item)
             var image = new BitmapImage();
             image.BeginInit();
             image.CacheOption = BitmapCacheOption.OnLoad;
-            image.DecodePixelWidth = 64;
+            image.DecodePixelWidth = 96;
             image.UriSource = new Uri(path);
             image.EndInit();
             image.Freeze();
@@ -122,6 +194,9 @@ public sealed class AppItemViewModel(LibraryItem item)
             return null;
         }
     }
+
+    private static Color Mix(Color a, Color b, double t) => Color.FromRgb(
+        (byte)(a.R + ((b.R - a.R) * t)), (byte)(a.G + ((b.G - a.G) * t)), (byte)(a.B + ((b.B - a.B) * t)));
 
     private static int StableHash(string text)
     {
@@ -137,9 +212,8 @@ public sealed class AppItemViewModel(LibraryItem item)
         }
     }
 
-    private static SolidColorBrush Frozen(Color color)
+    private static Brush Frozen(Brush brush)
     {
-        var brush = new SolidColorBrush(color);
         brush.Freeze();
         return brush;
     }
@@ -157,7 +231,7 @@ public static class SourceBrushes
         [AppSource.Adobe] = Make(0xF0, 0x7A, 0x6A),
         [AppSource.Registry] = Make(0xE0, 0xB0, 0x50),
         [AppSource.StartMenu] = Make(0x9A, 0x9A, 0x9A),
-        [AppSource.Manual] = Make(0x60, 0xCD, 0xFF),
+        [AppSource.Manual] = Make(0x8A, 0xB4, 0xF8),
     };
 
     public static Brush For(AppSource source) => Brushes.TryGetValue(source, out var b) ? b : Brushes[AppSource.StartMenu];

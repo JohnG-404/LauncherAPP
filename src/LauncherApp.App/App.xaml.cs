@@ -13,7 +13,6 @@ public partial class App : Application
 
         var settings = Settings.Load();
         LocalizationService.Apply(settings.Language);
-        ThemeService.Apply(settings.Theme);
 
         MainWindow = new MainWindow();
         MainWindow.Show();

@@ -1,23 +1,75 @@
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using LauncherApp.App.Services;
 using LauncherApp.App.ViewModels;
+using LauncherApp.App.Views.Dialogs;
 
 namespace LauncherApp.App.Views;
 
+/// <summary>A estante: topo com filtros, vitrine do item selecionado e estantes de capas (ou lista).</summary>
 public partial class LibraryPage : Page
 {
-    protected LibraryPage(LibraryFilter filter)
+    public LibraryPage()
     {
         InitializeComponent();
-        var viewModel = new LibraryViewModel(filter);
-        DataContext = viewModel;
-        TitleText.SetResourceReference(TextBlock.TextProperty, viewModel.TitleKey);
+        DataContext = ViewModel;
 
         // Ctrl+F leva à busca, como no protótipo.
         InputBindings.Add(new KeyBinding(new FocusCommand(SearchBox), Key.F, ModifierKeys.Control));
     }
 
-    private sealed class FocusCommand(System.Windows.IInputElement target) : ICommand
+    public LibraryViewModel ViewModel { get; } = new();
+
+    internal static void OpenContextMenu(FrameworkElement element, AppItemViewModel item, ContextMenuEventArgs e, long? collectionId = null)
+    {
+        e.Handled = true;
+        var menu = ItemActions.BuildMenu(item, collectionId);
+        menu.PlacementTarget = element;
+        menu.Placement = e.CursorLeft >= 0
+            ? System.Windows.Controls.Primitives.PlacementMode.MousePoint
+            : System.Windows.Controls.Primitives.PlacementMode.Bottom;
+        menu.IsOpen = true;
+    }
+
+    private void OnItemContextMenu(object sender, ContextMenuEventArgs e)
+    {
+        if (sender is FrameworkElement { DataContext: AppItemViewModel item } element)
+        {
+            ViewModel.Selected = item;
+            OpenContextMenu(element, item, e);
+        }
+    }
+
+    private void OnItemDoubleClick(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is FrameworkElement { DataContext: AppItemViewModel item } && e.ChangedButton == MouseButton.Left)
+        {
+            e.Handled = true;
+            ActionRunner.Open(item);
+        }
+    }
+
+    private void OnListKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter && sender is FrameworkElement { DataContext: AppItemViewModel item })
+        {
+            e.Handled = true;
+            ActionRunner.Open(item);
+        }
+    }
+
+    private void OnHeroMenu(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement anchor && ViewModel.Selected is { } item)
+        {
+            ItemActions.ShowMenu(anchor, item);
+        }
+    }
+
+    private void OnAddManual(object sender, RoutedEventArgs e) => _ = AddManualDialog.ShowAsync();
+
+    private sealed class FocusCommand(IInputElement target) : ICommand
     {
         public event EventHandler? CanExecuteChanged
         {
@@ -30,9 +82,3 @@ public partial class LibraryPage : Page
         public void Execute(object? parameter) => Keyboard.Focus(target);
     }
 }
-
-public sealed class AllAppsPage() : LibraryPage(LibraryFilter.All);
-
-public sealed class GamesPage() : LibraryPage(LibraryFilter.Games);
-
-public sealed class ProgramsPage() : LibraryPage(LibraryFilter.Apps);

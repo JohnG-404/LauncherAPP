@@ -17,11 +17,11 @@ public sealed class RegistryAppSource : IAppSource
 
     public Task<IReadOnlyList<AppEntry>> ScanAsync(CancellationToken cancellationToken = default)
     {
-        IReadOnlyList<AppEntry> entries = RegistryReader.ReadUninstallEntries()
+        var entries = RegistryReader.ReadUninstallEntries()
             .Select(UninstallEntryMapper.Map)
             .OfType<AppEntry>()
             .ToList();
-        return Task.FromResult(entries);
+        return Task.FromResult(UninstallEntryMapper.LinkAdobeLauncher(entries));
     }
 }
 

@@ -49,6 +49,24 @@ public static partial class UninstallEntryMapper
         };
     }
 
+    /// <summary>
+    /// Programas da Adobe são gerenciados pelo Creative Cloud. Se ele estiver instalado,
+    /// "Abrir no launcher" de cada programa Adobe abre o Creative Cloud.
+    /// </summary>
+    public static IReadOnlyList<AppEntry> LinkAdobeLauncher(IReadOnlyList<AppEntry> entries)
+    {
+        var creativeCloud = entries.FirstOrDefault(e =>
+            e.Source == AppSource.Adobe && e.ExePath is not null && e.Name.Contains("Creative Cloud", StringComparison.OrdinalIgnoreCase));
+        if (creativeCloud is null)
+        {
+            return entries;
+        }
+
+        return entries
+            .Select(e => e.Source == AppSource.Adobe && e != creativeCloud ? e with { OriginUri = creativeCloud.ExePath } : e)
+            .ToList();
+    }
+
     public static bool IsNoise(RegistryRecord record, string name)
     {
         if (record.Number("SystemComponent") == 1)

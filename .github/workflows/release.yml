@@ -1,0 +1,49 @@
+name: Release
+
+# Gera o instalador. Roda ao criar uma tag "v1.2.3", manualmente (Actions > Release > Run workflow)
+# e em PRs que mexem no instalador, para conferir que ele ainda compila.
+on:
+  push:
+    tags: ["v*"]
+  pull_request:
+    paths: ["installer/**", ".github/workflows/release.yml"]
+  workflow_dispatch:
+
+jobs:
+  installer:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Versão
+        id: version
+        shell: pwsh
+        run: |
+          $v = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME.TrimStart('v') } else { ([xml](Get-Content Directory.Build.props)).Project.PropertyGroup.Version }
+          "value=$v" >> $env:GITHUB_OUTPUT
+
+      - name: Testes
+        run: dotnet test LauncherAPP.sln -c Release
+
+      - name: Publicar (um único .exe, sem precisar instalar o .NET)
+        run: >
+          dotnet publish src/LauncherApp.App -c Release -r win-x64 --self-contained
+          -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
+          -p:EnableCompressionInSingleFile=true -p:DebugType=none
+          -p:Version=${{ steps.version.outputs.value }} -o publish
+
+      - name: Instalar Inno Setup
+        run: choco install innosetup --no-progress -y
+
+      - name: Gerar instalador
+        run: '& "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /DAppVersion=${{ steps.version.outputs.value }} installer\LauncherAPP.iss'
+        shell: pwsh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LauncherAPP-${{ steps.version.outputs.value }}-setup
+          path: dist/*.exe
