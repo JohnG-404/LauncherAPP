@@ -14,6 +14,9 @@ public partial class App : Application
         var settings = Settings.Load();
         LocalizationService.Apply(settings.Language);
 
+        // Tema principal no app inteiro (janela e diálogos); as regiões recebem o seu ao abrir.
+        ThemeManager.ApplyAll();
+
         MainWindow = new MainWindow();
         MainWindow.Show();
     }

@@ -1,8 +1,10 @@
 using System.Windows;
+using System.Windows.Media;
+using LauncherApp.Core.Themes;
 
 namespace LauncherApp.App.Services;
 
-/// <summary>As quatro partes do app que podem ter tema próprio (tela "Onde aplicar", Fase 3).</summary>
+/// <summary>As quatro partes do app que podem ter tema próprio (tela Personalizar > Onde aplicar).</summary>
 public enum ThemeRegion
 {
     Lateral,
@@ -12,64 +14,139 @@ public enum ThemeRegion
 }
 
 /// <summary>
-/// Motor de temas. Cada região da janela se registra com <see cref="RegionProperty"/> e recebe o
-/// dicionário do tema escolhido para ela. Na Fase 2 só existe o tema "neutro" (Sem tema);
-/// os cinco temas da Fase 3 entram no catálogo sem mudar as telas.
+/// Motor de temas. Um tema = um dicionário XAML (fontes, raios, modelo de capa) + a paleta de
+/// <see cref="ThemeCatalog"/> com a cor de destaque do usuário. Cada região da janela se registra com
+/// <see cref="RegionProperty"/> e recebe o tema escolhido para ela; <see cref="PreviewProperty"/> força
+/// um tema num pedaço da tela (as prévias do Personalizar).
 /// </summary>
 public static class ThemeManager
 {
-    public const string DefaultTheme = "neutro";
+    public const string DefaultTheme = ThemeCatalog.Neutro;
 
     public static readonly DependencyProperty RegionProperty = DependencyProperty.RegisterAttached(
-        "Region", typeof(ThemeRegion?), typeof(ThemeManager), new PropertyMetadata(null, OnRegionChanged));
+        "Region", typeof(ThemeRegion?), typeof(ThemeManager), new PropertyMetadata(null, OnTargetChanged));
 
-    private static readonly Dictionary<string, Uri> Catalog = new(StringComparer.OrdinalIgnoreCase)
+    public static readonly DependencyProperty PreviewProperty = DependencyProperty.RegisterAttached(
+        "Preview", typeof(string), typeof(ThemeManager), new PropertyMetadata(null, OnTargetChanged));
+
+    private static readonly Dictionary<string, string> Files = new()
     {
-        [DefaultTheme] = new Uri("pack://application:,,,/LauncherAPP;component/Themes/Neutro.xaml", UriKind.Absolute),
+        [ThemeCatalog.Neutro] = "Neutro",
+        [ThemeCatalog.Locadora] = "Locadora",
+        [ThemeCatalog.Fliperama] = "Fliperama",
+        [ThemeCatalog.Terminal] = "Terminal",
+        [ThemeCatalog.Nave] = "Nave",
+        [ThemeCatalog.Caderno] = "Caderno",
     };
 
     private static readonly List<WeakReference<FrameworkElement>> Registered = [];
-    private static readonly Dictionary<string, ResourceDictionary> Loaded = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly Dictionary<string, ResourceDictionary> Xaml = [];
+    private static readonly Dictionary<string, ResourceDictionary> Built = [];
 
-    public static IReadOnlyCollection<string> Themes => Catalog.Keys;
+    /// <summary>Disparado depois de cada mudança de aparência aplicada.</summary>
+    public static event EventHandler? Changed;
+
+    public static IReadOnlyList<string> Themes => ThemeCatalog.All.Select(t => t.Id).ToList();
 
     public static ThemeRegion? GetRegion(DependencyObject element) => (ThemeRegion?)element.GetValue(RegionProperty);
 
     public static void SetRegion(DependencyObject element, ThemeRegion? value) => element.SetValue(RegionProperty, value);
 
+    public static string? GetPreview(DependencyObject element) => (string?)element.GetValue(PreviewProperty);
+
+    public static void SetPreview(DependencyObject element, string? value) => element.SetValue(PreviewProperty, value);
+
     /// <summary>Tema de cada região: o da região, se o usuário escolheu um, senão o principal.</summary>
     public static string ThemeFor(ThemeRegion region, AppearanceSettings appearance) =>
-        appearance.Regions.TryGetValue(region.ToString(), out var id) && Catalog.ContainsKey(id) ? id
-        : Catalog.ContainsKey(appearance.MainTheme) ? appearance.MainTheme
+        appearance.Regions.TryGetValue(region.ToString(), out var id) && ThemeCatalog.Exists(id) ? id
+        : ThemeCatalog.Exists(appearance.MainTheme) ? appearance.MainTheme
         : DefaultTheme;
 
-    /// <summary>Reaplica os temas em todas as regiões abertas (chamado quando o usuário muda a aparência).</summary>
+    public static string AccentFor(string themeId, AppearanceSettings appearance) =>
+        ThemeCatalog.AccentFor(themeId, appearance.AccentMode, appearance.OneAccent, appearance.Accents);
+
+    /// <summary>Salva e aplica a aparência na janela inteira, na hora.</summary>
+    public static void Update(AppearanceSettings appearance)
+    {
+        App.Settings.Save(App.Settings.Current with { Appearance = appearance });
+        ApplyAll();
+    }
+
+    /// <summary>Aplica o tema principal ao app (diálogos, janela) e o de cada região aberta.</summary>
     public static void ApplyAll()
     {
+        var appearance = App.Settings.Current.Appearance;
+        var main = ThemeCatalog.Exists(appearance.MainTheme) ? appearance.MainTheme : DefaultTheme;
+        Swap(Application.Current.Resources, Build(main, AccentFor(main, appearance)));
+
         Registered.RemoveAll(w => !w.TryGetTarget(out _));
-        foreach (var weak in Registered)
+        foreach (var weak in Registered.ToList())
         {
-            if (weak.TryGetTarget(out var element) && GetRegion(element) is { } region)
+            if (weak.TryGetTarget(out var element))
             {
-                Apply(element, region);
+                Apply(element);
             }
         }
+
+        Changed?.Invoke(null, EventArgs.Empty);
     }
 
-    private static void OnRegionChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    /// <summary>O dicionário pronto de um tema com uma cor de destaque (guardado para reuso).</summary>
+    public static ResourceDictionary Build(string themeId, string accent)
     {
-        if (d is FrameworkElement element && e.NewValue is ThemeRegion region)
+        var key = themeId + accent;
+        if (Built.TryGetValue(key, out var built))
         {
-            Registered.Add(new WeakReference<FrameworkElement>(element));
-            Apply(element, region);
+            return built;
+        }
+
+        built = new ResourceDictionary();
+        built.MergedDictionaries.Add(LoadXaml(themeId));
+        foreach (var (name, hex) in ThemeCatalog.Palette(themeId, accent))
+        {
+            built["Theme." + name] = Brush(hex);
+        }
+
+        var palette = ThemeCatalog.Palette(themeId, accent);
+        built["Theme.HeroButton"] = Brush(ThemeColors.WithAlpha(palette["HeroInk"], 0.12));
+        built["Theme.HeroButtonBorder"] = Brush(ThemeColors.WithAlpha(palette["HeroInk"], 0.35));
+        built["Theme.AccentColor"] = ToColor(accent);
+        built["Theme.TextureBrush"] = Texture(themeId, ThemeCatalog.Palette(themeId, accent));
+        Built[key] = built;
+        return built;
+    }
+
+    private static void OnTargetChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        if (d is FrameworkElement element)
+        {
+            if (!Registered.Any(w => w.TryGetTarget(out var x) && ReferenceEquals(x, element)))
+            {
+                Registered.Add(new WeakReference<FrameworkElement>(element));
+            }
+
+            Apply(element);
         }
     }
 
-    private static void Apply(FrameworkElement element, ThemeRegion region)
+    private static void Apply(FrameworkElement element)
     {
-        var dictionary = Load(ThemeFor(region, App.Settings.Current.Appearance));
-        var merged = element.Resources.MergedDictionaries;
-        var current = merged.FirstOrDefault(d => d.Contains("Theme.Id"));
+        var appearance = App.Settings.Current.Appearance;
+        var themeId = GetPreview(element) is { } preview && ThemeCatalog.Exists(preview) ? preview
+            : GetRegion(element) is { } region ? ThemeFor(region, appearance)
+            : null;
+        if (themeId is null)
+        {
+            return;
+        }
+
+        Swap(element.Resources, Build(themeId, AccentFor(themeId, appearance)));
+    }
+
+    private static void Swap(ResourceDictionary target, ResourceDictionary dictionary)
+    {
+        var merged = target.MergedDictionaries;
+        var current = merged.FirstOrDefault(d => d.Contains("Theme.Id") || d.MergedDictionaries.Any(m => m.Contains("Theme.Id")));
         if (ReferenceEquals(current, dictionary))
         {
             return;
@@ -77,20 +154,69 @@ public static class ThemeManager
 
         if (current is not null)
         {
-            merged.Remove(current);
+            merged[merged.IndexOf(current)] = dictionary;
         }
-
-        merged.Add(dictionary);
+        else
+        {
+            merged.Add(dictionary);
+        }
     }
 
-    private static ResourceDictionary Load(string id)
+    private static ResourceDictionary LoadXaml(string id)
     {
-        if (!Loaded.TryGetValue(id, out var dictionary))
+        if (!Xaml.TryGetValue(id, out var dictionary))
         {
-            dictionary = new ResourceDictionary { Source = Catalog[id] };
-            Loaded[id] = dictionary;
+            dictionary = new ResourceDictionary
+            {
+                Source = new Uri($"pack://application:,,,/LauncherAPP;component/Themes/{Files[id]}.xaml", UriKind.Absolute),
+            };
+            Xaml[id] = dictionary;
         }
 
         return dictionary;
+    }
+
+    /// <summary>Textura de fundo de cada tema (listras, linhas de tubo, grade, pauta). Feita em código porque usa a cor de destaque.</summary>
+    private static Brush Texture(string id, IReadOnlyDictionary<string, string> palette)
+    {
+        var ink = ToColor(palette["Texture"]);
+        Brush brush = id switch
+        {
+            ThemeCatalog.Locadora => Tile(120, 1, new RectangleGeometry(new Rect(0, 0, 3, 1)), ink),
+            ThemeCatalog.Fliperama => Tile(1, 4, new RectangleGeometry(new Rect(0, 0, 1, 2)), ink),
+            ThemeCatalog.Terminal => Tile(1, 3, new RectangleGeometry(new Rect(0, 0, 1, 1)), ink),
+            ThemeCatalog.Nave => Tile(48, 48, new GeometryGroup { Children = { new RectangleGeometry(new Rect(0, 0, 48, 1)), new RectangleGeometry(new Rect(0, 0, 1, 48)) } }, ink),
+            ThemeCatalog.Caderno => Tile(1, 32, new RectangleGeometry(new Rect(0, 0, 1, 1)), ink),
+            _ => Brushes.Transparent,
+        };
+        if (brush.CanFreeze)
+        {
+            brush.Freeze();
+        }
+
+        return brush;
+    }
+
+    private static DrawingBrush Tile(double w, double h, Geometry geometry, Color color) => new(new GeometryDrawing(new SolidColorBrush(color), null, geometry))
+    {
+        TileMode = TileMode.Tile,
+        Viewport = new Rect(0, 0, w, h),
+        ViewportUnits = BrushMappingMode.Absolute,
+        Viewbox = new Rect(0, 0, w, h),
+        ViewboxUnits = BrushMappingMode.Absolute,
+        Stretch = Stretch.None,
+    };
+
+    private static SolidColorBrush Brush(string hex)
+    {
+        var brush = new SolidColorBrush(ToColor(hex));
+        brush.Freeze();
+        return brush;
+    }
+
+    private static Color ToColor(string hex)
+    {
+        var (a, r, g, b) = ThemeColors.Parse(hex);
+        return Color.FromArgb(a, r, g, b);
     }
 }

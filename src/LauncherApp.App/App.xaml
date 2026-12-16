@@ -11,8 +11,6 @@
                 <ui:ControlsDictionary />
                 <!-- Textos da interface. O LocalizationService troca este dicionário em tempo de execução. -->
                 <ResourceDictionary Source="Resources/Strings.pt-BR.xaml" />
-                <!--  Tema padrão para o que não está numa região; as regiões recebem o seu pelo ThemeManager.  -->
-                <ResourceDictionary Source="Themes/Neutro.xaml" />
                 <ResourceDictionary Source="Themes/Shared.xaml" />
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>

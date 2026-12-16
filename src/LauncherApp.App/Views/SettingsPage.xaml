@@ -26,7 +26,10 @@
         </Style>
     </Page.Resources>
 
-    <ScrollViewer svc:ThemeManager.Region="Estantes" VerticalScrollBarVisibility="Auto">
+    <ScrollViewer
+        svc:ThemeManager.Region="Estantes"
+        Background="{DynamicResource Theme.Bg}"
+        VerticalScrollBarVisibility="Auto">
         <StackPanel MaxWidth="760" Margin="32,22,32,32" HorizontalAlignment="Left">
             <TextBlock
                 FontFamily="{DynamicResource Theme.FontDisplay}"

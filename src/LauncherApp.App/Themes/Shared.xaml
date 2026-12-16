@@ -37,7 +37,7 @@
                         Background="Transparent"
                         BorderBrush="{DynamicResource Theme.Stroke}"
                         BorderThickness="1"
-                        CornerRadius="17">
+                        CornerRadius="{DynamicResource Theme.ChipRadius}">
                         <ContentPresenter VerticalAlignment="Center" />
                     </Border>
                     <ControlTemplate.Triggers>
@@ -64,7 +64,7 @@
         <Setter Property="FontFamily" Value="{DynamicResource Theme.FontBody}" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="FontSize" Value="14" />
-        <Setter Property="Foreground" Value="White" />
+        <Setter Property="Foreground" Value="{DynamicResource Theme.HeroInk}" />
         <Setter Property="Background" Value="{DynamicResource Theme.HeroButton}" />
         <Setter Property="BorderBrush" Value="{DynamicResource Theme.HeroButtonBorder}" />
         <Setter Property="Template">
@@ -84,7 +84,7 @@
                             <Setter TargetName="Bd" Property="Opacity" Value="0.88" />
                         </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
-                            <Setter TargetName="Bd" Property="BorderBrush" Value="White" />
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource Theme.HeroInk}" />
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter TargetName="Bd" Property="Opacity" Value="0.45" />
@@ -122,98 +122,40 @@
         </Grid>
     </DataTemplate>
 
-    <!--  Capa "Sem tema": cor do item, ícone ou iniciais, e uma faixa com nome e origem  -->
-    <DataTemplate x:Key="CoverTemplate" DataType="{x:Type vm:AppItemViewModel}">
-        <Border
-            x:Name="Ring"
-            Width="138"
-            Height="204"
-            Padding="3"
-            BorderBrush="Transparent"
-            BorderThickness="0"
-            CornerRadius="13"
-            ToolTip="{Binding Tooltip}">
-            <Grid>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="*" />
-                    <RowDefinition Height="44" />
-                </Grid.RowDefinitions>
-                <Border
-                    Grid.RowSpan="2"
-                    Background="{DynamicResource Theme.Surface}"
-                    CornerRadius="{DynamicResource Theme.CoverRadius}" />
-                <Border Background="{Binding CoverBrush}" CornerRadius="10,10,0,0">
-                    <Grid>
-                        <TextBlock
-                            x:Name="Initials"
-                            HorizontalAlignment="Center"
-                            VerticalAlignment="Center"
-                            FontFamily="{DynamicResource Theme.FontDisplay}"
-                            FontSize="40"
-                            FontWeight="Bold"
-                            Foreground="#EBFFFFFF"
-                            Text="{Binding Initials}" />
-                        <Image
-                            x:Name="IconImage"
-                            Width="84"
-                            Height="84"
-                            RenderOptions.BitmapScalingMode="HighQuality"
-                            Source="{Binding Icon}">
-                            <Image.Effect>
-                                <DropShadowEffect
-                                    BlurRadius="18"
-                                    Opacity="0.35"
-                                    ShadowDepth="4"
-                                    Color="Black" />
-                            </Image.Effect>
-                        </Image>
-                        <Border
-                            Margin="0,8,8,0"
-                            Padding="7,2"
-                            HorizontalAlignment="Right"
-                            VerticalAlignment="Top"
-                            Background="{DynamicResource Theme.Accent}"
-                            CornerRadius="9"
-                            Visibility="{Binding IsFavorite, Converter={StaticResource BoolToVisibility}}">
-                            <TextBlock
-                                FontSize="10"
-                                FontWeight="Bold"
-                                Foreground="{DynamicResource Theme.OnAccent}"
-                                Text="★" />
-                        </Border>
-                    </Grid>
-                </Border>
-                <StackPanel Grid.Row="1" Margin="9,6,9,0">
-                    <TextBlock
-                        FontFamily="{DynamicResource Theme.FontBody}"
-                        FontSize="12"
-                        FontWeight="Bold"
-                        Foreground="{DynamicResource Theme.Ink}"
-                        Text="{Binding Name}"
-                        TextTrimming="CharacterEllipsis" />
-                    <TextBlock
-                        Margin="0,2,0,0"
-                        FontFamily="{DynamicResource Theme.FontBody}"
-                        FontSize="11"
-                        Foreground="{DynamicResource Theme.Ink2}"
-                        Text="{Binding SourceLabel}" />
-                </StackPanel>
-            </Grid>
-        </Border>
+    <!--
+        Arte da capa, igual em todos os temas: o ícone em alta resolução, ou as iniciais quando não há ícone.
+        A fonte das iniciais vem do tema (Theme.FontDisplay) e a cor do elemento pai (TextElement.Foreground).
+    -->
+    <DataTemplate x:Key="CoverArt" DataType="{x:Type vm:AppItemViewModel}">
+        <Grid>
+            <Viewbox
+                x:Name="Initials"
+                Margin="14"
+                Stretch="Uniform">
+                <TextBlock FontFamily="{DynamicResource Theme.FontDisplay}" Text="{Binding Initials}" />
+            </Viewbox>
+            <Image
+                x:Name="IconImage"
+                MaxWidth="96"
+                MaxHeight="96"
+                Margin="14"
+                RenderOptions.BitmapScalingMode="HighQuality"
+                Source="{Binding Icon}">
+                <Image.Effect>
+                    <DropShadowEffect
+                        BlurRadius="16"
+                        Opacity="0.35"
+                        ShadowDepth="3"
+                        Color="Black" />
+                </Image.Effect>
+            </Image>
+        </Grid>
         <DataTemplate.Triggers>
-            <DataTrigger Binding="{Binding IsSelected}" Value="True">
-                <Setter TargetName="Ring" Property="BorderBrush" Value="{DynamicResource Theme.Accent}" />
-                <Setter TargetName="Ring" Property="BorderThickness" Value="3" />
-                <Setter TargetName="Ring" Property="Padding" Value="0" />
-            </DataTrigger>
             <DataTrigger Binding="{Binding Icon}" Value="{x:Null}">
                 <Setter TargetName="IconImage" Property="Visibility" Value="Collapsed" />
             </DataTrigger>
             <DataTrigger Binding="{Binding Icon, Converter={x:Static vm:NotNullConverter.Instance}}" Value="True">
                 <Setter TargetName="Initials" Property="Visibility" Value="Collapsed" />
-            </DataTrigger>
-            <DataTrigger Binding="{Binding Missing}" Value="True">
-                <Setter TargetName="Ring" Property="Opacity" Value="0.5" />
             </DataTrigger>
         </DataTemplate.Triggers>
     </DataTemplate>
@@ -254,6 +196,56 @@
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter Property="Opacity" Value="0.4" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!--  Busca do topo, no visual do tema. O texto de ajuda vai em Tag.  -->
+    <Style x:Key="SearchBox" TargetType="TextBox">
+        <Setter Property="Foreground" Value="{DynamicResource Theme.SearchInk}" />
+        <Setter Property="CaretBrush" Value="{DynamicResource Theme.SearchInk}" />
+        <Setter Property="FontFamily" Value="{DynamicResource Theme.FontBody}" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="TextBox">
+                    <Border
+                        x:Name="Bd"
+                        Height="38"
+                        Padding="12,0"
+                        Background="{DynamicResource Theme.SearchBg}"
+                        BorderBrush="{DynamicResource Theme.SearchBorder}"
+                        BorderThickness="{DynamicResource Theme.HeroFrameThickness}"
+                        CornerRadius="{DynamicResource Theme.Radius}">
+                        <DockPanel>
+                            <TextBlock
+                                Margin="0,0,8,0"
+                                VerticalAlignment="Center"
+                                DockPanel.Dock="Left"
+                                Foreground="{DynamicResource Theme.SearchInk}"
+                                Text="{DynamicResource Theme.SearchPrefix}" />
+                            <Grid>
+                                <TextBlock
+                                    x:Name="Hint"
+                                    VerticalAlignment="Center"
+                                    Foreground="{DynamicResource Theme.SearchInk}"
+                                    IsHitTestVisible="False"
+                                    Opacity="0.6"
+                                    Text="{TemplateBinding Tag}"
+                                    Visibility="Collapsed" />
+                                <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center" />
+                            </Grid>
+                        </DockPanel>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="Text" Value="">
+                            <Setter TargetName="Hint" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource Theme.Accent}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>

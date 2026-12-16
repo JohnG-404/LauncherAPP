@@ -1,0 +1,110 @@
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:sys="clr-namespace:System;assembly=System.Runtime"
+    xmlns:vm="clr-namespace:LauncherApp.App.ViewModels">
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="pack://application:,,,/LauncherAPP;component/Themes/Shared.xaml" />
+    </ResourceDictionary.MergedDictionaries>
+    <!--  Locadora: videolocadora dos anos 90. Capas como caixas de fita com etiqueta branca.  -->
+    <sys:String x:Key="Theme.Id">locadora</sys:String>
+    <FontFamily x:Key="Theme.FontDisplay">pack://application:,,,/LauncherAPP;component/Fonts/#Bungee</FontFamily>
+    <FontFamily x:Key="Theme.FontBody">pack://application:,,,/LauncherAPP;component/Fonts/#Archivo</FontFamily>
+    <FontFamily x:Key="Theme.FontShelf">pack://application:,,,/LauncherAPP;component/Fonts/#Permanent Marker</FontFamily>
+    <sys:Double x:Key="Theme.HeroTitleSize">40</sys:Double>
+    <sys:Double x:Key="Theme.ShelfTitleSize">22</sys:Double>
+    <CornerRadius x:Key="Theme.Radius">4</CornerRadius>
+    <CornerRadius x:Key="Theme.CoverRadius">3</CornerRadius>
+    <CornerRadius x:Key="Theme.HeroRadius">4</CornerRadius>
+    <CornerRadius x:Key="Theme.ChipRadius">4</CornerRadius>
+    <Thickness x:Key="Theme.HeroFrameThickness">3</Thickness>
+    <sys:Double x:Key="Theme.RailEdgeWidth">6</sys:Double>
+    <sys:Double x:Key="Theme.ShelfTitleAngle">-1.5</sys:Double>
+    <sys:String x:Key="Theme.ShelfTitlePrefix"></sys:String>
+    <sys:Double x:Key="Theme.ShelfLineThickness">0</sys:Double>
+    <Thickness x:Key="Theme.ShelfTitlePadding">14,4</Thickness>
+    <sys:String x:Key="Theme.SearchPrefix"></sys:String>
+    <FontFamily x:Key="Theme.FontLabel">pack://application:,,,/LauncherAPP;component/Fonts/#Archivo Black</FontFamily>
+
+    <DataTemplate x:Key="Theme.CoverTemplate" DataType="{x:Type vm:AppItemViewModel}">
+        <Border
+            x:Name="Ring"
+            Width="138"
+            Height="204"
+            Padding="3"
+            BorderBrush="Transparent"
+            BorderThickness="4"
+            ToolTip="{Binding Tooltip}">
+            <Grid>
+                <Border Background="{DynamicResource Theme.CoverBody}" CornerRadius="3" Padding="5">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="46" />
+                        </Grid.RowDefinitions>
+                        <Border Background="{Binding CoverBrush}" ClipToBounds="True">
+                            <Grid>
+                                <Rectangle
+                                    Width="200"
+                                    Height="10"
+                                    Margin="-30,40,-30,0"
+                                    Fill="#38FFFFFF"
+                                    RenderTransformOrigin="0.5,0.5">
+                                    <Rectangle.RenderTransform>
+                                        <RotateTransform Angle="-12" />
+                                    </Rectangle.RenderTransform>
+                                </Rectangle>
+                                <ContentPresenter
+                                    Content="{Binding}"
+                                    ContentTemplate="{StaticResource CoverArt}"
+                                    TextElement.Foreground="White" />
+                            </Grid>
+                        </Border>
+                        <Border Grid.Row="1" Margin="0,5,0,0" Padding="6,4" Background="{DynamicResource Theme.CoverLabel}">
+                            <TextBlock
+                                FontFamily="{DynamicResource Theme.FontLabel}"
+                                FontSize="12"
+                                Foreground="{DynamicResource Theme.CoverLabelInk}"
+                                LineHeight="13"
+                                LineStackingStrategy="BlockLineHeight"
+                                Text="{Binding Name}"
+                                TextTrimming="CharacterEllipsis"
+                                TextWrapping="Wrap" />
+                        </Border>
+                    </Grid>
+                </Border>
+                <Border
+                    Margin="-6,12,0,0"
+                    Padding="10,2,7,2"
+                    HorizontalAlignment="Left"
+                    VerticalAlignment="Top"
+                    Background="{DynamicResource Theme.Accent}">
+                    <TextBlock
+                        FontFamily="{DynamicResource Theme.FontBody}"
+                        FontSize="10"
+                        FontWeight="Bold"
+                        Foreground="{DynamicResource Theme.OnAccent}"
+                        Text="{Binding SourceLabel}" />
+                </Border>
+                <Grid
+                    Width="40"
+                    Height="40"
+                    Margin="0,-10,-10,0"
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Top"
+                    Visibility="{Binding IsFavorite, Converter={StaticResource BoolToVisibility}}">
+                    <Ellipse Fill="{DynamicResource Theme.Sticker}" Stroke="White" StrokeThickness="2" />
+                    <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="16" Foreground="White" Text="★" />
+                </Grid>
+            </Grid>
+        </Border>
+        <DataTemplate.Triggers>
+            <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                <Setter TargetName="Ring" Property="BorderBrush" Value="{DynamicResource Theme.Select}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Missing}" Value="True">
+                <Setter TargetName="Ring" Property="Opacity" Value="0.5" />
+            </DataTrigger>
+        </DataTemplate.Triggers>
+    </DataTemplate>
+</ResourceDictionary>

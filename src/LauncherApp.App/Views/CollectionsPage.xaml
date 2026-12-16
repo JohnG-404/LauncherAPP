@@ -25,7 +25,7 @@
                 <TextBlock
                     VerticalAlignment="Center"
                     FontFamily="{DynamicResource Theme.FontDisplay}"
-                    FontSize="28"
+                    FontSize="30"
                     FontWeight="SemiBold"
                     Foreground="{DynamicResource Theme.Ink}"
                     Text="{DynamicResource Nav_Collections}" />
@@ -36,6 +36,7 @@
             Grid.Row="1"
             Padding="28,6,28,24"
             svc:ThemeManager.Region="Estantes"
+            Background="{DynamicResource Theme.Bg}"
             VerticalScrollBarVisibility="Auto">
             <StackPanel>
                 <TextBlock
@@ -67,9 +68,8 @@
                                     </StackPanel>
                                     <TextBlock
                                         VerticalAlignment="Center"
-                                        FontFamily="{DynamicResource Theme.FontDisplay}"
+                                        FontFamily="{DynamicResource Theme.FontShelf}"
                                         FontSize="{DynamicResource Theme.ShelfTitleSize}"
-                                        FontWeight="SemiBold"
                                         Foreground="{DynamicResource Theme.Ink}"
                                         Text="{Binding Name}" />
                                     <TextBlock
@@ -112,7 +112,7 @@
                                                 ContextMenuOpening="OnCoverContextMenu"
                                                 Style="{StaticResource BareButton}"
                                                 Tag="{Binding DataContext.Id, RelativeSource={RelativeSource AncestorType=ItemsControl, AncestorLevel=2}}">
-                                                <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource CoverTemplate}" />
+                                                <ContentPresenter Content="{Binding}" ContentTemplate="{DynamicResource Theme.CoverTemplate}" />
                                             </Button>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>

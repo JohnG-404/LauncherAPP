@@ -38,6 +38,11 @@
             Background="{DynamicResource Theme.Rail}"
             BorderBrush="{DynamicResource Theme.RailBorder}"
             BorderThickness="0,0,1,0">
+            <Grid>
+            <Border
+                Width="{DynamicResource Theme.RailEdgeWidth}"
+                HorizontalAlignment="Right"
+                Background="{DynamicResource Theme.RailEdge}" />
             <DockPanel Margin="0,8,0,12">
                 <Border
                     Width="38"
@@ -76,14 +81,14 @@
                         Style="{StaticResource RailButton}"
                         Tag="{ui:SymbolIcon Collections24, FontSize=22}" />
                     <RadioButton
+                        x:Name="CustomizeNav"
+                        Checked="OnNavigate"
                         Content="{DynamicResource Nav_Customize}"
-                        IsEnabled="False"
                         Style="{StaticResource RailButton}"
-                        Tag="{ui:SymbolIcon PaintBrush24, FontSize=22}"
-                        ToolTip="{DynamicResource Nav_CustomizeSoon}"
-                        ToolTipService.ShowOnDisabled="True" />
+                        Tag="{ui:SymbolIcon PaintBrush24, FontSize=22}" />
                 </StackPanel>
             </DockPanel>
+            </Grid>
         </Border>
 
         <Frame
