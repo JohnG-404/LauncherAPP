@@ -1,0 +1,70 @@
+using LauncherApp.Core.Models;
+using LauncherApp.Core.Sources;
+using LauncherApp.Detection.Epic;
+using LauncherApp.Detection.Gog;
+using LauncherApp.Detection.Registry;
+using LauncherApp.Detection.Steam;
+using Microsoft.Win32;
+
+namespace LauncherApp.Detection.Windows;
+
+/// <summary>Programas da lista "Aplicativos instalados" do Windows (chaves Uninstall do registro).</summary>
+public sealed class RegistryAppSource : IAppSource
+{
+    public AppSource Source => AppSource.Registry;
+
+    public bool IsAvailable() => true;
+
+    public Task<IReadOnlyList<AppEntry>> ScanAsync(CancellationToken cancellationToken = default)
+    {
+        IReadOnlyList<AppEntry> entries = RegistryReader.ReadUninstallEntries()
+            .Select(UninstallEntryMapper.Map)
+            .OfType<AppEntry>()
+            .ToList();
+        return Task.FromResult(entries);
+    }
+}
+
+public sealed class GogAppSource : IAppSource
+{
+    private const string GamesPath = @"SOFTWARE\WOW6432Node\GOG.com\Games";
+
+    public AppSource Source => AppSource.Gog;
+
+    public bool IsAvailable() => Read().Count > 0;
+
+    public Task<IReadOnlyList<AppEntry>> ScanAsync(CancellationToken cancellationToken = default)
+    {
+        IReadOnlyList<AppEntry> entries = Read().Select(GogRecordMapper.Map).OfType<AppEntry>().ToList();
+        return Task.FromResult(entries);
+    }
+
+    private static IReadOnlyList<RegistryRecord> Read() =>
+        RegistryReader.ReadSubKeys(RegistryHive.LocalMachine, RegistryView.Registry64, GamesPath);
+}
+
+public static class SteamLocator
+{
+    /// <summary>Pasta da Steam: primeiro do usuário (HKCU), depois da máquina.</summary>
+    public static string? FindSteamPath()
+    {
+        var path = RegistryReader.ReadString(RegistryHive.CurrentUser, RegistryView.Default, @"Software\Valve\Steam", "SteamPath")
+            ?? RegistryReader.ReadString(RegistryHive.LocalMachine, RegistryView.Registry32, @"SOFTWARE\Valve\Steam", "InstallPath")
+            ?? RegistryReader.ReadString(RegistryHive.LocalMachine, RegistryView.Registry64, @"SOFTWARE\WOW6432Node\Valve\Steam", "InstallPath");
+        return path?.Replace('/', '\\');
+    }
+}
+
+public static class DefaultSources
+{
+    /// <summary>Todas as origens da Fase 1, na ordem em que aparecem nas configurações.</summary>
+    public static IReadOnlyList<IAppSource> Create() =>
+    [
+        new RegistryAppSource(),
+        new StartMenuAppSource(),
+        new SteamAppSource(SteamLocator.FindSteamPath),
+        new EpicAppSource(EpicAppSource.DefaultManifestsDir),
+        new GogAppSource(),
+        new StoreAppSource(),
+    ];
+}

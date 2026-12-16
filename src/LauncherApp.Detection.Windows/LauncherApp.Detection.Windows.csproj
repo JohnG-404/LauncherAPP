@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Tudo o que só roda no Windows: registro, atalhos, Microsoft Store e ícones. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
+    <RootNamespace>LauncherApp.Detection.Windows</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="System.Drawing.Common" Version="10.0.16" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\LauncherApp.Core\LauncherApp.Core.csproj" />
+    <ProjectReference Include="..\LauncherApp.Detection\LauncherApp.Detection.csproj" />
+  </ItemGroup>
+
+</Project>

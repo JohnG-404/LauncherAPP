@@ -15,9 +15,11 @@ com ações para abrir, desinstalar, abrir a pasta e abrir no launcher de origem
 | Projeto | Papel |
 | --- | --- |
 | `src/LauncherApp.App` | Interface WPF (janela, telas, tema, idiomas) |
-| `src/LauncherApp.Core` | Modelos (`AppEntry`, `AppSource`, `AppKind`) e a interface `IAppSource` |
-| `src/LauncherApp.Detection` | Um detector por origem (Fase 1) |
-| `src/LauncherApp.Data` | Banco SQLite e cache de ícones (Fase 1) |
+| `src/LauncherApp.Core` | Modelos, a interface `IAppSource`, a junção de duplicatas e o `ScanService` |
+| `src/LauncherApp.Detection` | Regras de cada origem, sem depender do Windows: VDF/Steam, manifestos da Epic, registro, GOG, atalhos |
+| `src/LauncherApp.Detection.Windows` | O que só roda no Windows: leitura do registro, Menu Iniciar, Microsoft Store e ícones |
+| `src/LauncherApp.Data` | Biblioteca em SQLite (`%LocalAppData%\LauncherAPP\library.db`) |
+| `tools/LauncherApp.ScanCli` | Diagnóstico: mostra no terminal o que cada origem encontrou |
 | `tests/LauncherApp.Tests` | Testes automatizados |
 
 ## Como rodar
@@ -29,6 +31,13 @@ dotnet run --project src/LauncherApp.App
 ```
 
 Ou abra `LauncherAPP.sln` no Visual Studio 2022 (17.14+) ou 2026 e rode o projeto `LauncherApp.App`.
+
+Diagnóstico da detecção (sem abrir a janela):
+
+```powershell
+dotnet run --project tools/LauncherApp.ScanCli
+dotnet run --project tools/LauncherApp.ScanCli -- --json relatorio.json
+```
 
 Testes:
 

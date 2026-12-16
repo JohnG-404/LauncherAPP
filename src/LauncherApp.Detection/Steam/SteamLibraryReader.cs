@@ -1,0 +1,121 @@
+using System.Globalization;
+using LauncherApp.Core.Models;
+using LauncherApp.Detection.Vdf;
+
+namespace LauncherApp.Detection.Steam;
+
+/// <summary>Lê as bibliotecas da Steam e os jogos instalados em cada uma.</summary>
+public static class SteamLibraryReader
+{
+    /// <summary>Itens da Steam que não são jogos nem programas do usuário.</summary>
+    private static readonly HashSet<string> IgnoredAppIds = ["228980"]; // Steamworks Common Redistributables
+
+    private const int StateFullyInstalled = 4;
+
+    /// <summary>Pastas de biblioteca listadas em steamapps\libraryfolders.vdf (formato novo e antigo).</summary>
+    public static IReadOnlyList<string> ParseLibraryFolders(string vdfText)
+    {
+        var root = VdfParser.Parse(vdfText);
+        var folders = root.Node("libraryfolders") ?? root.Node("LibraryFolders");
+        if (folders is null)
+        {
+            return [];
+        }
+
+        var result = new List<string>();
+        foreach (var (key, value) in folders.Children)
+        {
+            if (!int.TryParse(key, out _))
+            {
+                continue; // "TimeNextStatsReport", "ContentStatsID" no formato antigo
+            }
+
+            var path = value switch
+            {
+                VdfNode node => node.Value("path"),
+                string text => text,
+                _ => null,
+            };
+
+            if (!string.IsNullOrWhiteSpace(path))
+            {
+                result.Add(path);
+            }
+        }
+
+        return result;
+    }
+
+    /// <summary>Converte um appmanifest_&lt;id&gt;.acf em item da biblioteca, ou null se não for algo para listar.</summary>
+    public static AppEntry? ParseAppManifest(string acfText, string libraryPath)
+    {
+        var state = VdfParser.Parse(acfText).Node("AppState");
+        var appId = state?.Value("appid");
+        var name = state?.Value("name");
+        if (state is null || string.IsNullOrWhiteSpace(appId) || string.IsNullOrWhiteSpace(name) || IgnoredAppIds.Contains(appId))
+        {
+            return null;
+        }
+
+        if (int.TryParse(state.Value("StateFlags"), out var flags) && (flags & StateFullyInstalled) == 0)
+        {
+            return null; // download em andamento ou desinstalado
+        }
+
+        var installDir = state.Value("installdir");
+        return new AppEntry
+        {
+            Source = AppSource.Steam,
+            SourceId = appId,
+            Name = name.Trim(),
+            Kind = AppKind.Game,
+            InstallPath = string.IsNullOrWhiteSpace(installDir) ? null : Path.Combine(libraryPath, "steamapps", "common", installDir),
+            LaunchUri = $"steam://rungameid/{appId}",
+            UninstallCommand = $"steam://uninstall/{appId}",
+            OriginUri = $"steam://nav/games/details/{appId}",
+            SizeBytes = long.TryParse(state.Value("SizeOnDisk"), out var size) && size > 0 ? size : null,
+            InstalledAt = long.TryParse(state.Value("LastUpdated"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var unix) && unix > 0
+                ? DateTimeOffset.FromUnixTimeSeconds(unix)
+                : null,
+        };
+    }
+
+    /// <summary>Lê todas as bibliotecas a partir da pasta da Steam.</summary>
+    public static IReadOnlyList<AppEntry> ReadInstalledGames(string steamPath)
+    {
+        var libraries = new List<string> { steamPath };
+        var vdf = Path.Combine(steamPath, "steamapps", "libraryfolders.vdf");
+        if (File.Exists(vdf))
+        {
+            libraries.AddRange(ParseLibraryFolders(File.ReadAllText(vdf)));
+        }
+
+        var games = new List<AppEntry>();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var library in libraries.Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            var steamapps = Path.Combine(library, "steamapps");
+            if (!Directory.Exists(steamapps))
+            {
+                continue; // disco externo desconectado
+            }
+
+            foreach (var manifest in Directory.EnumerateFiles(steamapps, "appmanifest_*.acf"))
+            {
+                try
+                {
+                    if (ParseAppManifest(File.ReadAllText(manifest), library) is { } entry && seen.Add(entry.SourceId))
+                    {
+                        games.Add(entry);
+                    }
+                }
+                catch (Exception ex) when (ex is FormatException or IOException or UnauthorizedAccessException)
+                {
+                    // Um manifesto corrompido não impede a leitura dos outros.
+                }
+            }
+        }
+
+        return games;
+    }
+}
