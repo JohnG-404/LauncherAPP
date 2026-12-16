@@ -6,8 +6,8 @@ namespace LauncherApp.Detection.Icons;
 /// </summary>
 public static class IconBackdrop
 {
-    /// <summary>Contraste (WCAG) a partir do qual um pixel se destaca do fundo.</summary>
-    private const double MinContrast = 2;
+    /// <summary>Contraste a partir do qual um pixel se destaca do fundo (o mínimo da WCAG para elementos gráficos).</summary>
+    private const double MinContrast = 3;
 
     /// <summary>Parte do ícone que precisa se destacar para o fundo original servir.</summary>
     private const double EnoughShare = 0.35;

@@ -168,6 +168,7 @@
     <sys:String x:Key="We_Choose">Papéis de parede</sys:String>
     <sys:String x:Key="We_NoneChosen">Nenhum escolhido. Clique em um abaixo.</sys:String>
     <sys:String x:Key="We_ChosenAnimated">Mostrando "{0}" ({1}), animado.</sys:String>
+    <sys:String x:Key="We_ChosenPaused">Mostrando a prévia de "{0}" ({1}). Ele não se mexe porque as animações do Windows estão desligadas (Configurações, Facilidade de Acesso, Vídeo, no Windows 10).</sys:String>
     <sys:String x:Key="We_ChosenStill">Mostrando &quot;{0}&quot; ({1}) pela imagem de prévia. Não deu para ler a arte original desse papel de parede.</sys:String>
     <sys:String x:Key="We_DesktopUnknown">Não deu para saber qual está na área de trabalho. O Wallpaper Engine precisa estar aberto.</sys:String>
     <sys:String x:Key="We_Empty">Nenhum papel de parede encontrado. Assine alguns na Oficina da Steam ou crie um no Wallpaper Engine e clique em Procurar de novo.</sys:String>

@@ -43,7 +43,10 @@ public partial class CustomizePage : Page
         {
             FillPreviewItems();
             Refresh();
+            MediaService.Instance.Changed -= OnMediaChanged;
+            MediaService.Instance.Changed += OnMediaChanged;
         };
+        Unloaded += (_, _) => MediaService.Instance.Changed -= OnMediaChanged;
     }
 
     private static AppearanceSettings Current => App.Settings.Current.Appearance;

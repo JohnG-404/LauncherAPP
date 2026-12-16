@@ -62,6 +62,13 @@ public sealed class MediaService
     {
         _followTimer.Tick += async (_, _) => await FollowDesktopAsync();
         ThemeManager.Changed += (_, _) => OnSettingsChanged();
+        SystemParameters.StaticPropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(SystemParameters.ClientAreaAnimation))
+            {
+                Changed?.Invoke(this, EventArgs.Empty); // ligou ou desligou as animações com o app aberto
+            }
+        };
         OnSettingsChanged();
     }
 
@@ -74,7 +81,10 @@ public sealed class MediaService
     public event EventHandler? Changed;
 
     /// <summary>Animações paradas agora (janela minimizada, jogo aberto ou Windows pedindo menos animações).</summary>
-    public bool IsPaused => _minimized || _awayForGame || _runningGames.Count > 0 || !SystemParameters.ClientAreaAnimation;
+    public bool IsPaused => _minimized || _awayForGame || _runningGames.Count > 0 || WindowsAnimationsOff;
+
+    /// <summary>O Windows está com as animações desligadas: os papéis de parede ficam na imagem parada.</summary>
+    public static bool WindowsAnimationsOff => !SystemParameters.ClientAreaAnimation;
 
     /// <summary>Pasta do Wallpaper Engine, se instalado.</summary>
     public string? InstallDir
