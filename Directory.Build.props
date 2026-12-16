@@ -1,0 +1,13 @@
+<Project>
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- Permite compilar o projeto WPF fora do Windows (ex.: CI em Linux). Rodar continua exigindo Windows. -->
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <Company>LauncherAPP</Company>
+    <Product>LauncherAPP</Product>
+    <Version>0.1.0</Version>
+  </PropertyGroup>
+</Project>

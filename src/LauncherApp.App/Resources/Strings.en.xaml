@@ -1,0 +1,19 @@
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:sys="clr-namespace:System;assembly=System.Runtime">
+    <sys:String x:Key="Nav_All">All</sys:String>
+    <sys:String x:Key="Nav_Games">Games</sys:String>
+    <sys:String x:Key="Nav_Apps">Apps</sys:String>
+    <sys:String x:Key="Nav_Favorites">Favorites</sys:String>
+    <sys:String x:Key="Nav_Settings">Settings</sys:String>
+    <sys:String x:Key="Empty_Library">Detection of installed programs arrives in the next step. For now, this is the library's structure.</sys:String>
+    <sys:String x:Key="Empty_Games">Games from Steam, Epic Games and GOG will show up here.</sys:String>
+    <sys:String x:Key="Empty_Apps">All other installed programs will show up here.</sys:String>
+    <sys:String x:Key="Empty_Favorites">Mark an item as a favorite to see it here.</sys:String>
+    <sys:String x:Key="Settings_Language">Language</sys:String>
+    <sys:String x:Key="Settings_Theme">Theme</sys:String>
+    <sys:String x:Key="Theme_Dark">Dark</sys:String>
+    <sys:String x:Key="Theme_Light">Light</sys:String>
+    <sys:String x:Key="Settings_Version">Version</sys:String>
+</ResourceDictionary>
