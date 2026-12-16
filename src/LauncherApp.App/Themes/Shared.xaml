@@ -2,9 +2,13 @@
 <ResourceDictionary
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:sys="clr-namespace:System;assembly=System.Runtime"
     xmlns:vm="clr-namespace:LauncherApp.App.ViewModels">
 
     <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+
+    <!--  Opacidade da cor do item atrás da vitrine (o tema do Wallpaper Engine diminui)  -->
+    <sys:Double x:Key="Theme.HeroTintOpacity">1</sys:Double>
 
     <!--  Botão sem moldura, para capas clicáveis (Enter/Espaço selecionam, como o clique)  -->
     <Style x:Key="BareButton" TargetType="Button">

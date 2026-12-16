@@ -37,6 +37,7 @@ public static class ThemeManager
         [ThemeCatalog.Terminal] = "Terminal",
         [ThemeCatalog.Nave] = "Nave",
         [ThemeCatalog.Caderno] = "Caderno",
+        [ThemeCatalog.Wallpaper] = "Wallpaper",
     };
 
     /// <summary>Recurso de cor do WPF-UI -> cor da nossa paleta.</summary>
@@ -101,6 +102,37 @@ public static class ThemeManager
     /// <summary>Disparado depois de cada mudança de aparência aplicada.</summary>
     public static event EventHandler? Changed;
 
+    /// <summary>Cores do papel de parede atual (lidas pelo <see cref="MediaService"/>), usadas pelo tema do Wallpaper Engine.</summary>
+    public static WallpaperColors WallpaperColors
+    {
+        get => _wallpaperColors ??= Cached(App.Settings.Current.Appearance.Wallpaper);
+        private set => _wallpaperColors = value;
+    }
+
+    private static WallpaperColors? _wallpaperColors;
+
+    /// <summary>As cores guardadas da última leitura, se forem do papel de parede escolhido.</summary>
+    private static WallpaperColors Cached(WallpaperSettings we) =>
+        we.Folder is not null && string.Equals(we.ColorsFolder, we.Folder, StringComparison.OrdinalIgnoreCase)
+            && ThemeColors.IsHex(we.BaseColor) && ThemeColors.IsHex(we.AccentColor)
+            ? new WallpaperColors(we.BaseColor!, we.AccentColor!)
+            : WallpaperColors.Fallback;
+
+    /// <summary>Novas cores lidas do papel de parede: reaplica o tema se ele estiver valendo.</summary>
+    public static void SetWallpaperColors(WallpaperColors colors)
+    {
+        if (colors == WallpaperColors)
+        {
+            return;
+        }
+
+        WallpaperColors = colors;
+        if (App.Settings.Current.Appearance.UsesWallpaperTheme)
+        {
+            ApplyAll();
+        }
+    }
+
     public static IReadOnlyList<string> Themes => ThemeCatalog.All.Select(t => t.Id).ToList();
 
     public static ThemeRegion? GetRegion(DependencyObject element) => (ThemeRegion?)element.GetValue(RegionProperty);
@@ -114,12 +146,26 @@ public static class ThemeManager
     /// <summary>Tema de cada região: o da região, se o usuário escolheu um, senão o principal.</summary>
     public static string ThemeFor(ThemeRegion region, AppearanceSettings appearance) =>
         appearance.OnlyMine ? ThemeCatalog.Neutro
+        : appearance.UsesWallpaperTheme ? ThemeCatalog.Wallpaper
         : appearance.Regions.TryGetValue(region.ToString(), out var id) && ThemeCatalog.Exists(id) ? id
         : ThemeCatalog.Exists(appearance.MainTheme) ? appearance.MainTheme
         : DefaultTheme;
 
-    public static string AccentFor(string themeId, AppearanceSettings appearance) =>
-        ThemeCatalog.AccentFor(themeId, appearance.AccentMode, appearance.OneAccent, appearance.Accents);
+    public static string AccentFor(string themeId, AppearanceSettings appearance)
+    {
+        if (themeId != ThemeCatalog.Wallpaper)
+        {
+            return ThemeCatalog.AccentFor(themeId, appearance.AccentMode, appearance.OneAccent, appearance.Accents);
+        }
+
+        // No tema do Wallpaper Engine, "original" é a cor tirada do papel de parede.
+        return appearance.AccentMode switch
+        {
+            AccentMode.One when ThemeColors.IsHex(appearance.OneAccent) => appearance.OneAccent!.ToUpperInvariant(),
+            AccentMode.Each when appearance.Accents.TryGetValue(ThemeCatalog.Wallpaper, out var c) && ThemeColors.IsHex(c) => c.ToUpperInvariant(),
+            _ => WallpaperColors.Accent,
+        };
+    }
 
     /// <summary>Salva e aplica a aparência na janela inteira, na hora.</summary>
     public static void Update(AppearanceSettings appearance)
@@ -132,7 +178,9 @@ public static class ThemeManager
     public static void ApplyAll()
     {
         var appearance = App.Settings.Current.Appearance;
-        var main = appearance.OnlyMine ? ThemeCatalog.Neutro : ThemeCatalog.Exists(appearance.MainTheme) ? appearance.MainTheme : DefaultTheme;
+        var main = appearance.OnlyMine ? ThemeCatalog.Neutro
+            : appearance.UsesWallpaperTheme ? ThemeCatalog.Wallpaper
+            : ThemeCatalog.Exists(appearance.MainTheme) ? appearance.MainTheme : DefaultTheme;
         Swap(Application.Current.Resources, Build(main, AccentFor(main, appearance)));
 
         Registered.RemoveAll(w => !w.TryGetTarget(out _));
@@ -150,20 +198,24 @@ public static class ThemeManager
     /// <summary>O dicionário pronto de um tema com uma cor de destaque (guardado para reuso).</summary>
     public static ResourceDictionary Build(string themeId, string accent)
     {
-        var key = themeId + accent;
+        var isWallpaper = themeId == ThemeCatalog.Wallpaper;
+        var glass = App.Settings.Current.Appearance.Wallpaper.Glass / 100.0;
+        var key = isWallpaper ? $"{themeId}{accent}{WallpaperColors.Base}{glass}" : themeId + accent;
         if (Built.TryGetValue(key, out var built))
         {
             return built;
         }
 
+        var palette = isWallpaper ? WallpaperTheme.Palette(WallpaperColors, accent, glass) : ThemeCatalog.Palette(themeId, accent);
         built = new ResourceDictionary();
         built.MergedDictionaries.Add(LoadXaml(themeId));
-        foreach (var (name, hex) in ThemeCatalog.Palette(themeId, accent))
+        foreach (var (name, hex) in palette)
         {
             built["Theme." + name] = Brush(hex);
         }
 
-        var palette = ThemeCatalog.Palette(themeId, accent);
+        // Fundo sempre opaco, para janelas de diálogo e telas que cobrem tudo.
+        built["Theme.SolidBg"] = Brush(ThemeColors.Parse(palette["Bg"]).A == 255 ? palette["Bg"] : palette["MenuBg"]);
         built["Theme.HeroButton"] = Brush(ThemeColors.WithAlpha(palette["HeroInk"], 0.12));
         built["Theme.HeroButtonBorder"] = Brush(ThemeColors.WithAlpha(palette["HeroInk"], 0.35));
         built["Theme.AccentColor"] = ToColor(accent);
@@ -173,7 +225,14 @@ public static class ThemeManager
         {
             built[resource] = built["Theme." + color];
         }
-        built["Theme.TextureBrush"] = Texture(themeId, ThemeCatalog.Palette(themeId, accent));
+        if (isWallpaper)
+        {
+            // Listas e menus abrem numa janela à parte, sem o papel de parede atrás: ficam opacos.
+            built["ComboBoxDropDownBackground"] = built["Theme.MenuBg"];
+            built["ComboBoxDropDownBorderBrush"] = built["Theme.MenuBorder"];
+        }
+
+        built["Theme.TextureBrush"] = Texture(themeId, palette);
         Built[key] = built;
         return built;
     }
@@ -194,7 +253,7 @@ public static class ThemeManager
     private static void Apply(FrameworkElement element)
     {
         var appearance = App.Settings.Current.Appearance;
-        var themeId = GetPreview(element) is { } preview && ThemeCatalog.Exists(preview) ? preview
+        var themeId = GetPreview(element) is { } preview && (ThemeCatalog.Exists(preview) || preview == ThemeCatalog.Wallpaper) ? preview
             : GetRegion(element) is { } region ? ThemeFor(region, appearance)
             : null;
         if (themeId is null)

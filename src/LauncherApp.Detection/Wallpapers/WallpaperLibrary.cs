@@ -21,6 +21,9 @@ public sealed record WallpaperProject(
     string? PreviewFile,
     bool IsOwn)
 {
+    /// <summary>Cor-tema que o autor escolheu (general.properties.schemecolor), em #RRGGBB.</summary>
+    public string? SchemeColor { get; init; }
+
     /// <summary>Vídeo e web tocam dentro do app; cena e aplicativo mostram só a prévia.</summary>
     public bool Animates => Type is WallpaperType.Video or WallpaperType.Web && MainFile is not null;
 }
@@ -106,7 +109,10 @@ public static class WallpaperLibrary
                 folder,
                 Inside(folder, Text(root, "file")),
                 Inside(folder, Text(root, "preview")),
-                isOwn);
+                isOwn)
+            {
+                SchemeColor = SchemeColorOf(root),
+            };
         }
         catch (JsonException)
         {
@@ -147,6 +153,39 @@ public static class WallpaperLibrary
         {
             return [];
         }
+    }
+
+    /// <summary>
+    /// "general": { "properties": { "schemecolor": { "value": "0.5 0.2 0.9" } } }: três números de 0 a 1.
+    /// </summary>
+    public static string? SchemeColorOf(JsonElement root)
+    {
+        if (!root.TryGetProperty("general", out var general) || general.ValueKind != JsonValueKind.Object
+            || !general.TryGetProperty("properties", out var props) || props.ValueKind != JsonValueKind.Object
+            || !props.TryGetProperty("schemecolor", out var scheme) || scheme.ValueKind != JsonValueKind.Object
+            || !scheme.TryGetProperty("value", out var value) || value.ValueKind != JsonValueKind.String)
+        {
+            return null;
+        }
+
+        var parts = (value.GetString() ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length < 3)
+        {
+            return null;
+        }
+
+        var rgb = new byte[3];
+        for (var i = 0; i < 3; i++)
+        {
+            if (!double.TryParse(parts[i], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var v) || double.IsNaN(v))
+            {
+                return null;
+            }
+
+            rgb[i] = (byte)Math.Round(Math.Clamp(v, 0, 1) * 255);
+        }
+
+        return $"#{rgb[0]:X2}{rgb[1]:X2}{rgb[2]:X2}";
     }
 
     private static string? Text(JsonElement root, string name) =>

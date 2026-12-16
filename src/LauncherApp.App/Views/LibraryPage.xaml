@@ -184,7 +184,10 @@
                     Margin="0,0,0,26"
                     svc:ThemeManager.Region="Vitrine"
                     Visibility="{Binding HasSelection, Converter={StaticResource BoolToVisibility}}">
-                    <Border Background="{Binding Selected.HeroBrush}" CornerRadius="{DynamicResource Theme.HeroRadius}" />
+                    <Border
+                        Background="{Binding Selected.HeroBrush}"
+                        CornerRadius="{DynamicResource Theme.HeroRadius}"
+                        Opacity="{DynamicResource Theme.HeroTintOpacity}" />
                     <views:MediaLayer Radius="{DynamicResource Theme.HeroRadius}" Slot="Hero" />
                     <Border Background="{DynamicResource Theme.HeroOverlay}" CornerRadius="{DynamicResource Theme.HeroRadius}" />
                     <Border Background="{DynamicResource Theme.TextureBrush}" CornerRadius="{DynamicResource Theme.HeroRadius}" />

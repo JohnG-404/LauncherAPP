@@ -1,7 +1,10 @@
 using System.Diagnostics;
 using System.IO;
 using System.Windows;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Windows.Threading;
+using LauncherApp.Core.Themes;
 using LauncherApp.Detection.Steam;
 using LauncherApp.Detection.Wallpapers;
 using LauncherApp.Detection.Windows;
@@ -15,6 +18,9 @@ public enum MediaSlot
 
     /// <summary>Vitrine.</summary>
     Hero,
+
+    /// <summary>Atrás da janela inteira: o papel de parede do tema do Wallpaper Engine.</summary>
+    Window,
 }
 
 public enum MediaKind
@@ -26,7 +32,14 @@ public enum MediaKind
 }
 
 /// <summary>O que mostrar num espaço: o arquivo, como tocar, a imagem parada de reserva e o escurecimento.</summary>
-public sealed record MediaSource(MediaKind Kind, string Path, string? StillPath, double Dim, bool Mute);
+public sealed record MediaSource(MediaKind Kind, string Path, string? StillPath, double Dim, bool Mute)
+{
+    /// <summary>Imagem já decodificada na memória (arte em resolução total de uma cena). Tem prioridade sobre <see cref="Path"/>.</summary>
+    public BitmapSource? Bitmap { get; init; }
+}
+
+/// <summary>Arte em resolução total e cores de um papel de parede, lidas uma vez por escolha.</summary>
+public sealed record WallpaperArt(string Folder, BitmapSource? Image, WallpaperColors Colors);
 
 /// <summary>
 /// "Meu tema" e Wallpaper Engine: decide o que aparece no fundo e na vitrine, guarda cópias das imagens
@@ -42,6 +55,8 @@ public sealed class MediaService
     private bool _awayForGame;
     private IReadOnlyList<WallpaperProject>? _wallpapers;
     private string? _installDir;
+    private WallpaperArt? _art;
+    private string? _artLoading;
 
     private MediaService()
     {
@@ -84,31 +99,53 @@ public sealed class MediaService
 
     public static bool IsSupportedImage(string path) => ImageExtensions.Contains(Path.GetExtension(path).ToLowerInvariant());
 
-    /// <summary>O que mostrar num espaço, ou null para nada (fica o tema).</summary>
+    /// <summary>
+    /// O que mostrar num espaço, ou null para nada (fica o tema). Com o tema do Wallpaper Engine, o papel de parede
+    /// vai só para <see cref="MediaSlot.Window"/> (atrás da janela inteira); fundo e vitrine ficam de vidro.
+    /// </summary>
     public MediaSource? For(MediaSlot slot)
     {
         var a = Appearance;
-        var we = a.Wallpaper;
-        var weHere = we.Enabled && we.Folder is not null
-            && (we.Where == WallpaperPlacement.Both || (slot == MediaSlot.Background) == (we.Where == WallpaperPlacement.Background));
-        var dim = (slot == MediaSlot.Background ? a.BackgroundDim : a.HeroDim) / 100.0;
-
-        if (weHere && WallpaperLibrary.Read(we.Folder!, isOwn: false) is { } project)
+        if (a.UsesWallpaperTheme)
         {
-            var still = project.PreviewFile is { } p && File.Exists(p) ? p : null;
-            if (project.Animates && File.Exists(project.MainFile))
-            {
-                return new MediaSource(project.Type == WallpaperType.Web ? MediaKind.Web : MediaKind.Video, project.MainFile!, still, dim, we.Mute);
-            }
-
-            if (still is not null)
-            {
-                return new MediaSource(KindOfImage(still), still, still, dim, true);
-            }
+            return slot == MediaSlot.Window ? WallpaperSource(a.Wallpaper) : null;
         }
 
+        if (slot == MediaSlot.Window)
+        {
+            return null;
+        }
+
+        var dim = (slot == MediaSlot.Background ? a.BackgroundDim : a.HeroDim) / 100.0;
         var image = slot == MediaSlot.Background ? a.BackgroundImage : a.HeroImage;
         return image is not null && File.Exists(image) ? new MediaSource(KindOfImage(image), image, image, dim, true) : null;
+    }
+
+    /// <summary>A arte e as cores do papel de parede atual, quando já lidas.</summary>
+    public WallpaperArt? Art => _art;
+
+    private MediaSource? WallpaperSource(WallpaperSettings we)
+    {
+        if (WallpaperLibrary.Read(we.Folder!, isOwn: false) is not { } project)
+        {
+            return null;
+        }
+
+        var dim = Math.Clamp(we.Dim, 0, 90) / 100.0;
+        var art = _art is { } loaded && string.Equals(loaded.Folder, project.Folder, StringComparison.OrdinalIgnoreCase) ? loaded.Image : null;
+        var still = project.PreviewFile is { } p && File.Exists(p) ? p : null;
+        if (project.Animates && File.Exists(project.MainFile))
+        {
+            return new MediaSource(project.Type == WallpaperType.Web ? MediaKind.Web : MediaKind.Video, project.MainFile!, still, dim, we.Mute);
+        }
+
+        if (art is not null)
+        {
+            // Cena ou aplicativo: a arte original em resolução total, tirada do scene.pkg.
+            return new MediaSource(MediaKind.Image, project.Folder + "#art", project.Folder + "#art", dim, true) { Bitmap = art };
+        }
+
+        return still is not null ? new MediaSource(KindOfImage(still), still, still, dim, true) : null;
     }
 
     /// <summary>Copia a imagem escolhida para a pasta do app e devolve o caminho da cópia.</summary>
@@ -214,6 +251,13 @@ public sealed class MediaService
     private void OnSettingsChanged()
     {
         var we = Appearance.Wallpaper;
+        if (Appearance.UsesWallpaperTheme && we.Folder is { } folder
+            && !string.Equals(_art?.Folder, folder, StringComparison.OrdinalIgnoreCase)
+            && !string.Equals(_artLoading, folder, StringComparison.OrdinalIgnoreCase))
+        {
+            _ = LoadArtAsync(folder);
+        }
+
         if (we.Enabled && we.FollowDesktop)
         {
             _followTimer.Start();
@@ -275,6 +319,117 @@ public sealed class MediaService
         {
             return null;
         }
+    }
+
+    /// <summary>Lê a arte em resolução total (cenas) e as cores do papel de parede fora da tela, e reaplica o tema.</summary>
+    private async Task LoadArtAsync(string folder)
+    {
+        _artLoading = folder;
+        WallpaperArt art;
+        try
+        {
+            art = await Task.Run(() => ReadArt(folder));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException or ArgumentException or InvalidOperationException or OutOfMemoryException)
+        {
+            art = new WallpaperArt(folder, null, WallpaperColors.Fallback);
+        }
+
+        if (!string.Equals(_artLoading, folder, StringComparison.OrdinalIgnoreCase))
+        {
+            return; // trocou de papel de parede enquanto lia
+        }
+
+        _artLoading = null;
+        _art = art;
+        var we = Appearance.Wallpaper;
+        if (string.Equals(we.Folder, folder, StringComparison.OrdinalIgnoreCase)
+            && (we.ColorsFolder != folder || we.BaseColor != art.Colors.Base || we.AccentColor != art.Colors.Accent))
+        {
+            // Guarda as cores para a próxima abertura já sair com o tema certo.
+            App.Settings.Save(App.Settings.Current with
+            {
+                Appearance = Appearance with { Wallpaper = we with { ColorsFolder = folder, BaseColor = art.Colors.Base, AccentColor = art.Colors.Accent } },
+            });
+        }
+
+        ThemeManager.SetWallpaperColors(art.Colors);
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Roda fora da interface. Nada é gravado em disco.</summary>
+    public static WallpaperArt ReadArt(string folder)
+    {
+        var project = WallpaperLibrary.Read(folder, isOwn: false);
+        BitmapSource? image = null;
+        if (project is { Type: WallpaperType.Scene or WallpaperType.Application or WallpaperType.Unknown })
+        {
+            var scene = SceneArt.Load(folder);
+            image = scene switch
+            {
+                { Bgra: { } bgra, Width: var w, Height: var h } => BitmapSource.Create(w, h, 96, 96, PixelFormats.Bgra32, null, bgra, w * 4),
+                { Encoded: { } bytes } => FromBytes(bytes),
+                _ => null,
+            };
+            image?.Freeze();
+        }
+
+        // As cores saem da arte grande ou, sem ela, da prévia.
+        var sample = image ?? (project?.PreviewFile is { } preview && File.Exists(preview) ? Small(new Uri(preview)) : null);
+        var colors = sample is null
+            ? (project?.SchemeColor is { } scheme ? WallpaperTheme.FromAccent(scheme) : WallpaperColors.Fallback)
+            : ColorsOf(sample, project?.SchemeColor);
+        return new WallpaperArt(folder, image, colors);
+    }
+
+    private static BitmapSource? FromBytes(byte[] bytes)
+    {
+        try
+        {
+            var bitmap = new BitmapImage();
+            bitmap.BeginInit();
+            bitmap.StreamSource = new MemoryStream(bytes);
+            bitmap.CacheOption = BitmapCacheOption.OnLoad;
+            bitmap.EndInit();
+            bitmap.Freeze();
+            return bitmap;
+        }
+        catch (Exception ex) when (ex is NotSupportedException or IOException or ArgumentException or InvalidOperationException or FileFormatException)
+        {
+            return null;
+        }
+    }
+
+    private static BitmapSource? Small(Uri file)
+    {
+        try
+        {
+            var bitmap = new BitmapImage();
+            bitmap.BeginInit();
+            bitmap.UriSource = file;
+            bitmap.DecodePixelWidth = 256;
+            bitmap.CacheOption = BitmapCacheOption.OnLoad;
+            bitmap.EndInit();
+            bitmap.Freeze();
+            return bitmap;
+        }
+        catch (Exception ex) when (ex is NotSupportedException or IOException or ArgumentException or InvalidOperationException or FileFormatException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>Reduz a imagem para uns 256 px, converte para BGRA e tira as cores.</summary>
+    private static WallpaperColors ColorsOf(BitmapSource source, string? scheme)
+    {
+        var scale = Math.Min(1.0, 256.0 / Math.Max(1, source.PixelWidth));
+        BitmapSource small = scale < 1 ? new TransformedBitmap(source, new ScaleTransform(scale, scale)) : source;
+        var bgra = new FormatConvertedBitmap(small, PixelFormats.Bgra32, null, 0);
+        var w = bgra.PixelWidth;
+        var h = bgra.PixelHeight;
+        var pixels = new byte[w * h * 4];
+        bgra.CopyPixels(pixels, w * 4, 0);
+        return WallpaperTheme.Extract(pixels, w, h, scheme);
     }
 
     private IReadOnlyList<WallpaperProject> ScanWallpapers()

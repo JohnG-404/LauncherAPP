@@ -162,9 +162,7 @@ public partial class CustomizePage
         WeEnabled.IsChecked = we.Enabled;
         WeOptions.IsEnabled = we.Enabled;
         WeOptions.Opacity = we.Enabled ? 1 : 0.5;
-        WeWhereBackground.IsChecked = we.Where == WallpaperPlacement.Background;
-        WeWhereHero.IsChecked = we.Where == WallpaperPlacement.Hero;
-        WeWhereBoth.IsChecked = we.Where == WallpaperPlacement.Both;
+        BuildWallpaperLook(we);
         WeMute.IsChecked = we.Mute;
         WePause.IsChecked = we.PauseWhenGame;
         WeFollow.IsChecked = we.FollowDesktop;
@@ -182,9 +180,69 @@ public partial class CustomizePage
         }
 
         var current = we.Folder is null ? null : WallpaperLibrary.Read(we.Folder, isOwn: false);
+        var art = media.Art is { } loaded && string.Equals(loaded.Folder, we.Folder, StringComparison.OrdinalIgnoreCase) ? loaded : null;
         WeMessage.Text = current is null
             ? LocalizationService.Get("We_NoneChosen")
-            : LocalizationService.Format(current.Animates ? "We_ChosenAnimated" : "We_ChosenStill", current.Title, TypeName(current.Type));
+            : current.Animates ? LocalizationService.Format("We_ChosenAnimated", current.Title, TypeName(current.Type))
+            : art?.Image is { } image ? LocalizationService.Format("We_ChosenFull", current.Title, TypeName(current.Type), image.PixelWidth, image.PixelHeight)
+            : LocalizationService.Format("We_ChosenStill", current.Title, TypeName(current.Type));
+    }
+
+    /// <summary>Cores lidas do papel de parede e os dois controles do tema: escurecer e cobertura dos painéis.</summary>
+    private void BuildWallpaperLook(WallpaperSettings we)
+    {
+        WeLook.Children.Clear();
+
+        var colors = ThemeManager.WallpaperColors;
+        var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 4, 0, 4) };
+        foreach (var (hex, label) in new[] { (colors.Base, "We_ColorBase"), (colors.Accent, "We_ColorAccent") })
+        {
+            var (_, r, g, b) = LauncherApp.Core.Themes.ThemeColors.Parse(hex);
+            var dot = new Border { Width = 22, Height = 22, CornerRadius = new CornerRadius(11), Background = new SolidColorBrush(Color.FromRgb(r, g, b)), BorderThickness = new Thickness(1) };
+            dot.SetResourceReference(Border.BorderBrushProperty, "Theme.Stroke");
+            var text = new TextBlock { Text = $"{LocalizationService.Get(label)} {hex}", Margin = new Thickness(8, 0, 20, 0), VerticalAlignment = VerticalAlignment.Center };
+            text.SetResourceReference(TextBlock.ForegroundProperty, "Theme.Ink2");
+            row.Children.Add(dot);
+            row.Children.Add(text);
+        }
+
+        WeLook.Children.Add(row);
+        WeLook.Children.Add(LookSlider("We_Dim", we.Dim, 0, 90, v => Current.Wallpaper with { Dim = v }));
+        WeLook.Children.Add(LookSlider("We_Glass", we.Glass, 20, 95, v => Current.Wallpaper with { Glass = v }));
+    }
+
+    private StackPanel LookSlider(string key, int value, int min, int max, Func<int, WallpaperSettings> apply)
+    {
+        var label = new TextBlock { Margin = new Thickness(0, 12, 0, 2), Text = LocalizationService.Format(key, value) };
+        label.SetResourceReference(TextBlock.ForegroundProperty, "Theme.Ink2");
+        var slider = new Slider { Minimum = min, Maximum = max, Value = value, Width = 260, HorizontalAlignment = HorizontalAlignment.Left, IsSnapToTickEnabled = true, TickFrequency = 5 };
+        System.Windows.Automation.AutomationProperties.SetName(slider, LocalizationService.Format(key, value));
+        slider.ValueChanged += (_, e) =>
+        {
+            if (!_building)
+            {
+                label.Text = LocalizationService.Format(key, (int)e.NewValue);
+            }
+        };
+
+        // Salva ao soltar: cada gravação reaplica o tema na janela inteira.
+        slider.PreviewMouseLeftButtonUp += (_, _) => SaveLook(slider, apply);
+        slider.KeyUp += (_, _) => SaveLook(slider, apply);
+        return new StackPanel { Children = { label, slider } };
+    }
+
+    private void SaveLook(Slider slider, Func<int, WallpaperSettings> apply)
+    {
+        if (_building)
+        {
+            return;
+        }
+
+        var updated = apply((int)slider.Value);
+        if (updated != Current.Wallpaper)
+        {
+            Save(Current with { Wallpaper = updated });
+        }
     }
 
     private void BuildWallpaperGrid(IReadOnlyList<WallpaperProject> wallpapers)
@@ -297,16 +355,12 @@ public partial class CustomizePage
             return;
         }
 
-        var where = WeWhereHero.IsChecked == true ? WallpaperPlacement.Hero
-            : WeWhereBoth.IsChecked == true ? WallpaperPlacement.Both
-            : WallpaperPlacement.Background;
         var a = Current;
         Save(a with
         {
             Wallpaper = a.Wallpaper with
             {
                 Enabled = WeEnabled.IsChecked == true,
-                Where = where,
                 Mute = WeMute.IsChecked == true,
                 PauseWhenGame = WePause.IsChecked == true,
                 FollowDesktop = WeFollow.IsChecked == true,
