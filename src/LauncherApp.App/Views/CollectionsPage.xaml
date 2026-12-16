@@ -6,14 +6,6 @@
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
     xmlns:views="clr-namespace:LauncherApp.App.Views"
     xmlns:vm="clr-namespace:LauncherApp.App.ViewModels">
-    <Page.Resources>
-        <!--  Botões do WPF-UI com as cores do tema da região (o Caderno é claro).  -->
-        <Style BasedOn="{StaticResource {x:Type ui:Button}}" TargetType="ui:Button">
-            <Setter Property="Foreground" Value="{DynamicResource Theme.Ink}" />
-            <Setter Property="Background" Value="{DynamicResource Theme.Surface}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource Theme.Stroke}" />
-        </Style>
-    </Page.Resources>
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />

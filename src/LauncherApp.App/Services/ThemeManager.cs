@@ -39,6 +39,61 @@ public static class ThemeManager
         [ThemeCatalog.Caderno] = "Caderno",
     };
 
+    /// <summary>Recurso de cor do WPF-UI -> cor da nossa paleta.</summary>
+    private static readonly Dictionary<string, string> WpfUiBrushes = new()
+    {
+        ["ButtonBackground"] = "Surface",
+        ["ButtonBackgroundPointerOver"] = "Surface2",
+        ["ButtonBackgroundPressed"] = "Surface2",
+        ["ButtonForeground"] = "Ink",
+        ["ButtonForegroundPointerOver"] = "Ink",
+        ["ButtonForegroundPressed"] = "Ink2",
+        ["ButtonBorderBrush"] = "Stroke",
+        ["AccentButtonBackground"] = "Accent",
+        ["AccentButtonBackgroundPointerOver"] = "Accent",
+        ["AccentButtonBackgroundPressed"] = "Accent",
+        ["AccentButtonForeground"] = "OnAccent",
+        ["AccentButtonForegroundPointerOver"] = "OnAccent",
+        ["AccentButtonForegroundPressed"] = "OnAccent",
+        ["ComboBoxBackground"] = "Surface",
+        ["ComboBoxBackgroundPointerOver"] = "Surface2",
+        ["ComboBoxBackgroundFocused"] = "Surface",
+        ["ComboBoxForeground"] = "Ink",
+        ["ComboBoxBorderBrush"] = "Stroke",
+        ["ComboBoxDropDownGlyphForeground"] = "Ink2",
+        ["ComboBoxDropDownBackground"] = "Surface",
+        ["ComboBoxDropDownBorderBrush"] = "Stroke",
+        ["ComboBoxItemForeground"] = "Ink",
+        ["ComboBoxItemBackgroundSelected"] = "Accent",
+        ["ComboBoxItemForegroundSelected"] = "OnAccent",
+        ["CheckBoxForeground"] = "Ink",
+        ["ToggleSwitchContentForeground"] = "Ink",
+        ["TextControlForeground"] = "Ink",
+        ["TextControlForegroundFocused"] = "Ink",
+        ["TextControlBackground"] = "Surface",
+        ["TextControlBackgroundFocused"] = "Surface",
+        ["TextControlBackgroundPointerOver"] = "Surface2",
+        ["TextControlPlaceholderForeground"] = "Ink2",
+        ["ControlElevationBorderBrush"] = "Stroke",
+        ["ButtonBackgroundDisabled"] = "Surface",
+        ["ButtonForegroundDisabled"] = "Ink2",
+        ["SliderTrackFill"] = "Ink2",
+        ["SliderTrackFillPointerOver"] = "Ink2",
+        ["SliderThumbBackground"] = "Accent",
+        ["SliderThumbBackgroundPointerOver"] = "Accent",
+        ["CheckBoxBorderBrush"] = "Ink2",
+        ["CheckBoxCheckBorderBrush"] = "Ink2",
+        ["CheckBoxCheckBackgroundFillChecked"] = "Accent",
+        ["CheckBoxCheckBackgroundFillCheckedPointerOver"] = "Accent",
+        ["CheckBoxCheckGlyphForeground"] = "OnAccent",
+        ["ToggleSwitchFillOn"] = "Accent",
+        ["ToggleSwitchFillOnPointerOver"] = "Accent",
+        ["ToggleSwitchKnobFillOn"] = "OnAccent",
+        ["ToggleSwitchKnobFillOnPointerOver"] = "OnAccent",
+        ["ToggleSwitchKnobFillOff"] = "Ink2",
+        ["ToggleSwitchStrokeOff"] = "Ink2",
+    };
+
     private static readonly List<WeakReference<FrameworkElement>> Registered = [];
     private static readonly Dictionary<string, ResourceDictionary> Xaml = [];
     private static readonly Dictionary<string, ResourceDictionary> Built = [];
@@ -112,6 +167,12 @@ public static class ThemeManager
         built["Theme.HeroButton"] = Brush(ThemeColors.WithAlpha(palette["HeroInk"], 0.12));
         built["Theme.HeroButtonBorder"] = Brush(ThemeColors.WithAlpha(palette["HeroInk"], 0.35));
         built["Theme.AccentColor"] = ToColor(accent);
+
+        // Os controles do WPF-UI têm cores próprias, do tema escuro dele: aqui passam a usar as do nosso tema.
+        foreach (var (resource, color) in WpfUiBrushes)
+        {
+            built[resource] = built["Theme." + color];
+        }
         built["Theme.TextureBrush"] = Texture(themeId, ThemeCatalog.Palette(themeId, accent));
         Built[key] = built;
         return built;

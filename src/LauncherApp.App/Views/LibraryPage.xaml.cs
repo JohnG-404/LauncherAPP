@@ -32,6 +32,12 @@ public partial class LibraryPage : Page
         menu.IsOpen = true;
     }
 
+    /// <summary>Abaixo desta largura o texto do último escaneamento não cabe junto com os filtros e os botões.</summary>
+    private const double ScanStatusMinWidth = 1060;
+
+    private void OnTopBarSizeChanged(object sender, SizeChangedEventArgs e) =>
+        ScanStatus.Visibility = e.NewSize.Width < ScanStatusMinWidth ? Visibility.Collapsed : Visibility.Visible;
+
     private void OnItemContextMenu(object sender, ContextMenuEventArgs e)
     {
         if (sender is FrameworkElement { DataContext: AppItemViewModel item } element)
