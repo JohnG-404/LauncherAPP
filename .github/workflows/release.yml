@@ -1,12 +1,11 @@
 name: Release
 
 # Gera o instalador. Roda ao criar uma tag "v1.2.3", manualmente (Actions > Release > Run workflow)
-# e em PRs que mexem no instalador, para conferir que ele ainda compila.
+# e em cada PR, para dar um instalador de teste nos artefatos.
 on:
   push:
     tags: ["v*"]
   pull_request:
-    paths: ["installer/**", ".github/workflows/release.yml"]
   workflow_dispatch:
 
 jobs:
