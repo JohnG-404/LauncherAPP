@@ -1,5 +1,6 @@
 using LauncherApp.Core.Models;
 using LauncherApp.Core.Sources;
+using LauncherApp.Detection.Icons;
 using Windows.ApplicationModel;
 using Windows.Management.Deployment;
 
@@ -53,7 +54,7 @@ public sealed class StoreAppSource : IAppSource
                     Publisher = Safe(() => package.PublisherDisplayName),
                     Version = $"{package.Id.Version.Major}.{package.Id.Version.Minor}.{package.Id.Version.Build}.{package.Id.Version.Revision}",
                     InstallPath = installPath,
-                    IconSource = ResolveLogo(Safe(() => package.Logo?.LocalPath)),
+                    IconSource = AppLogo(installPath, app.AppUserModelId) ?? ResolveLogo(Safe(() => package.Logo?.LocalPath)),
                     LaunchUri = $@"shell:AppsFolder\{app.AppUserModelId}",
                     UninstallCommand = $"appx:{package.Id.FullName}",
                     OriginUri = $"ms-windows-store://pdp/?PFN={package.Id.FamilyName}",
@@ -95,6 +96,50 @@ public sealed class StoreAppSource : IAppSource
             .OrderByDescending(f => f.Contains("scale-200", StringComparison.OrdinalIgnoreCase))
             .ThenByDescending(f => f.Length)
             .FirstOrDefault();
+    }
+
+    /// <summary>
+    /// O ícone da lista de apps (Square44x44Logo) na maior variante sem placa, lido do AppxManifest.xml.
+    /// O logo do pacote (StoreLogo) é pequeno e vem com fundo colorido.
+    /// </summary>
+    private static string? AppLogo(string? installPath, string appUserModelId)
+    {
+        if (installPath is null)
+        {
+            return null;
+        }
+
+        try
+        {
+            var manifest = Path.Combine(installPath, "AppxManifest.xml");
+            if (!File.Exists(manifest))
+            {
+                return null;
+            }
+
+            var appId = appUserModelId[(appUserModelId.IndexOf('!') + 1)..];
+            var doc = System.Xml.Linq.XDocument.Load(manifest);
+            var app = doc.Descendants().FirstOrDefault(e => e.Name.LocalName == "Application" && (string?)e.Attribute("Id") == appId);
+            var declared = app?.Descendants().FirstOrDefault(e => e.Name.LocalName == "VisualElements")?.Attribute("Square44x44Logo")?.Value;
+            if (string.IsNullOrWhiteSpace(declared))
+            {
+                return null;
+            }
+
+            var full = Path.Combine(installPath, declared.Replace('/', '\\'));
+            var dir = Path.GetDirectoryName(full);
+            if (dir is null || !Directory.Exists(dir))
+            {
+                return null;
+            }
+
+            var best = StoreLogoPicker.Pick(Directory.EnumerateFiles(dir).Select(Path.GetFileName).OfType<string>(), Path.GetFileName(full));
+            return best is null ? null : Path.Combine(dir, best);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Xml.XmlException)
+        {
+            return null;
+        }
     }
 
     private static T? Safe<T>(Func<T> read)

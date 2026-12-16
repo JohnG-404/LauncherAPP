@@ -232,13 +232,14 @@ public sealed class LibraryStore : ObservableObject
         Reloaded?.Invoke(this, EventArgs.Empty);
     }
 
+    /// <summary>Gera os ícones que faltam ou que vieram de uma versão antiga do extrator (32 px).</summary>
     private int ExtractMissingIcons()
     {
         var count = 0;
         foreach (var item in _repository.GetAll())
         {
             var entry = item.Entry;
-            if (entry.IconSource is null || (entry.IconPath is not null && File.Exists(entry.IconPath)))
+            if (entry.IconSource is null || (IconCache.IsCurrent(entry.IconPath) && File.Exists(entry.IconPath)))
             {
                 continue;
             }

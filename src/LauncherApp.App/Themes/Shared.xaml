@@ -146,20 +146,27 @@
                     <Grid>
                         <TextBlock
                             x:Name="Initials"
-                            Margin="10,0,0,4"
-                            HorizontalAlignment="Left"
-                            VerticalAlignment="Bottom"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
                             FontFamily="{DynamicResource Theme.FontDisplay}"
-                            FontSize="44"
-                            FontWeight="Black"
+                            FontSize="40"
+                            FontWeight="Bold"
                             Foreground="#EBFFFFFF"
                             Text="{Binding Initials}" />
                         <Image
                             x:Name="IconImage"
-                            Width="64"
-                            Height="64"
+                            Width="84"
+                            Height="84"
                             RenderOptions.BitmapScalingMode="HighQuality"
-                            Source="{Binding Icon}" />
+                            Source="{Binding Icon}">
+                            <Image.Effect>
+                                <DropShadowEffect
+                                    BlurRadius="18"
+                                    Opacity="0.35"
+                                    ShadowDepth="4"
+                                    Color="Black" />
+                            </Image.Effect>
+                        </Image>
                         <Border
                             Margin="0,8,8,0"
                             Padding="7,2"

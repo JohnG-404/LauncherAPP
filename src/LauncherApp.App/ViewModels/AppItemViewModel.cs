@@ -20,6 +20,8 @@ public sealed class AppItemViewModel(LibraryItem item) : ObservableObject
         Color.FromRgb(0x7A, 0x3B, 0x63), Color.FromRgb(0x2C, 0x6E, 0x7A),
     ];
 
+    private static readonly Color NeutralCover = Color.FromRgb(0x34, 0x37, 0x41);
+
     private ImageSource? _icon;
     private bool _iconLoaded;
     private bool _isSelected;
@@ -54,7 +56,15 @@ public sealed class AppItemViewModel(LibraryItem item) : ObservableObject
 
     public string Initials { get; } = MakeInitials(item.DisplayName);
 
-    public Color CoverColor => CoverPalette[Math.Abs(StableHash(Name)) % CoverPalette.Length];
+    private Color? _coverColor;
+
+    /// <summary>
+    /// Cor da capa: tirada do próprio ícone (a cor mais forte dele, escurecida), para o ícone combinar com o fundo.
+    /// Ícone cinza vira um fundo neutro; sem ícone, uma cor fixa pelo nome.
+    /// </summary>
+    public Color CoverColor => _coverColor ??= Icon is BitmapSource bitmap
+        ? IconColors.Background(bitmap) ?? NeutralCover
+        : CoverPalette[Math.Abs(StableHash(Name)) % CoverPalette.Length];
 
     /// <summary>Fundo da capa: a cor do item com um brilho no canto, como no protótipo.</summary>
     public Brush CoverBrush => Frozen(new RadialGradientBrush
@@ -183,7 +193,7 @@ public sealed class AppItemViewModel(LibraryItem item) : ObservableObject
             var image = new BitmapImage();
             image.BeginInit();
             image.CacheOption = BitmapCacheOption.OnLoad;
-            image.DecodePixelWidth = 96;
+            image.DecodePixelWidth = 192;
             image.UriSource = new Uri(path);
             image.EndInit();
             image.Freeze();
@@ -241,5 +251,105 @@ public static class SourceBrushes
         var brush = new SolidColorBrush(Color.FromRgb(r, g, b));
         brush.Freeze();
         return brush;
+    }
+}
+
+/// <summary>Acha a cor predominante de um ícone para usar de fundo.</summary>
+public static class IconColors
+{
+    private const int Buckets = 24;
+
+    public static Color? Background(BitmapSource icon)
+    {
+        try
+        {
+            var source = icon.PixelWidth > 64 ? new TransformedBitmap(icon, new ScaleTransform(64.0 / icon.PixelWidth, 64.0 / icon.PixelWidth)) : (BitmapSource)icon;
+            var bgra = new FormatConvertedBitmap(source, PixelFormats.Bgra32, null, 0);
+            var pixels = new byte[bgra.PixelWidth * bgra.PixelHeight * 4];
+            bgra.CopyPixels(pixels, bgra.PixelWidth * 4, 0);
+            return Pick(pixels);
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or NotSupportedException or ArgumentException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>Agrupa os pixels saturados por matiz; o grupo mais forte dá a cor, ajustada para um fundo escuro.</summary>
+    internal static Color? Pick(byte[] bgra)
+    {
+        var weight = new double[Buckets];
+        var r = new double[Buckets];
+        var g = new double[Buckets];
+        var b = new double[Buckets];
+        var opaque = 0;
+
+        for (var i = 0; i < bgra.Length; i += 4)
+        {
+            if (bgra[i + 3] < 200)
+            {
+                continue;
+            }
+
+            opaque++;
+            var (h, sat, val) = ToHsv(bgra[i + 2], bgra[i + 1], bgra[i]);
+            if (sat < 0.3 || val < 0.25)
+            {
+                continue;
+            }
+
+            var k = Math.Min(Buckets - 1, (int)(h / 360 * Buckets));
+            var w = sat * val;
+            weight[k] += w;
+            r[k] += bgra[i + 2] * w;
+            g[k] += bgra[i + 1] * w;
+            b[k] += bgra[i] * w;
+        }
+
+        var best = Array.IndexOf(weight, weight.Max());
+        if (opaque == 0 || weight[best] < opaque * 0.04)
+        {
+            return null; // ícone praticamente cinza
+        }
+
+        var (hue, s, _) = ToHsv(r[best] / weight[best], g[best] / weight[best], b[best] / weight[best]);
+        return FromHsv(hue, Math.Clamp(s, 0.35, 0.7), 0.46);
+    }
+
+    private static (double H, double S, double V) ToHsv(double r, double g, double b)
+    {
+        r /= 255;
+        g /= 255;
+        b /= 255;
+        var max = Math.Max(r, Math.Max(g, b));
+        var min = Math.Min(r, Math.Min(g, b));
+        var d = max - min;
+        var h = d == 0 ? 0
+            : max == r ? 60 * (((g - b) / d) % 6)
+            : max == g ? 60 * (((b - r) / d) + 2)
+            : 60 * (((r - g) / d) + 4);
+        if (h < 0)
+        {
+            h += 360;
+        }
+
+        return (h, max == 0 ? 0 : d / max, max);
+    }
+
+    private static Color FromHsv(double h, double s, double v)
+    {
+        var c = v * s;
+        var x = c * (1 - Math.Abs((h / 60 % 2) - 1));
+        var m = v - c;
+        var (r, g, b) = h switch
+        {
+            < 60 => (c, x, 0.0),
+            < 120 => (x, c, 0.0),
+            < 180 => (0.0, c, x),
+            < 240 => (0.0, x, c),
+            < 300 => (x, 0.0, c),
+            _ => (c, 0.0, x),
+        };
+        return Color.FromRgb((byte)((r + m) * 255), (byte)((g + m) * 255), (byte)((b + m) * 255));
     }
 }
