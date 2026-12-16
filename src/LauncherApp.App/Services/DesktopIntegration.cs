@@ -25,7 +25,7 @@ public sealed class TrayIcon : IDisposable
         _icon = new System.Windows.Forms.NotifyIcon
         {
             Text = "LauncherAPP",
-            Icon = Environment.ProcessPath is { } exe ? System.Drawing.Icon.ExtractAssociatedIcon(exe) : System.Drawing.SystemIcons.Application,
+            Icon = LoadTrayIcon(),
             Visible = true,
         };
         _icon.MouseClick += (_, e) =>
@@ -38,6 +38,27 @@ public sealed class TrayIcon : IDisposable
         _icon.ContextMenuStrip = new System.Windows.Forms.ContextMenuStrip();
         _icon.ContextMenuStrip.Opening += (_, _) => BuildMenu();
         BuildMenu();
+    }
+
+    /// <summary>O logo no tamanho de ícone pequeno do sistema (com a escala do monitor), para não ficar borrado na bandeja.</summary>
+    private static System.Drawing.Icon LoadTrayIcon()
+    {
+        try
+        {
+            var res = Application.GetResourceStream(new Uri("pack://application:,,,/Assets/LauncherAPP.ico"));
+            if (res is not null)
+            {
+                using var stream = res.Stream;
+                return new System.Drawing.Icon(stream, System.Windows.Forms.SystemInformation.SmallIconSize);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or ArgumentException)
+        {
+        }
+
+        return Environment.ProcessPath is { } exe
+            ? System.Drawing.Icon.ExtractAssociatedIcon(exe) ?? System.Drawing.SystemIcons.Application
+            : System.Drawing.SystemIcons.Application;
     }
 
     public void Notify(string text) => _icon.ShowBalloonTip(3000, "LauncherAPP", text, System.Windows.Forms.ToolTipIcon.Info);
