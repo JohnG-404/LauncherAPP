@@ -1,7 +1,7 @@
 # LauncherAPP
 
 Launcher e organizador de aplicativos e jogos para Windows. Encontra sozinho o que está instalado
-(registro do Windows, Steam, Epic Games, GOG, Microsoft Store, Adobe…) e reúne tudo numa biblioteca única,
+(registro do Windows, Steam, Epic Games, GOG, Microsoft Store, Ubisoft Connect, EA app, Battle.net, Riot, Adobe…) e reúne tudo numa biblioteca única,
 com ações para abrir, desinstalar, abrir a pasta e abrir no launcher de origem.
 
 ## Stack
@@ -68,7 +68,18 @@ em Configurações. Os textos ficam em `src/LauncherApp.App/Resources/Strings.<i
 - **Desinstalar** sempre chama o desinstalador oficial do programa (ou o launcher de origem, como a Epic) depois de uma
   confirmação que mostra o comando. O LauncherAPP nunca apaga pastas sozinho.
 - **Coleções**, **favoritos**, **esconder** e **adicionar manualmente** (um .exe ou atalho, com argumentos opcionais).
-- **Configurações:** idioma, origens ligadas/desligadas, itens escondidos e a pasta de dados.
+- **Personalizar um item** (botão direito > Personalizar): renomear, trocar o ícone, escolher ou buscar a capa,
+  executar como administrador. Também: criar atalho na área de trabalho.
+- **Capas reais:** jogos da Steam usam a capa que a Steam já baixou (ou a do site da Steam). Outros launchers usam o
+  SteamGridDB, com uma chave grátis informada em Configurações, ou uma imagem escolhida por você.
+- **Tempo de uso e recentes:** o app mede quanto tempo cada jogo aberto por ele ficou rodando (procura o processo dentro
+  da pasta do jogo, inclusive para jogos abertos por steam:// e afins) e mostra a estante "Jogados recentemente".
+- **Bandeja e atalho global:** fechar a janela deixa o app na bandeja, com os recentes no menu. Ctrl+Alt+L (ou o atalho
+  escolhido) mostra a janela de qualquer lugar. Opcional: iniciar com o Windows, direto na bandeja.
+- **Atualização automática:** ao abrir, o app confere a última release no GitHub; se houver uma nova, baixa o instalador,
+  atualiza em modo silencioso e abre de novo. Uma tag `v1.2.3` gera a release pelo workflow Release.
+- **Configurações:** idioma, origens ligadas/desligadas, capas, bandeja, atalho, iniciar com o Windows, atualizações,
+  itens escondidos e a pasta de dados.
 
 ## Temas
 
@@ -106,4 +117,4 @@ e o tema de cada parte do app, com prévia. Tudo vale na hora e fica salvo em `s
 - **Fase 2 — Ações e organização (1.0):** abrir, desinstalar, abrir pasta, abrir no launcher, favoritos, coleções, esconder, adicionar manualmente, layout v2 (vitrine e estantes), instalador
 - **Fase 3 — Cinco temas e cores:** Locadora, Fliperama, Terminal, Nave e Caderno; cor de destaque; tema por parte do app; tela Personalizar
 - **Fase 4 — Meu tema e Wallpaper Engine (1.2):** imagens próprias de fundo e vitrine, papéis de parede do Wallpaper Engine
-- **Fase 5 — Além do MVP:** mais launchers, capas reais, tempo de uso, bandeja e atalho global
+- **Fase 5 — Além do MVP (1.3):** Ubisoft, EA, Battle.net e Riot; renomear, trocar ícone, executar como administrador, atalho na área de trabalho; capas reais, tempo de uso e recentes; bandeja, atalho global, iniciar com o Windows e atualização automática

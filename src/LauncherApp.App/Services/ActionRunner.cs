@@ -15,10 +15,11 @@ public static class ActionRunner
 
     public static void Open(AppItemViewModel item)
     {
-        var process = Run(LaunchPlan.Open(item.Item.Entry, item.Item.LaunchArgs), item.Name);
+        var process = Run(LaunchPlan.Open(item.Item.Entry, item.Item.LaunchArgs, item.Item.RunAsAdmin), item.Name);
         if (item.IsGame)
         {
             MediaService.Instance.GameLaunched(process);
+            PlayTracker.Track(item, process);
         }
     }
 
@@ -100,7 +101,13 @@ public static class ActionRunner
             return null;
         }
 
-        var info = new ProcessStartInfo(command.FileName, command.Arguments) { UseShellExecute = command.UseShell };
+        var info = new ProcessStartInfo(command.FileName, command.Arguments) { UseShellExecute = command.UseShell || command.Elevate };
+        if (command.Elevate)
+        {
+            info.Verb = "runas";
+            return TryStart(info, name);
+        }
+
         try
         {
             return Process.Start(info);

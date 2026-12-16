@@ -67,4 +67,65 @@ public class RepositoryTests
         repo.Initialize();
         Assert.Empty(repo.GetAll());
     }
+
+    [Fact]
+    public void Personal_touches_and_play_time_are_kept()
+    {
+        using var temp = new TempDir();
+        var repo = new LibraryRepository(Path.Combine(temp.Path, "library.db"));
+        repo.Initialize();
+        repo.ApplyScan([Game("1", "A")], Now);
+
+        repo.SetCustomName("steam:1", "  Meu jogo ");
+        repo.SetCustomIcon("steam:1", "icons/custom.png");
+        repo.SetCover("steam:1", "covers/1.jpg");
+        repo.SetRunAsAdmin("steam:1", true);
+        repo.RecordPlay("steam:1", Now, TimeSpan.FromMinutes(30));
+        repo.RecordPlay("steam:1", Now.AddDays(1), TimeSpan.FromMinutes(15));
+        repo.ApplyScan([Game("1", "A")], Now);
+
+        var item = repo.GetAll().Single();
+        Assert.Equal("Meu jogo", item.DisplayName);
+        Assert.Equal("icons/custom.png", item.CustomIcon);
+        Assert.Equal("covers/1.jpg", item.CoverPath);
+        Assert.True(item.RunAsAdmin);
+        Assert.Equal(TimeSpan.FromMinutes(45), item.PlayTime);
+        Assert.Equal(Now.AddDays(1), item.LastPlayed);
+
+        repo.SetCustomName("steam:1", " ");
+        Assert.Equal("A", repo.GetAll().Single().DisplayName);
+    }
+
+    [Fact]
+    public void Version_1_database_is_upgraded_without_losing_favorites()
+    {
+        using var temp = new TempDir();
+        var path = Path.Combine(temp.Path, "library.db");
+        var repo = new LibraryRepository(path);
+        repo.Initialize();
+        repo.ApplyScan([Game("1", "A")], Now);
+        repo.SetFavorite("steam:1", true);
+
+        // volta o banco para o formato da versão 1.x
+        using (var db = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={path};Pooling=False"))
+        {
+            db.Open();
+            using var cmd = db.CreateCommand();
+            cmd.CommandText = """
+                ALTER TABLE app_prefs DROP COLUMN run_as_admin;
+                ALTER TABLE app_prefs DROP COLUMN cover_path;
+                ALTER TABLE app_prefs DROP COLUMN play_seconds;
+                ALTER TABLE app_prefs DROP COLUMN last_played;
+                PRAGMA user_version = 1;
+                """;
+            cmd.ExecuteNonQuery();
+        }
+
+        repo.Initialize();
+        var item = repo.GetAll().Single();
+        Assert.True(item.Favorite);
+        Assert.Equal(TimeSpan.Zero, item.PlayTime);
+        repo.RecordPlay("steam:1", Now, TimeSpan.FromSeconds(90));
+        Assert.Equal(90, repo.GetAll().Single().PlayTime.TotalSeconds);
+    }
 }

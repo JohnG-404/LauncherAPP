@@ -120,7 +120,8 @@ public sealed class AppItemViewModel(LibraryItem item) : ObservableObject
 
     /// <summary>Linha embaixo do título da vitrine: "Valve, Steam. Tamanho 33,4 GB".</summary>
     public string HeroSubtitle => string.Join(", ", new[] { Publisher, SourceLabel }.Where(s => !string.IsNullOrWhiteSpace(s)))
-        + (Item.Entry.SizeBytes is null ? "" : ". " + LocalizationService.Get("Col_Size") + " " + SizeText);
+        + (Item.Entry.SizeBytes is null ? "" : ". " + LocalizationService.Get("Col_Size") + " " + SizeText)
+        + (PlayTimeText is null ? "" : ". " + PlayTimeText);
 
     public string Tooltip => string.Join(Environment.NewLine, new[] { Name, Publisher, InstallPath }.Where(s => !string.IsNullOrWhiteSpace(s)));
 
@@ -132,12 +133,41 @@ public sealed class AppItemViewModel(LibraryItem item) : ObservableObject
             if (!_iconLoaded)
             {
                 _iconLoaded = true;
-                _icon = LoadIcon(Item.Entry.IconPath);
+                _icon = LoadIcon(Item.CustomIcon ?? Item.Entry.IconPath);
             }
 
             return _icon;
         }
     }
+
+    private ImageSource? _cover;
+    private bool _coverLoaded;
+
+    /// <summary>Capa vertical (arte do jogo); null usa a capa do tema com o ícone.</summary>
+    public ImageSource? Cover
+    {
+        get
+        {
+            if (!_coverLoaded)
+            {
+                _coverLoaded = true;
+                _cover = LoadIcon(Item.CoverPath, 400);
+            }
+
+            return _cover;
+        }
+    }
+
+    public bool CanElevate => LaunchPlan.CanElevate(Item.Entry);
+
+    /// <summary>"12 h 30 min jogados" ou null se nunca foi aberto pelo app.</summary>
+    public string? PlayTimeText => Item.PlayTime <= TimeSpan.Zero ? null : LocalizationService.Format("Play_Time", FormatDuration(Item.PlayTime));
+
+    public string? LastPlayedText => Item.LastPlayed is { } last ? LocalizationService.Format("Play_Last", last.LocalDateTime.ToShortDateString()) : null;
+
+    public static string FormatDuration(TimeSpan time) => time.TotalHours >= 1
+        ? $"{(int)time.TotalHours} h {time.Minutes:D2} min"
+        : $"{Math.Max(1, (int)time.TotalMinutes)} min";
 
     public bool Matches(string query) =>
         Name.Contains(query, StringComparison.CurrentCultureIgnoreCase)
@@ -147,7 +177,7 @@ public sealed class AppItemViewModel(LibraryItem item) : ObservableObject
     /// <summary>Textos que dependem do idioma.</summary>
     public void RefreshTexts()
     {
-        foreach (var name in new[] { nameof(SourceLabel), nameof(KindLabel), nameof(LaunchLabel), nameof(OriginLabel), nameof(FavoriteLabel), nameof(HeroSubtitle), nameof(OriginName) })
+        foreach (var name in new[] { nameof(SourceLabel), nameof(KindLabel), nameof(LaunchLabel), nameof(OriginLabel), nameof(FavoriteLabel), nameof(HeroSubtitle), nameof(OriginName), nameof(PlayTimeText), nameof(LastPlayedText) })
         {
             OnPropertyChanged(name);
         }
@@ -181,7 +211,7 @@ public sealed class AppItemViewModel(LibraryItem item) : ObservableObject
         return value.ToString(unit >= 3 ? "0.0" : "0", System.Globalization.CultureInfo.CurrentCulture) + " " + units[unit];
     }
 
-    private static ImageSource? LoadIcon(string? path)
+    private static ImageSource? LoadIcon(string? path, int width = 192)
     {
         if (path is null || !File.Exists(path))
         {
@@ -193,7 +223,7 @@ public sealed class AppItemViewModel(LibraryItem item) : ObservableObject
             var image = new BitmapImage();
             image.BeginInit();
             image.CacheOption = BitmapCacheOption.OnLoad;
-            image.DecodePixelWidth = 192;
+            image.DecodePixelWidth = width;
             image.UriSource = new Uri(path);
             image.EndInit();
             image.Freeze();
@@ -242,6 +272,10 @@ public static class SourceBrushes
         [AppSource.Registry] = Make(0xE0, 0xB0, 0x50),
         [AppSource.StartMenu] = Make(0x9A, 0x9A, 0x9A),
         [AppSource.Manual] = Make(0x8A, 0xB4, 0xF8),
+        [AppSource.Ubisoft] = Make(0x4D, 0x8D, 0xF7),
+        [AppSource.EA] = Make(0xFF, 0x5A, 0x5F),
+        [AppSource.BattleNet] = Make(0x14, 0xB8, 0xF0),
+        [AppSource.Riot] = Make(0xEB, 0x3C, 0x4B),
     };
 
     public static Brush For(AppSource source) => Brushes.TryGetValue(source, out var b) ? b : Brushes[AppSource.StartMenu];

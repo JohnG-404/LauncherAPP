@@ -67,4 +67,7 @@ public static class PathText
         var i = p.LastIndexOf('\\');
         return i > 0 ? p[..i] : null;
     }
+
+    /// <summary>Junta pasta e arquivo com barra do Windows (Path.Combine usaria "/" nos testes em Linux).</summary>
+    public static string Combine(string dir, string file) => dir.Replace('/', '\\').TrimEnd('\\') + "\\" + file;
 }

@@ -51,3 +51,9 @@ Name: "{userdesktop}\LauncherAPP"; Filename: "{app}\LauncherAPP.exe"; Tasks: des
 
 [Run]
 Filename: "{app}\LauncherAPP.exe"; Description: "{cm:LaunchProgram,LauncherAPP}"; Flags: nowait postinstall skipifsilent
+; Atualização automática: o app roda este instalador com /SILENT; ao terminar, abre o app de novo.
+Filename: "{app}\LauncherAPP.exe"; Flags: nowait runasoriginaluser; Check: WizardSilent
+
+[Registry]
+; "Iniciar com o Windows" é gravado pelo app; o desinstalador apaga.
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueName: "LauncherAPP"; ValueType: none; Flags: uninsdeletevalue dontcreatekey

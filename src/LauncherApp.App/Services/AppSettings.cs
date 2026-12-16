@@ -12,9 +12,26 @@ public sealed record AppSettings
 
     /// <summary>Origens que o usuário desligou em Configurações; não são escaneadas.</summary>
     public HashSet<LauncherApp.Core.Models.AppSource> DisabledSources { get; init; } = [];
+
+    /// <summary>Baixa capas verticais: da Steam pelo AppID e, com chave, do SteamGridDB pelo nome.</summary>
+    public bool DownloadCovers { get; init; } = true;
+
+    /// <summary>Chave pessoal da API do SteamGridDB (opcional), para capas de jogos fora da Steam.</summary>
+    public string? SteamGridDbKey { get; init; }
+
+    /// <summary>Fechar a janela deixa o app no ícone da bandeja.</summary>
+    public bool CloseToTray { get; init; } = true;
+
+    public bool StartWithWindows { get; init; }
+
+    /// <summary>Atalho global que mostra a janela, como "Ctrl+Alt+L". Vazio desliga.</summary>
+    public string Hotkey { get; init; } = "Ctrl+Alt+L";
+
+    /// <summary>Procura versão nova no GitHub ao abrir.</summary>
+    public bool CheckUpdates { get; init; } = true;
 }
 
-/// <summary>Aparência: tema principal, tema por região e cor de destaque. Imagens próprias chegam na Fase 4.</summary>
+/// <summary>Aparência: tema principal, tema por região, cor de destaque, imagens próprias e Wallpaper Engine.</summary>
 public sealed record AppearanceSettings
 {
     public string MainTheme { get; init; } = ThemeManager.DefaultTheme;
@@ -83,6 +100,9 @@ public sealed class SettingsStore
 
     public AppSettings Current { get; private set; } = new();
 
+    /// <summary>Depois de cada gravação.</summary>
+    public event EventHandler? Changed;
+
     public AppSettings Load()
     {
         try
@@ -106,5 +126,6 @@ public sealed class SettingsStore
         Current = settings;
         Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
         File.WriteAllText(_path, JsonSerializer.Serialize(settings, JsonOptions));
+        Changed?.Invoke(this, EventArgs.Empty);
     }
 }

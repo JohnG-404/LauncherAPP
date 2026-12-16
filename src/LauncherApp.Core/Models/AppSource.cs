@@ -11,4 +11,8 @@ public enum AppSource
     MicrosoftStore,
     Adobe,
     Manual,
+    Ubisoft,
+    EA,
+    BattleNet,
+    Riot,
 }

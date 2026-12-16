@@ -21,6 +21,18 @@ public sealed record LibraryItem
     /// <summary>Argumentos extras ao abrir (itens adicionados manualmente).</summary>
     public string? LaunchArgs { get; init; }
 
+    /// <summary>Ícone escolhido pelo usuário (PNG no cache), no lugar do detectado.</summary>
+    public string? CustomIcon { get; init; }
+
+    /// <summary>Capa vertical (escolhida pelo usuário ou baixada), no lugar da arte com ícone.</summary>
+    public string? CoverPath { get; init; }
+
+    public bool RunAsAdmin { get; init; }
+
+    public TimeSpan PlayTime { get; init; }
+
+    public DateTimeOffset? LastPlayed { get; init; }
+
     public string DisplayName => string.IsNullOrWhiteSpace(CustomName) ? Entry.Name : CustomName;
 
     public AppKind Kind => KindOverride ?? Entry.Kind;
