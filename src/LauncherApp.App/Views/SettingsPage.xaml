@@ -81,6 +81,17 @@
                         Content="{DynamicResource Settings_DownloadCovers}"
                         Foreground="{DynamicResource Theme.Ink}"
                         Unchecked="OnSystemOption" />
+                    <CheckBox
+                        x:Name="DownloadIcons"
+                        Margin="0,8,0,0"
+                        Checked="OnSystemOption"
+                        Content="{DynamicResource Settings_DownloadIcons}"
+                        Foreground="{DynamicResource Theme.Ink}"
+                        Unchecked="OnSystemOption" />
+                    <TextBlock
+                        Margin="0,4,0,0"
+                        Style="{StaticResource Hint}"
+                        Text="{DynamicResource Settings_DownloadIconsHint}" />
                     <TextBlock
                         Margin="0,12,0,4"
                         Foreground="{DynamicResource Theme.Ink}"

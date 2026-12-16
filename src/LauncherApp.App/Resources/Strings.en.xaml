@@ -219,6 +219,11 @@
     <sys:String x:Key="Settings_Covers">Covers</sys:String>
     <sys:String x:Key="Settings_CoversHint">Steam games use the cover Steam already downloaded; if there is none, it comes from the Steam website (only the game number is sent). For games from other launchers, use a free SteamGridDB key (only the game name is sent) or choose an image in the item's Customize menu.</sys:String>
     <sys:String x:Key="Settings_DownloadCovers">Download covers from the internet</sys:String>
+    <sys:String x:Key="Action_FindWebIcon">Find icon online</sys:String>
+    <sys:String x:Key="Action_ResetWebIcon">Use the PC icon</sys:String>
+    <sys:String x:Key="Notice_NoWebIcon">No icon found online for {0}. You can pick a file in Change icon.</sys:String>
+    <sys:String x:Key="Settings_DownloadIcons">Find icons online when the PC one is small or generic</sys:String>
+    <sys:String x:Key="Settings_DownloadIconsHint">Searches Wikidata/Wikipedia, the app's official site and, with the key below, SteamGridDB. Only the app name is sent. Results are saved and reused.</sys:String>
     <sys:String x:Key="Settings_SteamGridKey">SteamGridDB API key (optional)</sys:String>
     <sys:String x:Key="Settings_SteamGridGet">Get a key</sys:String>
     <sys:String x:Key="Settings_SteamGridHint">Saved only on this computer. New covers show up on the next scan.</sys:String>

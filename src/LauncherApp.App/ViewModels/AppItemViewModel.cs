@@ -133,7 +133,7 @@ public sealed class AppItemViewModel(LibraryItem item) : ObservableObject
             if (!_iconLoaded)
             {
                 _iconLoaded = true;
-                _icon = LoadIcon(Item.CustomIcon ?? Item.Entry.IconPath);
+                _icon = LoadIcon(Item.DisplayIcon);
             }
 
             return _icon;

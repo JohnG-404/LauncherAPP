@@ -8,13 +8,16 @@ namespace LauncherApp.Data;
 
 public sealed record ApplyScanResult(int Added, int Updated, int MarkedMissing, int Removed);
 
+/// <summary>Uma busca de arte guardada no banco, para não procurar de novo a cada escaneamento.</summary>
+public sealed record WebArtRecord(string Query, string Kind, string? Path, string? Source, string? Url, DateTimeOffset FetchedAt);
+
 /// <summary>
 /// A biblioteca em SQLite. Guarda o que foi detectado (tabela apps) separado do que o usuário
 /// personalizou (app_prefs), para um reescaneamento nunca apagar favoritos ou nomes próprios.
 /// </summary>
 public sealed class LibraryRepository(string databasePath)
 {
-    private const int SchemaVersion = 2;
+    private const int SchemaVersion = 3;
 
     public static string DefaultPath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LauncherAPP", "library.db");
@@ -38,12 +41,33 @@ public sealed class LibraryRepository(string databasePath)
             CreateV1(db);
         }
 
-        // v2 (Fase 5): executar como administrador, capa própria, tempo de uso.
+        if (version < 2)
+        {
+            // v2 (Fase 5): executar como administrador, capa própria, tempo de uso.
+            db.Execute("""
+                ALTER TABLE app_prefs ADD COLUMN run_as_admin INTEGER NOT NULL DEFAULT 0;
+                ALTER TABLE app_prefs ADD COLUMN cover_path TEXT;
+                ALTER TABLE app_prefs ADD COLUMN play_seconds INTEGER NOT NULL DEFAULT 0;
+                ALTER TABLE app_prefs ADD COLUMN last_played TEXT;
+                """);
+        }
+
+        // v3: ícone baixado da internet por app e cache das buscas de arte por nome.
         db.Execute("""
-            ALTER TABLE app_prefs ADD COLUMN run_as_admin INTEGER NOT NULL DEFAULT 0;
-            ALTER TABLE app_prefs ADD COLUMN cover_path TEXT;
-            ALTER TABLE app_prefs ADD COLUMN play_seconds INTEGER NOT NULL DEFAULT 0;
-            ALTER TABLE app_prefs ADD COLUMN last_played TEXT;
+            ALTER TABLE app_prefs ADD COLUMN web_icon TEXT;
+
+            -- Jogos marcados como "sem capa" procuram de novo, agora com mais fontes.
+            UPDATE app_prefs SET cover_path = NULL WHERE cover_path = '';
+
+            CREATE TABLE IF NOT EXISTS web_art (
+                query      TEXT NOT NULL,
+                kind       TEXT NOT NULL,
+                path       TEXT,
+                source     TEXT,
+                url        TEXT,
+                fetched_at TEXT NOT NULL,
+                PRIMARY KEY (query, kind)
+            );
             """);
         db.Execute($"PRAGMA user_version = {SchemaVersion}");
     }
@@ -106,7 +130,7 @@ public sealed class LibraryRepository(string databasePath)
         using var db = Open();
         return db.Query<Row>("""
                 SELECT a.*, p.favorite, p.hidden, p.custom_name, p.custom_icon, p.kind_override, p.launch_args,
-                       p.run_as_admin, p.cover_path, p.play_seconds, p.last_played
+                       p.run_as_admin, p.cover_path, p.play_seconds, p.last_played, p.web_icon
                 FROM apps a LEFT JOIN app_prefs p ON p.app_key = a.key
                 ORDER BY a.name COLLATE NOCASE
                 """)
@@ -280,6 +304,32 @@ public sealed class LibraryRepository(string databasePath)
 
     public void SetCover(string key, string? coverPath) => UpsertPref(key, "cover_path", coverPath);
 
+    /// <summary>Ícone baixado da internet; "" quando o ícone local é bom e não precisa de outro.</summary>
+    public void SetWebIcon(string key, string? iconPath) => UpsertPref(key, "web_icon", iconPath);
+
+    /// <summary>Resultado guardado de uma busca de arte ("icon" ou "cover") por nome. Path null = nada encontrado.</summary>
+    public WebArtRecord? GetWebArt(string query, string kind)
+    {
+        using var db = Open();
+        var row = db.QuerySingleOrDefault<(string? Path, string? Source, string? Url, string FetchedAt)>(
+            "SELECT path, source, url, fetched_at FROM web_art WHERE query = @Query AND kind = @Kind",
+            new { Query = query, Kind = kind });
+        return row.FetchedAt is null
+            ? null
+            : new WebArtRecord(query, kind, row.Path, row.Source, row.Url, DateTimeOffset.Parse(row.FetchedAt, CultureInfo.InvariantCulture));
+    }
+
+    public void SaveWebArt(WebArtRecord record)
+    {
+        using var db = Open();
+        db.Execute(
+            """
+            INSERT INTO web_art (query, kind, path, source, url, fetched_at) VALUES (@Query, @Kind, @Path, @Source, @Url, @At)
+            ON CONFLICT(query, kind) DO UPDATE SET path = excluded.path, source = excluded.source, url = excluded.url, fetched_at = excluded.fetched_at
+            """,
+            new { record.Query, record.Kind, record.Path, record.Source, record.Url, At = record.FetchedAt.ToString("O", CultureInfo.InvariantCulture) });
+    }
+
     public void SetRunAsAdmin(string key, bool runAsAdmin) => UpsertPref(key, "run_as_admin", runAsAdmin ? 1 : 0);
 
     /// <summary>Soma uma sessão ao tempo de uso e marca quando foi a última vez.</summary>
@@ -341,6 +391,7 @@ public sealed class LibraryRepository(string databasePath)
         LaunchArgs = r.launch_args,
         CustomIcon = r.custom_icon,
         CoverPath = r.cover_path,
+        WebIcon = r.web_icon,
         RunAsAdmin = r.run_as_admin == 1,
         PlayTime = TimeSpan.FromSeconds(r.play_seconds ?? 0),
         LastPlayed = r.last_played is null ? null : DateTimeOffset.Parse(r.last_played, CultureInfo.InvariantCulture),
@@ -373,6 +424,7 @@ public sealed class LibraryRepository(string databasePath)
         public string? custom_icon { get; set; }
         public long? run_as_admin { get; set; }
         public string? cover_path { get; set; }
+        public string? web_icon { get; set; }
         public long? play_seconds { get; set; }
         public string? last_played { get; set; }
         public string? kind_override { get; set; }
