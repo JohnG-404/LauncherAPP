@@ -1,0 +1,102 @@
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:sys="clr-namespace:System;assembly=System.Runtime"
+    xmlns:vm="clr-namespace:LauncherApp.App.ViewModels">
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="pack://application:,,,/LauncherAPP;component/Themes/Shared.xaml" />
+    </ResourceDictionary.MergedDictionaries>
+    <!--  Tema do Wallpaper Engine: o papel de parede atrás da janela inteira e painéis de vidro tingidos com as cores dele. Cores em WallpaperTheme (Core).  -->
+    <sys:String x:Key="Theme.Id">wallpaper</sys:String>
+    <FontFamily x:Key="Theme.FontDisplay">Segoe UI Variable Display, Segoe UI</FontFamily>
+    <FontFamily x:Key="Theme.FontBody">Segoe UI Variable Text, Segoe UI</FontFamily>
+    <FontFamily x:Key="Theme.FontShelf">Segoe UI Variable Display, Segoe UI</FontFamily>
+    <sys:Double x:Key="Theme.HeroTitleSize">46</sys:Double>
+    <sys:Double x:Key="Theme.ShelfTitleSize">19</sys:Double>
+    <CornerRadius x:Key="Theme.Radius">8</CornerRadius>
+    <CornerRadius x:Key="Theme.CoverRadius">10</CornerRadius>
+    <CornerRadius x:Key="Theme.HeroRadius">14</CornerRadius>
+    <CornerRadius x:Key="Theme.ChipRadius">17</CornerRadius>
+    <Thickness x:Key="Theme.HeroFrameThickness">0</Thickness>
+    <sys:Double x:Key="Theme.RailEdgeWidth">0</sys:Double>
+    <sys:Double x:Key="Theme.ShelfTitleAngle">0</sys:Double>
+    <x:Static x:Key="Theme.ShelfTitlePrefix" Member="sys:String.Empty" />
+    <sys:Double x:Key="Theme.ShelfLineThickness">1</sys:Double>
+    <Thickness x:Key="Theme.ShelfTitlePadding">12,3</Thickness>
+    <!--  A cor do item quase some na vitrine, para o papel de parede aparecer  -->
+    <sys:Double x:Key="Theme.HeroTintOpacity">0.25</sys:Double>
+    <x:Static x:Key="Theme.SearchPrefix" Member="sys:String.Empty" />
+
+    <!--  Capa de vidro: cor do item, ícone ou iniciais, e uma faixa com nome e origem  -->
+    <DataTemplate x:Key="Theme.CoverTemplate" DataType="{x:Type vm:AppItemViewModel}">
+        <Border
+            x:Name="Ring"
+            Width="138"
+            Height="204"
+            Padding="3"
+            BorderBrush="Transparent"
+            BorderThickness="0"
+            CornerRadius="13"
+            ToolTip="{Binding Tooltip}">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="44" />
+                </Grid.RowDefinitions>
+                <Border
+                    Grid.RowSpan="2"
+                    Background="{DynamicResource Theme.CoverBody}"
+                    CornerRadius="{DynamicResource Theme.CoverRadius}" />
+                <Border Background="{Binding CoverBrush}" CornerRadius="10,10,0,0">
+                    <Grid>
+                        <ContentPresenter
+                            Content="{Binding}"
+                            ContentTemplate="{StaticResource CoverArt}"
+                            TextElement.FontWeight="Bold"
+                            TextElement.Foreground="#EBFFFFFF" />
+                        <Border
+                            Margin="0,8,8,0"
+                            Padding="7,2"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Top"
+                            Background="{DynamicResource Theme.Accent}"
+                            CornerRadius="9"
+                            Visibility="{Binding IsFavorite, Converter={StaticResource BoolToVisibility}}">
+                            <TextBlock
+                                FontSize="10"
+                                FontWeight="Bold"
+                                Foreground="{DynamicResource Theme.OnAccent}"
+                                Text="★" />
+                        </Border>
+                    </Grid>
+                </Border>
+                <StackPanel Grid.Row="1" Margin="9,6,9,0">
+                    <TextBlock
+                        FontFamily="{DynamicResource Theme.FontBody}"
+                        FontSize="12"
+                        FontWeight="Bold"
+                        Foreground="{DynamicResource Theme.Ink}"
+                        Text="{Binding Name}"
+                        TextTrimming="CharacterEllipsis" />
+                    <TextBlock
+                        Margin="0,2,0,0"
+                        FontFamily="{DynamicResource Theme.FontBody}"
+                        FontSize="11"
+                        Foreground="{DynamicResource Theme.Ink2}"
+                        Text="{Binding SourceLabel}" />
+                </StackPanel>
+            </Grid>
+        </Border>
+        <DataTemplate.Triggers>
+            <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                <Setter TargetName="Ring" Property="BorderBrush" Value="{DynamicResource Theme.Select}" />
+                <Setter TargetName="Ring" Property="BorderThickness" Value="3" />
+                <Setter TargetName="Ring" Property="Padding" Value="0" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Missing}" Value="True">
+                <Setter TargetName="Ring" Property="Opacity" Value="0.5" />
+            </DataTrigger>
+        </DataTemplate.Triggers>
+    </DataTemplate>
+
+</ResourceDictionary>

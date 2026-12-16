@@ -4,6 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:svc="clr-namespace:LauncherApp.App.Services"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    xmlns:views="clr-namespace:LauncherApp.App.Views"
     xmlns:vm="clr-namespace:LauncherApp.App.ViewModels"
     Title="LauncherAPP"
     Width="1280"
@@ -24,6 +25,11 @@
             <ColumnDefinition Width="Auto" />
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
+        <!--  Tema do Wallpaper Engine: o papel de parede atrás da janela inteira (título, lateral e páginas)  -->
+        <views:MediaLayer
+            Grid.RowSpan="2"
+            Grid.ColumnSpan="2"
+            Slot="Window" />
 
         <!--  O FluentWindow pinta o próprio fundo; a faixa do título usa o do tema principal.  -->
         <Border
@@ -108,7 +114,7 @@
         <Grid
             Grid.Row="1"
             Grid.Column="1"
-            Background="{DynamicResource Theme.Bg}"
+            Background="{DynamicResource Theme.SolidBg}"
             DataContext="{x:Static svc:LibraryStore.Instance}"
             Visibility="{Binding IsFirstRun, Converter={StaticResource BoolToVisibility}}">
             <StackPanel

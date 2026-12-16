@@ -80,6 +80,20 @@
 
                 <!--  TEMA E CORES  -->
                 <StackPanel x:Name="ColorsPanel">
+                    <Border
+                        x:Name="WeThemeOn"
+                        Margin="0,16,0,0"
+                        Padding="14,10"
+                        Background="{DynamicResource Theme.Surface2}"
+                        BorderBrush="{DynamicResource Theme.Accent}"
+                        BorderThickness="1"
+                        CornerRadius="{DynamicResource Theme.Radius}"
+                        Visibility="Collapsed">
+                        <TextBlock
+                            Foreground="{DynamicResource Theme.Ink}"
+                            Text="{DynamicResource We_ThemeOn}"
+                            TextWrapping="Wrap" />
+                    </Border>
                     <TextBlock Style="{StaticResource SectionTitle}" Text="{DynamicResource Customize_MainTheme}" />
                     <WrapPanel x:Name="ThemeCards" />
 
@@ -264,27 +278,9 @@
                         Unchecked="OnWeOption" />
 
                     <StackPanel x:Name="WeOptions">
-                        <TextBlock Style="{StaticResource SectionTitle}" Text="{DynamicResource We_Where}" />
-                        <StackPanel Orientation="Horizontal">
-                            <RadioButton
-                                x:Name="WeWhereBackground"
-                                Checked="OnWeOption"
-                                Content="{DynamicResource We_WhereBackground}"
-                                GroupName="WeWhere"
-                                Style="{StaticResource Chip}" />
-                            <RadioButton
-                                x:Name="WeWhereHero"
-                                Checked="OnWeOption"
-                                Content="{DynamicResource We_WhereHero}"
-                                GroupName="WeWhere"
-                                Style="{StaticResource Chip}" />
-                            <RadioButton
-                                x:Name="WeWhereBoth"
-                                Checked="OnWeOption"
-                                Content="{DynamicResource We_WhereBoth}"
-                                GroupName="WeWhere"
-                                Style="{StaticResource Chip}" />
-                        </StackPanel>
+                        <TextBlock Style="{StaticResource SectionTitle}" Text="{DynamicResource We_Look}" />
+                        <TextBlock Style="{StaticResource Hint}" Text="{DynamicResource We_LookHint}" />
+                        <StackPanel x:Name="WeLook" />
 
                         <CheckBox
                             x:Name="WeMute"

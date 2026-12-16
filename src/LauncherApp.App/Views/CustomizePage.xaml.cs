@@ -60,6 +60,7 @@ public partial class CustomizePage : Page
         {
             var a = Current;
             BuildThemeCards(a);
+            WeThemeOn.Visibility = a.UsesWallpaperTheme ? Visibility.Visible : Visibility.Collapsed;
             ModeOriginal.IsChecked = a.AccentMode == AccentMode.Original;
             ModeOne.IsChecked = a.AccentMode == AccentMode.One;
             ModeEach.IsChecked = a.AccentMode == AccentMode.Each;

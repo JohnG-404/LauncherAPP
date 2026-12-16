@@ -71,6 +71,10 @@ public sealed record AppearanceSettings
     public bool OnlyMine { get; init; }
 
     public WallpaperSettings Wallpaper { get; init; } = new();
+
+    /// <summary>O tema do Wallpaper Engine está valendo: substitui os temas fixos em todas as partes do app.</summary>
+    [JsonIgnore]
+    public bool UsesWallpaperTheme => Wallpaper.Enabled && Wallpaper.Folder is not null && !OnlyMine;
 }
 
 public enum WallpaperPlacement
@@ -88,7 +92,21 @@ public sealed record WallpaperSettings
     /// <summary>Pasta do papel de parede escolhido (a que tem o project.json).</summary>
     public string? Folder { get; init; }
 
+    /// <summary>Não é mais usado: com o tema do Wallpaper Engine o papel de parede fica atrás da janela inteira.</summary>
     public WallpaperPlacement Where { get; init; } = WallpaperPlacement.Background;
+
+    /// <summary>Escurecimento do papel de parede, em %.</summary>
+    public int Dim { get; init; } = 25;
+
+    /// <summary>O quanto os painéis (lateral, botões, capas) cobrem o papel de parede, em %.</summary>
+    public int Glass { get; init; } = 60;
+
+    /// <summary>Cores já lidas do papel de parede em <see cref="ColorsFolder"/>, para abrir o app sem piscar.</summary>
+    public string? ColorsFolder { get; init; }
+
+    public string? BaseColor { get; init; }
+
+    public string? AccentColor { get; init; }
 
     public bool Mute { get; init; } = true;
 

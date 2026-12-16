@@ -81,6 +81,11 @@ public sealed class MediaLayer : Grid
         }
 
         var source = MediaService.Instance.For(Slot);
+        if (source is null && StaticOnly && Slot == MediaSlot.Background)
+        {
+            source = MediaService.Instance.For(MediaSlot.Window); // prévia do Personalizar com o tema do Wallpaper Engine
+        }
+
         if (source is null)
         {
             Clear();
@@ -94,7 +99,11 @@ public sealed class MediaLayer : Grid
         var paused = StaticOnly || MediaService.Instance.IsPaused;
         var kind = source.Kind;
         var path = source.Path;
-        if (paused && kind is MediaKind.Video or MediaKind.Web)
+        if (source.Bitmap is not null)
+        {
+            kind = MediaKind.Image;
+        }
+        else if (paused && kind is MediaKind.Video or MediaKind.Web)
         {
             if (source.StillPath is null)
             {
@@ -118,6 +127,7 @@ public sealed class MediaLayer : Grid
         {
             _content = kind switch
             {
+                MediaKind.Image when source.Bitmap is { } bitmap => MakeImage(bitmap),
                 MediaKind.Image => MakeImage(path, animate: false),
                 MediaKind.Gif => MakeImage(path, animate: !paused),
                 MediaKind.Video => MakeVideo(path, source.Mute),
@@ -156,6 +166,13 @@ public sealed class MediaLayer : Grid
             image.Source = bitmap;
         }
 
+        return image;
+    }
+
+    private static Image MakeImage(BitmapSource bitmap)
+    {
+        var image = new Image { Source = bitmap, Stretch = Stretch.UniformToFill, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        RenderOptions.SetBitmapScalingMode(image, BitmapScalingMode.HighQuality);
         return image;
     }
 

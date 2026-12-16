@@ -52,7 +52,7 @@ public partial class CustomizePage
     {
         if (DetailTheme.Items.Count == 0 || _detailsBuiltFor is null)
         {
-            var keep = DetailThemeId ?? a.MainTheme;
+            var keep = DetailThemeId ?? (a.UsesWallpaperTheme ? ThemeCatalog.Wallpaper : a.MainTheme);
             var wasBuilding = _building;
             _building = true;
             DetailTheme.Items.Clear();
@@ -60,6 +60,9 @@ public partial class CustomizePage
             {
                 DetailTheme.Items.Add(new ComboBoxItem { Content = ThemeName(t.Id), Tag = t.Id });
             }
+
+            // O tema do Wallpaper Engine também aceita cores trocadas à mão, por cima das tiradas do papel de parede.
+            DetailTheme.Items.Add(new ComboBoxItem { Content = ThemeName(ThemeCatalog.Wallpaper), Tag = ThemeCatalog.Wallpaper });
 
             DetailTheme.SelectedItem = DetailTheme.Items.OfType<ComboBoxItem>().FirstOrDefault(i => (string)i.Tag == keep) ?? DetailTheme.Items[0];
             _building = wasBuilding;

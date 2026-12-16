@@ -29,6 +29,9 @@ public static class ThemeCatalog
     public const string Nave = "nave";
     public const string Caderno = "caderno";
 
+    /// <summary>Tema do Wallpaper Engine (cores tiradas do papel de parede). Fica fora de <see cref="All"/>: não é um tema fixo.</summary>
+    public const string Wallpaper = "wallpaper";
+
     public static IReadOnlyList<ThemeInfo> All { get; } =
     [
         new(Neutro, "#8AB4F8", false),
