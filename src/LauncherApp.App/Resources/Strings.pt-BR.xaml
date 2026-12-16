@@ -219,6 +219,11 @@
     <sys:String x:Key="Settings_Covers">Capas</sys:String>
     <sys:String x:Key="Settings_CoversHint">Jogos da Steam usam a capa que a própria Steam já baixou; se não houver, ela vem do site da Steam (só o número do jogo é enviado). Para jogos de outros launchers, use uma chave grátis do SteamGridDB (só o nome do jogo é enviado) ou escolha uma imagem no menu Personalizar do item.</sys:String>
     <sys:String x:Key="Settings_DownloadCovers">Baixar capas da internet</sys:String>
+    <sys:String x:Key="Action_FindWebIcon">Buscar ícone na internet</sys:String>
+    <sys:String x:Key="Action_ResetWebIcon">Usar o ícone do PC</sys:String>
+    <sys:String x:Key="Notice_NoWebIcon">Nenhum ícone encontrado na internet para {0}. Você pode escolher um arquivo em Trocar ícone.</sys:String>
+    <sys:String x:Key="Settings_DownloadIcons">Buscar ícones na internet quando o do PC é pequeno ou genérico</sys:String>
+    <sys:String x:Key="Settings_DownloadIconsHint">Procura no Wikidata/Wikipedia, no site oficial do app e, com a chave abaixo, no SteamGridDB. Só o nome do app é enviado. O resultado fica salvo e é reaproveitado.</sys:String>
     <sys:String x:Key="Settings_SteamGridKey">Chave da API do SteamGridDB (opcional)</sys:String>
     <sys:String x:Key="Settings_SteamGridGet">Pegar uma chave</sys:String>
     <sys:String x:Key="Settings_SteamGridHint">Fica salva só neste computador. As capas novas aparecem no próximo escaneamento.</sys:String>

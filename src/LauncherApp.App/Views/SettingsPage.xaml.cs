@@ -28,6 +28,7 @@ public partial class SettingsPage : Page
         DataPathText.Text = DataFolder;
         HiddenList.ItemsSource = _store.HiddenItems;
         DownloadCovers.IsChecked = settings.DownloadCovers;
+        DownloadIcons.IsChecked = settings.DownloadIcons;
         SteamGridKey.Password = settings.SteamGridDbKey ?? "";
         CloseToTray.IsChecked = settings.CloseToTray;
         StartWithWindows.IsChecked = StartupRegistration.IsEnabled();
@@ -145,6 +146,7 @@ public partial class SettingsPage : Page
         App.Settings.Save(App.Settings.Current with
         {
             DownloadCovers = DownloadCovers.IsChecked == true,
+            DownloadIcons = DownloadIcons.IsChecked == true,
             CloseToTray = CloseToTray.IsChecked == true,
             StartWithWindows = StartWithWindows.IsChecked == true,
             CheckUpdates = CheckUpdates.IsChecked == true,

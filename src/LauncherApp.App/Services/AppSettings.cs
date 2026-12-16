@@ -16,6 +16,12 @@ public sealed record AppSettings
     /// <summary>Baixa capas verticais: da Steam pelo AppID e, com chave, do SteamGridDB pelo nome.</summary>
     public bool DownloadCovers { get; init; } = true;
 
+    /// <summary>
+    /// Troca ícones pequenos, genéricos ou ausentes por um da internet (Wikidata, site oficial, SteamGridDB).
+    /// Só o nome do app é enviado.
+    /// </summary>
+    public bool DownloadIcons { get; init; } = true;
+
     /// <summary>Chave pessoal da API do SteamGridDB (opcional), para capas de jogos fora da Steam.</summary>
     public string? SteamGridDbKey { get; init; }
 

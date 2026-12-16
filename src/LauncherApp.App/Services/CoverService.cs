@@ -12,9 +12,10 @@ namespace LauncherApp.App.Services;
 
 /// <summary>
 /// Acha e guarda capas verticais. Ordem: cache da Steam no disco, CDN da Steam pelo AppID,
-/// SteamGridDB pelo nome (só com a chave do usuário). Só o AppID ou o nome do jogo saem do PC.
+/// SteamGridDB pelo nome (só com a chave do usuário) e, por fim, arte montada pelo <see cref="WebArtService"/>.
+/// Só o AppID ou o nome do jogo saem do PC.
 /// </summary>
-public sealed class CoverService
+public sealed class CoverService(WebArtService webArt)
 {
     private const long MaxBytes = 10 * 1024 * 1024;
     private static readonly HttpClient Http = CreateClient();
@@ -56,6 +57,13 @@ public sealed class CoverService
             {
                 return file;
             }
+        }
+
+        // Sem capa vertical: monta uma com a arte da Steam ou acha pela Wikipedia.
+        if (settings.DownloadCovers && item.Kind == AppKind.Game
+            && await webArt.FindGameCoverAsync(item, Path.Combine(CoversDir, FileFor(entry.Key) + ".jpg"), ct) is { } composed)
+        {
+            return composed;
         }
 
         return "";

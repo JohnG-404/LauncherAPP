@@ -63,7 +63,7 @@ public sealed class IconCache(string cacheDir)
         }
     }
 
-    private static IconPixels? LoadFile(string path)
+    internal static IconPixels? LoadFile(string path)
     {
         using var source = new Bitmap(path);
         using var bitmap = new Bitmap(source.Width, source.Height, PixelFormat.Format32bppArgb);
@@ -89,7 +89,7 @@ public sealed class IconCache(string cacheDir)
         }
     }
 
-    private static void Save(IconPixels image, string target)
+    internal static void Save(IconPixels image, string target)
     {
         using var bitmap = new Bitmap(image.Width, image.Height, PixelFormat.Format32bppArgb);
         var data = bitmap.LockBits(new Rectangle(0, 0, image.Width, image.Height), ImageLockMode.WriteOnly, PixelFormat.Format32bppArgb);

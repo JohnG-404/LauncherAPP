@@ -27,6 +27,15 @@ public sealed record LibraryItem
     /// <summary>Capa vertical (escolhida pelo usuário ou baixada), no lugar da arte com ícone.</summary>
     public string? CoverPath { get; init; }
 
+    /// <summary>
+    /// Ícone baixado da internet quando o local é ruim (pequeno, genérico ou inexistente).
+    /// null = ainda não avaliado; "" = o ícone local é bom.
+    /// </summary>
+    public string? WebIcon { get; init; }
+
+    /// <summary>O ícone que o card mostra: o escolhido pelo usuário, o baixado ou o detectado.</summary>
+    public string? DisplayIcon => CustomIcon ?? (string.IsNullOrEmpty(WebIcon) ? Entry.IconPath : WebIcon);
+
     public bool RunAsAdmin { get; init; }
 
     public TimeSpan PlayTime { get; init; }

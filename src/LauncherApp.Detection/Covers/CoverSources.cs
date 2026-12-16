@@ -36,7 +36,10 @@ public static class CoverSources
 
         try
         {
-            return Directory.EnumerateFiles(folder, "library_600x900*.jpg", SearchOption.AllDirectories)
+            // Versões novas da Steam guardam a capa como library_capsule; algumas em subpastas com um código.
+            return Directory.EnumerateFiles(folder, "*.jpg", SearchOption.AllDirectories)
+                .Where(f => Path.GetFileName(f).StartsWith("library_600x900", StringComparison.OrdinalIgnoreCase)
+                    || Path.GetFileName(f).StartsWith("library_capsule", StringComparison.OrdinalIgnoreCase))
                 .OrderByDescending(f => f.Contains("_2x", StringComparison.OrdinalIgnoreCase))
                 .FirstOrDefault();
         }
@@ -44,6 +47,46 @@ public static class CoverSources
         {
             return null;
         }
+    }
+
+    /// <summary>
+    /// Arte horizontal que a Steam já baixou (hero ou header) e o logo do jogo, para montar uma capa
+    /// quando não existe a vertical.
+    /// </summary>
+    public static (string? Art, string? Logo) FindSteamCachedArt(string steamPath, string appId)
+    {
+        var cache = Path.Combine(steamPath, "appcache", "librarycache");
+        if (!Directory.Exists(cache))
+        {
+            return (null, null);
+        }
+
+        var files = new List<string>();
+        try
+        {
+            files.AddRange(Directory.EnumerateFiles(cache, appId + "_*"));
+            var folder = Path.Combine(cache, appId);
+            if (Directory.Exists(folder))
+            {
+                files.AddRange(Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories));
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return (null, null);
+        }
+
+        string? Find(params string[] names) => names
+            .Select(n => files.FirstOrDefault(f => Path.GetFileNameWithoutExtension(f).Replace(appId + "_", "", StringComparison.Ordinal)
+                .Equals(n, StringComparison.OrdinalIgnoreCase)))
+            .FirstOrDefault(f => f is not null);
+
+        // O hero não tem o nome do jogo: só serve junto com o logo. Sem logo, o header (que tem o nome) é melhor.
+        var logo = Find("logo");
+        var art = logo is not null
+            ? Find("library_hero", "header", "library_header", "capsule_616x353", "capsule_467x181")
+            : Find("header", "library_header", "capsule_616x353", "capsule_467x181");
+        return (art, art is null ? null : logo);
     }
 
     /// <summary>Endereços públicos da capa no CDN da Steam, do melhor para o mais simples.</summary>

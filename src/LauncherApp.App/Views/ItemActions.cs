@@ -84,6 +84,8 @@ public static class ItemActions
         sub.Items.Add(Entry(LocalizationService.Get("Action_Rename"), () => Rename(item)));
         sub.Items.Add(Entry(LocalizationService.Get("Action_ChangeIcon"), () => ChangeIcon(item)));
         sub.Items.Add(Entry(LocalizationService.Get("Action_ResetIcon"), () => _ = store.SetCustomIconAsync(item, null), item.Item.CustomIcon is not null));
+        sub.Items.Add(Entry(LocalizationService.Get("Action_FindWebIcon"), () => _ = store.RefetchIconAsync(item)));
+        sub.Items.Add(Entry(LocalizationService.Get("Action_ResetWebIcon"), () => _ = store.ResetWebIconAsync(item), !string.IsNullOrEmpty(item.Item.WebIcon)));
         sub.Items.Add(new Separator());
         sub.Items.Add(Entry(LocalizationService.Get("Action_ChangeCover"), () => ChangeCover(item)));
         sub.Items.Add(Entry(LocalizationService.Get("Action_FindCover"), () => _ = store.RefetchCoverAsync(item)));

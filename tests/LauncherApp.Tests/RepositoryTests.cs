@@ -116,6 +116,8 @@ public class RepositoryTests
                 ALTER TABLE app_prefs DROP COLUMN cover_path;
                 ALTER TABLE app_prefs DROP COLUMN play_seconds;
                 ALTER TABLE app_prefs DROP COLUMN last_played;
+                ALTER TABLE app_prefs DROP COLUMN web_icon;
+                DROP TABLE web_art;
                 PRAGMA user_version = 1;
                 """;
             cmd.ExecuteNonQuery();

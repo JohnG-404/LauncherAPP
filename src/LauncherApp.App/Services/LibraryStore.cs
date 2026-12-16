@@ -18,7 +18,8 @@ public sealed class LibraryStore : ObservableObject
 {
     private readonly LibraryRepository _repository = new(LibraryRepository.DefaultPath);
     private readonly IconCache _icons = new(IconCache.DefaultDir);
-    private readonly CoverService _covers = new();
+    private readonly WebArtService _webArt;
+    private readonly CoverService _covers;
     private readonly DispatcherTimer _noticeTimer = new() { Interval = TimeSpan.FromSeconds(6) };
     private bool _isScanning;
     private bool _isFirstRun;
@@ -28,6 +29,8 @@ public sealed class LibraryStore : ObservableObject
 
     private LibraryStore()
     {
+        _webArt = new WebArtService(_repository);
+        _covers = new CoverService(_webArt);
         _noticeTimer.Tick += (_, _) =>
         {
             _noticeTimer.Stop();
@@ -149,6 +152,11 @@ public sealed class LibraryStore : ObservableObject
             {
                 await ReloadAsync();
             }
+
+            if (await FillWebIconsAsync() > 0)
+            {
+                await ReloadAsync();
+            }
         }
         catch (Exception ex) when (IsStorageError(ex))
         {
@@ -265,6 +273,11 @@ public sealed class LibraryStore : ObservableObject
             if (_icons.GetOrCreate(entry.IconSource) is { } png)
             {
                 _repository.SetIconPath(entry.Key, png);
+                if (item.WebIcon == "")
+                {
+                    _repository.SetWebIcon(entry.Key, null); // ícone novo: avalia de novo
+                }
+
                 count++;
             }
         }
@@ -300,6 +313,65 @@ public sealed class LibraryStore : ObservableObject
             ShowNotice(LocalizationService.Format("Notice_NoCover", item.Name));
         }
     }
+
+    /// <summary>
+    /// Avalia os ícones ainda não avaliados. Ícone local bom fica marcado (""); pequeno, genérico ou ausente
+    /// é trocado por um da internet, quando há. Quatro buscas por vez.
+    /// </summary>
+    private async Task<int> FillWebIconsAsync()
+    {
+        var settings = App.Settings.Current;
+        var pending = Items.Concat(HiddenItems).Select(i => i.Item)
+            .Where(i => i.WebIcon is null && i.CustomIcon is null && !i.Missing)
+            .ToList();
+        var count = 0;
+        using var gate = new SemaphoreSlim(4);
+        await Task.WhenAll(pending.Select(async item =>
+        {
+            await gate.WaitAsync();
+            try
+            {
+                var grade = await Task.Run(() => IconGrader.Grade(item.Entry.IconSource, item.Entry.IconPath));
+                if (grade == LauncherApp.Detection.Icons.IconGrade.Good)
+                {
+                    await Task.Run(() => _repository.SetWebIcon(item.Entry.Key, ""));
+                    return;
+                }
+
+                if (settings.DownloadIcons && await _webArt.FindIconAsync(item, settings, force: false) is { } path)
+                {
+                    await Task.Run(() => _repository.SetWebIcon(item.Entry.Key, path));
+                    Interlocked.Increment(ref count);
+                }
+            }
+            catch (Exception ex) when (IsStorageError(ex))
+            {
+                // um item com problema não para os outros
+            }
+            finally
+            {
+                gate.Release();
+            }
+        }));
+
+        return count;
+    }
+
+    /// <summary>Procura de novo um ícone na internet, mesmo que o local seja bom ou a busca já tenha falhado.</summary>
+    public async Task RefetchIconAsync(AppItemViewModel item)
+    {
+        var path = await _webArt.FindIconAsync(item.Item, App.Settings.Current, force: true);
+        if (path is null)
+        {
+            ShowNotice(LocalizationService.Format("Notice_NoWebIcon", item.Name));
+            return;
+        }
+
+        await Change(() => _repository.SetWebIcon(item.Key, path));
+    }
+
+    /// <summary>Volta ao ícone detectado no PC.</summary>
+    public Task ResetWebIconAsync(AppItemViewModel item) => Change(() => _repository.SetWebIcon(item.Key, ""));
 
     private static bool IsStorageError(Exception ex) =>
         ex is IOException or UnauthorizedAccessException or Microsoft.Data.Sqlite.SqliteException;
