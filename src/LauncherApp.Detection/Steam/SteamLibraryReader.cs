@@ -80,8 +80,8 @@ public static class SteamLibraryReader
         };
     }
 
-    /// <summary>Lê todas as bibliotecas a partir da pasta da Steam.</summary>
-    public static IReadOnlyList<AppEntry> ReadInstalledGames(string steamPath)
+    /// <summary>A pasta da Steam e as outras bibliotecas listadas no libraryfolders.vdf, sem repetir.</summary>
+    public static IReadOnlyList<string> Libraries(string steamPath)
     {
         var libraries = new List<string> { steamPath };
         var vdf = Path.Combine(steamPath, "steamapps", "libraryfolders.vdf");
@@ -90,9 +90,16 @@ public static class SteamLibraryReader
             libraries.AddRange(ParseLibraryFolders(File.ReadAllText(vdf)));
         }
 
+        return libraries.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+    }
+
+    /// <summary>Lê todas as bibliotecas a partir da pasta da Steam.</summary>
+    public static IReadOnlyList<AppEntry> ReadInstalledGames(string steamPath)
+    {
+        var libraries = Libraries(steamPath);
         var games = new List<AppEntry>();
         var seen = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var library in libraries.Distinct(StringComparer.OrdinalIgnoreCase))
+        foreach (var library in libraries)
         {
             var steamapps = Path.Combine(library, "steamapps");
             if (!Directory.Exists(steamapps))

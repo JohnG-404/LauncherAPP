@@ -85,11 +85,25 @@ o topo, os títulos das estantes e o fundo, não só as cores.
 A tela **Personalizar** escolhe o tema principal, a cor de destaque (original, uma para todos ou uma por tema)
 e o tema de cada parte do app, com prévia. Tudo vale na hora e fica salvo em `settings.json`.
 
+## Meu tema e Wallpaper Engine
+
+- **Meu tema:** uma imagem própria para o fundo das estantes e outra para a vitrine (PNG, JPG, WEBP, BMP ou GIF animado),
+  cada uma com o seu escurecimento. A imagem é copiada para `%LocalAppData%\LauncherAPP\media`. "Usar só as minhas
+  imagens" deixa tudo no Neutro.
+- **Wallpaper Engine:** lê os papéis de parede da Oficina (`steamapps/workshop/content/431960`) e os projetos próprios
+  (`wallpaper_engine/projects/myprojects`). Vídeo e Web animam dentro do app (MediaElement e WebView2); Cena e
+  Aplicativo só rodam no Wallpaper Engine, então aparece a prévia. Nada é copiado nem enviado: o app só lê do disco.
+- Tudo pausa com a janela minimizada, com um jogo aberto pelo app ou quando o Windows pede menos animações.
+  Opcional: pausar o Wallpaper Engine da área de trabalho durante o jogo e trocar junto com a área de trabalho
+  (`wallpaper64.exe -control`).
+- Código: `Detection/Wallpapers/WallpaperLibrary.cs` (leitura, testada), `App/Services/MediaService.cs`
+  (o que mostrar e quando pausar) e `App/Views/MediaLayer.cs` (a camada atrás do conteúdo).
+
 ## Roadmap
 
 - **Fase 0 — Fundação:** solução, janela com navegação, tema, idiomas, CI
 - **Fase 1 — Detecção e biblioteca:** registro, Menu Iniciar, Steam, Epic, GOG, Microsoft Store; SQLite; grade e lista
 - **Fase 2 — Ações e organização (1.0):** abrir, desinstalar, abrir pasta, abrir no launcher, favoritos, coleções, esconder, adicionar manualmente, layout v2 (vitrine e estantes), instalador
 - **Fase 3 — Cinco temas e cores:** Locadora, Fliperama, Terminal, Nave e Caderno; cor de destaque; tema por parte do app; tela Personalizar
-- **Fase 4 — Meu tema e Wallpaper Engine:** imagens próprias de fundo e vitrine, papéis de parede do Wallpaper Engine
+- **Fase 4 — Meu tema e Wallpaper Engine (1.2):** imagens próprias de fundo e vitrine, papéis de parede do Wallpaper Engine
 - **Fase 5 — Além do MVP:** mais launchers, capas reais, tempo de uso, bandeja e atalho global

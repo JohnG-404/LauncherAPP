@@ -58,7 +58,8 @@ public static class ThemeManager
 
     /// <summary>Tema de cada região: o da região, se o usuário escolheu um, senão o principal.</summary>
     public static string ThemeFor(ThemeRegion region, AppearanceSettings appearance) =>
-        appearance.Regions.TryGetValue(region.ToString(), out var id) && ThemeCatalog.Exists(id) ? id
+        appearance.OnlyMine ? ThemeCatalog.Neutro
+        : appearance.Regions.TryGetValue(region.ToString(), out var id) && ThemeCatalog.Exists(id) ? id
         : ThemeCatalog.Exists(appearance.MainTheme) ? appearance.MainTheme
         : DefaultTheme;
 
@@ -76,7 +77,7 @@ public static class ThemeManager
     public static void ApplyAll()
     {
         var appearance = App.Settings.Current.Appearance;
-        var main = ThemeCatalog.Exists(appearance.MainTheme) ? appearance.MainTheme : DefaultTheme;
+        var main = appearance.OnlyMine ? ThemeCatalog.Neutro : ThemeCatalog.Exists(appearance.MainTheme) ? appearance.MainTheme : DefaultTheme;
         Swap(Application.Current.Resources, Build(main, AccentFor(main, appearance)));
 
         Registered.RemoveAll(w => !w.TryGetTarget(out _));

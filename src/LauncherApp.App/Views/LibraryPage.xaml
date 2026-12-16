@@ -6,6 +6,7 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:svc="clr-namespace:LauncherApp.App.Services"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    xmlns:views="clr-namespace:LauncherApp.App.Views"
     xmlns:vm="clr-namespace:LauncherApp.App.ViewModels"
     d:DataContext="{d:DesignInstance Type=vm:LibraryViewModel}"
     mc:Ignorable="d">
@@ -161,6 +162,7 @@
             svc:ThemeManager.Region="Estantes"
             Background="{DynamicResource Theme.Bg}"
             Visibility="{Binding IsGrid, Converter={StaticResource BoolToVisibility}}">
+        <views:MediaLayer Slot="Background" />
         <ScrollViewer
             x:Name="ShelfScroller"
             Padding="28,6,28,24"
@@ -174,6 +176,7 @@
                     svc:ThemeManager.Region="Vitrine"
                     Visibility="{Binding HasSelection, Converter={StaticResource BoolToVisibility}}">
                     <Border Background="{Binding Selected.HeroBrush}" CornerRadius="{DynamicResource Theme.HeroRadius}" />
+                    <views:MediaLayer Radius="{DynamicResource Theme.HeroRadius}" Slot="Hero" />
                     <Border Background="{DynamicResource Theme.HeroOverlay}" CornerRadius="{DynamicResource Theme.HeroRadius}" />
                     <Border Background="{DynamicResource Theme.TextureBrush}" CornerRadius="{DynamicResource Theme.HeroRadius}" />
                     <Border

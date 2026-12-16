@@ -3,6 +3,7 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:svc="clr-namespace:LauncherApp.App.Services"
+    xmlns:views="clr-namespace:LauncherApp.App.Views"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
     <Page.Resources>
         <Style x:Key="SectionTitle" TargetType="TextBlock">
@@ -58,21 +59,17 @@
                         GroupName="Tab"
                         Style="{StaticResource Chip}" />
                     <RadioButton
+                        x:Name="TabMine"
+                        Checked="OnTab"
                         Content="{DynamicResource Customize_TabMine}"
                         GroupName="Tab"
-                        IsEnabled="False"
-                        Opacity="0.5"
-                        Style="{StaticResource Chip}"
-                        ToolTip="{DynamicResource Customize_Soon}"
-                        ToolTipService.ShowOnDisabled="True" />
+                        Style="{StaticResource Chip}" />
                     <RadioButton
+                        x:Name="TabWe"
+                        Checked="OnTab"
                         Content="Wallpaper Engine"
                         GroupName="Tab"
-                        IsEnabled="False"
-                        Opacity="0.5"
-                        Style="{StaticResource Chip}"
-                        ToolTip="{DynamicResource Customize_Soon}"
-                        ToolTipService.ShowOnDisabled="True" />
+                        Style="{StaticResource Chip}" />
                 </StackPanel>
 
                 <!--  TEMA E CORES  -->
@@ -156,6 +153,132 @@
                     <WrapPanel x:Name="QuickButtons" />
                     <TextBlock Style="{StaticResource SectionTitle}" Text="{DynamicResource Customize_Regions}" />
                     <StackPanel x:Name="RegionRows" />
+                </StackPanel>
+
+                <!--  MEU TEMA: imagens próprias  -->
+                <StackPanel x:Name="MinePanel" Visibility="Collapsed">
+                    <TextBlock
+                        Margin="0,20,0,4"
+                        Style="{StaticResource Hint}"
+                        Text="{DynamicResource Mine_Help}" />
+                    <TextBlock Style="{StaticResource SectionTitle}" Text="{DynamicResource Mine_Background}" />
+                    <StackPanel x:Name="BackgroundSlot" />
+                    <TextBlock Style="{StaticResource SectionTitle}" Text="{DynamicResource Mine_Hero}" />
+                    <StackPanel x:Name="HeroSlot" />
+                    <CheckBox
+                        x:Name="OnlyMine"
+                        Margin="0,22,0,4"
+                        Checked="OnOnlyMine"
+                        Content="{DynamicResource Mine_OnlyMine}"
+                        Foreground="{DynamicResource Theme.Ink}"
+                        Unchecked="OnOnlyMine" />
+                    <TextBlock
+                        Margin="30,0,0,10"
+                        Style="{StaticResource Hint}"
+                        Text="{DynamicResource Mine_OnlyMineHint}" />
+                    <TextBlock Style="{StaticResource Hint}" Text="{DynamicResource Mine_Formats}" />
+                </StackPanel>
+
+                <!--  WALLPAPER ENGINE: papéis de parede instalados, só leitura  -->
+                <StackPanel x:Name="WePanel" Visibility="Collapsed">
+                    <Border
+                        Margin="0,20,0,0"
+                        Padding="14,10"
+                        Background="{DynamicResource Theme.Surface2}"
+                        CornerRadius="{DynamicResource Theme.Radius}">
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                <ui:Button
+                                    x:Name="WeStore"
+                                    Click="OnWeStore"
+                                    Content="{DynamicResource We_Store}" />
+                                <ui:Button
+                                    Margin="8,0,0,0"
+                                    Click="OnWeRefresh"
+                                    Icon="{ui:SymbolIcon ArrowSync24}"
+                                    ToolTip="{DynamicResource We_Refresh}" />
+                            </StackPanel>
+                            <TextBlock
+                                x:Name="WeStatus"
+                                VerticalAlignment="Center"
+                                Foreground="{DynamicResource Theme.Ink}"
+                                TextWrapping="Wrap" />
+                        </DockPanel>
+                    </Border>
+
+                    <CheckBox
+                        x:Name="WeEnabled"
+                        Margin="0,16,0,0"
+                        Checked="OnWeOption"
+                        Content="{DynamicResource We_Enabled}"
+                        Foreground="{DynamicResource Theme.Ink}"
+                        Unchecked="OnWeOption" />
+
+                    <StackPanel x:Name="WeOptions">
+                        <TextBlock Style="{StaticResource SectionTitle}" Text="{DynamicResource We_Where}" />
+                        <StackPanel Orientation="Horizontal">
+                            <RadioButton
+                                x:Name="WeWhereBackground"
+                                Checked="OnWeOption"
+                                Content="{DynamicResource We_WhereBackground}"
+                                GroupName="WeWhere"
+                                Style="{StaticResource Chip}" />
+                            <RadioButton
+                                x:Name="WeWhereHero"
+                                Checked="OnWeOption"
+                                Content="{DynamicResource We_WhereHero}"
+                                GroupName="WeWhere"
+                                Style="{StaticResource Chip}" />
+                            <RadioButton
+                                x:Name="WeWhereBoth"
+                                Checked="OnWeOption"
+                                Content="{DynamicResource We_WhereBoth}"
+                                GroupName="WeWhere"
+                                Style="{StaticResource Chip}" />
+                        </StackPanel>
+
+                        <CheckBox
+                            x:Name="WeMute"
+                            Margin="0,14,0,0"
+                            Checked="OnWeOption"
+                            Content="{DynamicResource We_Mute}"
+                            Foreground="{DynamicResource Theme.Ink}"
+                            Unchecked="OnWeOption" />
+                        <CheckBox
+                            x:Name="WePause"
+                            Margin="0,6,0,0"
+                            Checked="OnWeOption"
+                            Content="{DynamicResource We_PauseWhenGame}"
+                            Foreground="{DynamicResource Theme.Ink}"
+                            Unchecked="OnWeOption" />
+                        <CheckBox
+                            x:Name="WeFollow"
+                            Margin="0,6,0,0"
+                            Checked="OnWeOption"
+                            Content="{DynamicResource We_FollowDesktop}"
+                            Foreground="{DynamicResource Theme.Ink}"
+                            Unchecked="OnWeOption" />
+
+                        <DockPanel Margin="0,24,0,6">
+                            <ui:Button
+                                Click="OnWeUseDesktop"
+                                Content="{DynamicResource We_UseDesktop}"
+                                DockPanel.Dock="Right"
+                                Icon="{ui:SymbolIcon Desktop24}" />
+                            <TextBlock
+                                Margin="0"
+                                VerticalAlignment="Center"
+                                Style="{StaticResource SectionTitle}"
+                                Text="{DynamicResource We_Choose}" />
+                        </DockPanel>
+                        <TextBlock x:Name="WeMessage" Style="{StaticResource Hint}" />
+                        <WrapPanel x:Name="WeGrid" />
+                    </StackPanel>
+
+                    <TextBlock
+                        Margin="0,16,0,0"
+                        Style="{StaticResource Hint}"
+                        Text="{DynamicResource We_Note}" />
                 </StackPanel>
             </StackPanel>
         </ScrollViewer>
@@ -251,11 +374,16 @@
                         </Grid>
 
                         <Grid x:Name="PreviewShelves" Grid.Row="1" Grid.Column="1" Background="{DynamicResource Theme.Bg}">
+                            <views:MediaLayer Slot="Background" StaticOnly="True" />
                             <Border Background="{DynamicResource Theme.TextureBrush}" />
                             <StackPanel Margin="12,10,0,0">
                                 <!--  vitrine  -->
                                 <Grid x:Name="PreviewHero" Height="130" Margin="0,0,12,14">
                                     <Border Background="{Binding HeroBrush}" CornerRadius="{DynamicResource Theme.HeroRadius}" />
+                                    <views:MediaLayer
+                                        Radius="{DynamicResource Theme.HeroRadius}"
+                                        Slot="Hero"
+                                        StaticOnly="True" />
                                     <Border Background="{DynamicResource Theme.HeroOverlay}" CornerRadius="{DynamicResource Theme.HeroRadius}" />
                                     <Border Background="{DynamicResource Theme.TextureBrush}" CornerRadius="{DynamicResource Theme.HeroRadius}" />
                                     <Border

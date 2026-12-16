@@ -29,6 +29,48 @@ public sealed record AppearanceSettings
 
     /// <summary>A cor de cada tema no modo "uma por tema".</summary>
     public Dictionary<string, string> Accents { get; init; } = [];
+
+    /// <summary>Imagem de fundo do app (cópia na pasta de mídia do app). PNG, JPG, WebP ou GIF.</summary>
+    public string? BackgroundImage { get; init; }
+
+    /// <summary>Imagem da vitrine.</summary>
+    public string? HeroImage { get; init; }
+
+    /// <summary>Escurecimento por cima da imagem de fundo, em %, para o texto continuar legível.</summary>
+    public int BackgroundDim { get; init; } = 45;
+
+    public int HeroDim { get; init; } = 35;
+
+    /// <summary>"Usar só minhas imagens, sem tema": todas as partes ficam no Sem tema.</summary>
+    public bool OnlyMine { get; init; }
+
+    public WallpaperSettings Wallpaper { get; init; } = new();
+}
+
+public enum WallpaperPlacement
+{
+    Background,
+    Hero,
+    Both,
+}
+
+/// <summary>Wallpaper Engine dentro do app.</summary>
+public sealed record WallpaperSettings
+{
+    public bool Enabled { get; init; }
+
+    /// <summary>Pasta do papel de parede escolhido (a que tem o project.json).</summary>
+    public string? Folder { get; init; }
+
+    public WallpaperPlacement Where { get; init; } = WallpaperPlacement.Background;
+
+    public bool Mute { get; init; } = true;
+
+    /// <summary>Pausa a animação (no app e no Wallpaper Engine) quando um jogo aberto pelo app está rodando.</summary>
+    public bool PauseWhenGame { get; init; } = true;
+
+    /// <summary>Troca junto quando o papel de parede da área de trabalho muda.</summary>
+    public bool FollowDesktop { get; init; }
 }
 
 /// <summary>Guarda as preferências em %LocalAppData%\LauncherAPP\settings.json.</summary>
