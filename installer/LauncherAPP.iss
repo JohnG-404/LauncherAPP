@@ -43,6 +43,7 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 
 [Files]
 Source: "{#PublishDir}\LauncherAPP.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#PublishDir}\Fonts\Licenses\*"; DestDir: "{app}\Fonts\Licenses"; Flags: ignoreversion
 
 [Icons]
 Name: "{userprograms}\LauncherAPP"; Filename: "{app}\LauncherAPP.exe"

@@ -12,6 +12,7 @@ public partial class MainWindow : FluentWindow
     private LibraryPage? _library;
     private CollectionsPage? _collections;
     private SettingsPage? _settings;
+    private CustomizePage? _customize;
 
     public MainWindow()
     {
@@ -53,6 +54,7 @@ public partial class MainWindow : FluentWindow
     {
         object page = sender == CollectionsNav ? _collections ??= new CollectionsPage()
             : sender == SettingsNav ? _settings ??= new SettingsPage()
+            : sender == CustomizeNav ? _customize ??= new CustomizePage()
             : _library ??= new LibraryPage();
         ContentFrame.Navigate(page);
     }

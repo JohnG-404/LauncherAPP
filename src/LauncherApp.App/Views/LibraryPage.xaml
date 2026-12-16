@@ -19,7 +19,7 @@
                 ContextMenuOpening="OnItemContextMenu"
                 MouseDoubleClick="OnItemDoubleClick"
                 Style="{StaticResource BareButton}">
-                <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource CoverTemplate}" />
+                <ContentPresenter Content="{Binding}" ContentTemplate="{DynamicResource Theme.CoverTemplate}" />
             </Button>
         </DataTemplate>
 
@@ -83,18 +83,16 @@
         </Grid.RowDefinitions>
 
         <!--  TOPO: busca, filtros, origem, modo de exibição, adicionar e reescanear  -->
-        <Border
-            Padding="28,14,28,14"
-            svc:ThemeManager.Region="Topo"
-            Background="{DynamicResource Theme.Bg}">
+        <Grid svc:ThemeManager.Region="Topo" Background="{DynamicResource Theme.Bg}">
+        <Border Padding="28,14,28,14" Background="{DynamicResource Theme.TextureBrush}">
             <DockPanel LastChildFill="False">
-                <ui:TextBox
+                <TextBox
                     x:Name="SearchBox"
                     Width="300"
                     VerticalAlignment="Center"
                     DockPanel.Dock="Left"
-                    Icon="{ui:SymbolIcon Search24}"
-                    PlaceholderText="{DynamicResource Search_Placeholder}"
+                    Style="{StaticResource SearchBox}"
+                    Tag="{DynamicResource Search_Placeholder}"
                     Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" />
                 <StackPanel
                     Margin="16,0,0,0"
@@ -155,24 +153,34 @@
                 </StackPanel>
             </DockPanel>
         </Border>
+        </Grid>
 
         <!--  MODO ESTANTE: vitrine + estantes de capas  -->
+        <Grid
+            Grid.Row="1"
+            svc:ThemeManager.Region="Estantes"
+            Background="{DynamicResource Theme.Bg}"
+            Visibility="{Binding IsGrid, Converter={StaticResource BoolToVisibility}}">
         <ScrollViewer
             x:Name="ShelfScroller"
-            Grid.Row="1"
             Padding="28,6,28,24"
-            VerticalScrollBarVisibility="Auto"
-            Visibility="{Binding IsGrid, Converter={StaticResource BoolToVisibility}}">
+            Background="{DynamicResource Theme.TextureBrush}"
+            VerticalScrollBarVisibility="Auto">
             <StackPanel>
-                <!--  VITRINE  -->
-                <Border
+                <!--  VITRINE: fundo na cor do item, véu e moldura do tema  -->
+                <Grid
                     Height="300"
                     Margin="0,0,0,26"
                     svc:ThemeManager.Region="Vitrine"
-                    Background="{Binding Selected.HeroBrush}"
-                    CornerRadius="{DynamicResource Theme.HeroRadius}"
                     Visibility="{Binding HasSelection, Converter={StaticResource BoolToVisibility}}">
-                    <Grid Margin="36,0,36,0">
+                    <Border Background="{Binding Selected.HeroBrush}" CornerRadius="{DynamicResource Theme.HeroRadius}" />
+                    <Border Background="{DynamicResource Theme.HeroOverlay}" CornerRadius="{DynamicResource Theme.HeroRadius}" />
+                    <Border Background="{DynamicResource Theme.TextureBrush}" CornerRadius="{DynamicResource Theme.HeroRadius}" />
+                    <Border
+                        BorderBrush="{DynamicResource Theme.HeroFrame}"
+                        BorderThickness="{DynamicResource Theme.HeroFrameThickness}"
+                        CornerRadius="{DynamicResource Theme.HeroRadius}" />
+                    <Grid Margin="36,0,36,0" TextElement.Foreground="{DynamicResource Theme.HeroInk}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
@@ -181,8 +189,8 @@
                             <Border
                                 Padding="10,3"
                                 HorizontalAlignment="Left"
-                                Background="#40000000"
-                                CornerRadius="10">
+                                Background="{DynamicResource Theme.Accent}"
+                                CornerRadius="{DynamicResource Theme.ChipRadius}">
                                 <StackPanel Orientation="Horizontal">
                                     <Ellipse
                                         Width="7"
@@ -190,8 +198,9 @@
                                         Margin="0,0,6,0"
                                         Fill="{Binding Selected.SourceBrush}" />
                                     <TextBlock
+                                        FontFamily="{DynamicResource Theme.FontBody}"
                                         FontSize="12"
-                                        Foreground="White"
+                                        Foreground="{DynamicResource Theme.OnAccent}"
                                         Text="{Binding Selected.KindLabel}" />
                                 </StackPanel>
                             </Border>
@@ -200,14 +209,13 @@
                                 FontFamily="{DynamicResource Theme.FontDisplay}"
                                 FontSize="{DynamicResource Theme.HeroTitleSize}"
                                 FontWeight="Bold"
-                                Foreground="White"
                                 Text="{Binding Selected.Name}"
                                 TextTrimming="CharacterEllipsis" />
                             <TextBlock
                                 Margin="0,0,0,22"
                                 FontFamily="{DynamicResource Theme.FontBody}"
                                 FontSize="14"
-                                Foreground="#D9FFFFFF"
+                                Opacity="0.85"
                                 Text="{Binding Selected.HeroSubtitle}"
                                 TextTrimming="CharacterEllipsis" />
                             <StackPanel Orientation="Horizontal">
@@ -239,33 +247,44 @@
                             Margin="24,0,0,0"
                             VerticalAlignment="Center"
                             Content="{Binding Selected}"
-                            ContentTemplate="{StaticResource CoverTemplate}">
+                            ContentTemplate="{DynamicResource Theme.CoverTemplate}">
                             <ContentPresenter.LayoutTransform>
                                 <ScaleTransform ScaleX="1.08" ScaleY="1.08" />
                             </ContentPresenter.LayoutTransform>
                         </ContentPresenter>
                     </Grid>
-                </Border>
+                </Grid>
 
                 <!--  ESTANTES  -->
-                <ItemsControl svc:ThemeManager.Region="Estantes" ItemsSource="{Binding Shelves}">
+                <ItemsControl ItemsSource="{Binding Shelves}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate DataType="{x:Type vm:ShelfViewModel}">
                             <StackPanel Margin="0,0,0,10">
-                                <DockPanel Margin="0,0,0,12">
-                                    <TextBlock
-                                        FontFamily="{DynamicResource Theme.FontDisplay}"
-                                        FontSize="{DynamicResource Theme.ShelfTitleSize}"
-                                        FontWeight="SemiBold"
-                                        Foreground="{DynamicResource Theme.Ink}"
-                                        Text="{Binding Title}" />
+                                <DockPanel Margin="0,0,0,14">
+                                    <Border
+                                        Padding="{DynamicResource Theme.ShelfTitlePadding}"
+                                        Background="{DynamicResource Theme.ShelfTitleBg}"
+                                        DockPanel.Dock="Left"
+                                        RenderTransformOrigin="0.5,0.5">
+                                        <Border.RenderTransform>
+                                            <RotateTransform Angle="{DynamicResource Theme.ShelfTitleAngle}" />
+                                        </Border.RenderTransform>
+                                        <TextBlock
+                                            FontFamily="{DynamicResource Theme.FontShelf}"
+                                            FontSize="{DynamicResource Theme.ShelfTitleSize}"
+                                            Foreground="{DynamicResource Theme.ShelfTitleInk}">
+                                            <Run Text="{DynamicResource Theme.ShelfTitlePrefix}" /><Run Text="{Binding Title, Mode=OneWay}" />
+                                        </TextBlock>
+                                    </Border>
                                     <TextBlock
                                         Margin="10,0,0,2"
                                         VerticalAlignment="Bottom"
+                                        DockPanel.Dock="Left"
+                                        FontFamily="{DynamicResource Theme.FontBody}"
                                         Foreground="{DynamicResource Theme.Ink2}"
                                         Text="{Binding Count}" />
                                     <Border
-                                        Height="1"
+                                        Height="{DynamicResource Theme.ShelfLineThickness}"
                                         Margin="16,0,0,0"
                                         VerticalAlignment="Center"
                                         Background="{DynamicResource Theme.ShelfLine}" />
@@ -290,6 +309,7 @@
                     Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}}" />
             </StackPanel>
         </ScrollViewer>
+        </Grid>
 
         <!--  MODO LISTA  -->
         <ListBox

@@ -15,6 +15,12 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Fontes dos temas (licenças livres em Fonts/Licenses), embutidas no app. -->
+    <Resource Include="Fonts\*.ttf" />
+    <None Include="Fonts\Licenses\*.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\LauncherApp.Core\LauncherApp.Core.csproj" />
     <ProjectReference Include="..\LauncherApp.Data\LauncherApp.Data.csproj" />
     <ProjectReference Include="..\LauncherApp.Detection\LauncherApp.Detection.csproj" />

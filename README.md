@@ -72,15 +72,24 @@ em Configurações. Os textos ficam em `src/LauncherApp.App/Resources/Strings.<i
 
 ## Temas
 
-As telas usam só recursos `Theme.*` (cores, raios, fontes). Cada parte da janela é uma região
-(`Lateral`, `Topo`, `Vitrine`, `Estantes`) marcada com `ThemeManager.Region`, que recebe o dicionário do tema
-escolhido para ela. A versão 1.0 tem só o tema "Sem tema" (`Themes/Neutro.xaml`); os temas e a tela
-Personalizar chegam na Fase 3.
+Seis temas: Sem tema, Locadora, Fliperama, Terminal, Nave e Caderno (o claro). Cada um muda a capa, a vitrine,
+o topo, os títulos das estantes e o fundo, não só as cores.
+
+- `src/LauncherApp.Core/Themes/ThemeCatalog.cs`: a paleta de cada tema e como a cor de destaque do usuário entra nela,
+  mais o aviso de contraste (menos de 3:1)
+- `src/LauncherApp.App/Themes/<Tema>.xaml`: fontes, raios e o modelo de capa (`Theme.CoverTemplate`)
+- `ThemeManager` junta os dois e aplica por região (`Lateral`, `Topo`, `Vitrine`, `Estantes`)
+- As telas só usam recursos `Theme.*`, então um tema novo não mexe nelas
+- Fontes embutidas em `src/LauncherApp.App/Fonts`, com as licenças (OFL; Permanent Marker é Apache 2.0)
+
+A tela **Personalizar** escolhe o tema principal, a cor de destaque (original, uma para todos ou uma por tema)
+e o tema de cada parte do app, com prévia. Tudo vale na hora e fica salvo em `settings.json`.
 
 ## Roadmap
 
 - **Fase 0 — Fundação:** solução, janela com navegação, tema, idiomas, CI
 - **Fase 1 — Detecção e biblioteca:** registro, Menu Iniciar, Steam, Epic, GOG, Microsoft Store; SQLite; grade e lista
 - **Fase 2 — Ações e organização (1.0):** abrir, desinstalar, abrir pasta, abrir no launcher, favoritos, coleções, esconder, adicionar manualmente, layout v2 (vitrine e estantes), instalador
-- **Fase 3 — Temas:** tela Personalizar e temas por região (Lateral, Topo, Vitrine, Estantes)
-- **Fases seguintes:** veja o plano do projeto
+- **Fase 3 — Cinco temas e cores:** Locadora, Fliperama, Terminal, Nave e Caderno; cor de destaque; tema por parte do app; tela Personalizar
+- **Fase 4 — Meu tema e Wallpaper Engine:** imagens próprias de fundo e vitrine, papéis de parede do Wallpaper Engine
+- **Fase 5 — Além do MVP:** mais launchers, capas reais, tempo de uso, bandeja e atalho global

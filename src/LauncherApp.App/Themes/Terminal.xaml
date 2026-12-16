@@ -1,0 +1,73 @@
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:sys="clr-namespace:System;assembly=System.Runtime"
+    xmlns:vm="clr-namespace:LauncherApp.App.ViewModels">
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="pack://application:,,,/LauncherAPP;component/Themes/Shared.xaml" />
+    </ResourceDictionary.MergedDictionaries>
+    <!--  Terminal: monitor de fósforo âmbar, tudo numa cor só. A capa selecionada inverte as cores.  -->
+    <sys:String x:Key="Theme.Id">terminal</sys:String>
+    <FontFamily x:Key="Theme.FontDisplay">pack://application:,,,/LauncherAPP;component/Fonts/#VT323</FontFamily>
+    <FontFamily x:Key="Theme.FontBody">pack://application:,,,/LauncherAPP;component/Fonts/#IBM Plex Mono</FontFamily>
+    <FontFamily x:Key="Theme.FontShelf">pack://application:,,,/LauncherAPP;component/Fonts/#IBM Plex Mono</FontFamily>
+    <sys:Double x:Key="Theme.HeroTitleSize">54</sys:Double>
+    <sys:Double x:Key="Theme.ShelfTitleSize">15</sys:Double>
+    <CornerRadius x:Key="Theme.Radius">0</CornerRadius>
+    <CornerRadius x:Key="Theme.CoverRadius">0</CornerRadius>
+    <CornerRadius x:Key="Theme.HeroRadius">0</CornerRadius>
+    <CornerRadius x:Key="Theme.ChipRadius">0</CornerRadius>
+    <Thickness x:Key="Theme.HeroFrameThickness">1</Thickness>
+    <sys:Double x:Key="Theme.RailEdgeWidth">0</sys:Double>
+    <sys:Double x:Key="Theme.ShelfTitleAngle">0</sys:Double>
+    <sys:String x:Key="Theme.ShelfTitlePrefix">── </sys:String>
+    <sys:Double x:Key="Theme.ShelfLineThickness">1</sys:Double>
+    <Thickness x:Key="Theme.ShelfTitlePadding">0,0,8,0</Thickness>
+    <sys:String x:Key="Theme.SearchPrefix">></sys:String>
+
+    <DataTemplate x:Key="Theme.CoverTemplate" DataType="{x:Type vm:AppItemViewModel}">
+        <Border
+            x:Name="Ring"
+            Width="138"
+            Height="204"
+            Padding="9"
+            Background="{DynamicResource Theme.CoverBody}"
+            BorderBrush="{DynamicResource Theme.Stroke}"
+            BorderThickness="1"
+            TextElement.FontFamily="{DynamicResource Theme.FontBody}"
+            TextElement.Foreground="{DynamicResource Theme.Ink}"
+            ToolTip="{Binding Tooltip}">
+            <DockPanel>
+                <DockPanel DockPanel.Dock="Top">
+                    <TextBlock
+                        DockPanel.Dock="Right"
+                        FontSize="11"
+                        Text="*"
+                        Visibility="{Binding IsFavorite, Converter={StaticResource BoolToVisibility}}" />
+                    <TextBlock FontSize="11" TextTrimming="CharacterEllipsis">
+                        <Run Text="[" /><Run Text="{Binding SourceLabel, Mode=OneWay}" /><Run Text="]" />
+                    </TextBlock>
+                </DockPanel>
+                <TextBlock
+                    DockPanel.Dock="Bottom"
+                    FontSize="12"
+                    FontWeight="SemiBold"
+                    MaxHeight="32"
+                    Text="{Binding Name}"
+                    TextTrimming="CharacterEllipsis"
+                    TextWrapping="Wrap" />
+                <ContentPresenter x:Name="Art" Content="{Binding}" ContentTemplate="{StaticResource CoverArt}" />
+            </DockPanel>
+        </Border>
+        <DataTemplate.Triggers>
+            <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                <Setter TargetName="Ring" Property="Background" Value="{DynamicResource Theme.Accent}" />
+                <Setter TargetName="Ring" Property="BorderBrush" Value="{DynamicResource Theme.Accent}" />
+                <Setter TargetName="Ring" Property="TextElement.Foreground" Value="{DynamicResource Theme.OnAccent}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Missing}" Value="True">
+                <Setter TargetName="Ring" Property="Opacity" Value="0.5" />
+            </DataTrigger>
+        </DataTemplate.Triggers>
+    </DataTemplate>
+</ResourceDictionary>

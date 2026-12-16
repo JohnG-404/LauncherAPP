@@ -14,13 +14,21 @@ public sealed record AppSettings
     public HashSet<LauncherApp.Core.Models.AppSource> DisabledSources { get; init; } = [];
 }
 
-/// <summary>Aparência. Na Fase 2 só o tema "neutro" existe; cores, regiões e imagens chegam nas Fases 3 e 4.</summary>
+/// <summary>Aparência: tema principal, tema por região e cor de destaque. Imagens próprias chegam na Fase 4.</summary>
 public sealed record AppearanceSettings
 {
     public string MainTheme { get; init; } = ThemeManager.DefaultTheme;
 
     /// <summary>Tema por região (Lateral, Topo, Vitrine, Estantes). Sem entrada = tema principal.</summary>
     public Dictionary<string, string> Regions { get; init; } = [];
+
+    public LauncherApp.Core.Themes.AccentMode AccentMode { get; init; } = LauncherApp.Core.Themes.AccentMode.Original;
+
+    /// <summary>A cor do modo "uma para todos" (#RRGGBB).</summary>
+    public string? OneAccent { get; init; }
+
+    /// <summary>A cor de cada tema no modo "uma por tema".</summary>
+    public Dictionary<string, string> Accents { get; init; } = [];
 }
 
 /// <summary>Guarda as preferências em %LocalAppData%\LauncherAPP\settings.json.</summary>
