@@ -9,6 +9,8 @@
     <UseWindowsForms>true</UseWindowsForms>
     <RootNamespace>LauncherApp.App</RootNamespace>
     <AssemblyName>LauncherAPP</AssemblyName>
+    <!-- Ícone do .exe (Explorer, barra de tarefas, atalhos). Gerado de Assets/logo.svg; veja Assets/README.md. -->
+    <ApplicationIcon>Assets\LauncherAPP.ico</ApplicationIcon>
   </PropertyGroup>
 
   <ItemGroup>
@@ -26,6 +28,9 @@
   <ItemGroup>
     <!-- Fontes dos temas (licenças livres em Fonts/Licenses), embutidas no app. -->
     <Resource Include="Fonts\*.ttf" />
+    <!-- Logo: ícone da janela/bandeja e imagem da barra de título. -->
+    <Resource Include="Assets\LauncherAPP.ico" />
+    <Resource Include="Assets\logo-256.png" />
     <None Include="Fonts\Licenses\*.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 

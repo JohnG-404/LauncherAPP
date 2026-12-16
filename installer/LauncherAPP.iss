@@ -30,6 +30,7 @@ OutputBaseFilename=LauncherAPP-{#AppVersion}-setup
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
+SetupIconFile=..\src\LauncherApp.App\Assets\LauncherAPP.ico
 UninstallDisplayIcon={app}\LauncherAPP.exe
 UninstallDisplayName=LauncherAPP
 CloseApplications=yes

@@ -10,6 +10,27 @@
     <!--  Opacidade da cor do item atrás da vitrine (o tema do Wallpaper Engine diminui)  -->
     <sys:Double x:Key="Theme.HeroTintOpacity">1</sys:Double>
 
+    <!--  Logo do app (o "L" com o triângulo de "jogar"), na cor do Foreground. Mesmo desenho de Assets/logo.svg,
+          em uma grade de 256: o fundo arredondado fica por conta de quem usa (a peça da lateral usa Theme.RailLogoBg).  -->
+    <ControlTemplate x:Key="AppLogoMark" TargetType="Control">
+        <Viewbox Stretch="Uniform">
+            <Canvas Width="256" Height="256">
+                <Path
+                    Data="M58,48 H104 V164 H198 V210 H70 A12,12 0 0 1 58,198 Z"
+                    Fill="{TemplateBinding Foreground}"
+                    Stroke="{TemplateBinding Foreground}"
+                    StrokeLineJoin="Round"
+                    StrokeThickness="10" />
+                <Path
+                    Data="M132,56 L132,140 L202,98 Z"
+                    Fill="{TemplateBinding Foreground}"
+                    Stroke="{TemplateBinding Foreground}"
+                    StrokeLineJoin="Round"
+                    StrokeThickness="16" />
+            </Canvas>
+        </Viewbox>
+    </ControlTemplate>
+
     <!--  Botão sem moldura, para capas clicáveis (Enter/Espaço selecionam, como o clique)  -->
     <Style x:Key="BareButton" TargetType="Button">
         <Setter Property="Cursor" Value="Hand" />

@@ -9,6 +9,7 @@
     Title="LauncherAPP"
     Width="1280"
     Height="800"
+    Icon="pack://application:,,,/Assets/LauncherAPP.ico"
     MinWidth="960"
     MinHeight="600"
     Background="{DynamicResource Theme.Bg}"
@@ -39,7 +40,11 @@
         <ui:TitleBar
             Grid.Row="0"
             Grid.ColumnSpan="2"
-            Title="LauncherAPP" />
+            Title="LauncherAPP">
+            <ui:TitleBar.Icon>
+                <ui:ImageIcon Source="pack://application:,,,/Assets/logo-256.png" />
+            </ui:TitleBar.Icon>
+        </ui:TitleBar>
 
         <!--  LATERAL  -->
         <!--  A faixa decorativa do tema (RailEdge) fica ao lado dos botões, nunca por cima:
@@ -63,14 +68,11 @@
                     Background="{DynamicResource Theme.RailLogoBg}"
                     CornerRadius="10"
                     DockPanel.Dock="Top">
-                    <TextBlock
-                        HorizontalAlignment="Center"
-                        VerticalAlignment="Center"
-                        FontFamily="{DynamicResource Theme.FontDisplay}"
-                        FontSize="18"
-                        FontWeight="Black"
+                    <Control
+                        Focusable="False"
                         Foreground="{DynamicResource Theme.RailLogoInk}"
-                        Text="L" />
+                        IsTabStop="False"
+                        Template="{StaticResource AppLogoMark}" />
                 </Border>
                 <RadioButton
                     x:Name="SettingsNav"
