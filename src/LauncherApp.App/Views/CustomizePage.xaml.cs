@@ -13,7 +13,7 @@ using TextBlock = System.Windows.Controls.TextBlock;
 namespace LauncherApp.App.Views;
 
 /// <summary>
-/// Personalizar: tema principal, cor de destaque (original, uma só, uma por tema), tema por parte do app,
+/// Personalizar: tema principal, cor de destaque (original, uma só, uma por tema), cor de cada peça (Detalhes), tema por parte do app,
 /// imagens próprias e Wallpaper Engine.
 /// Cada mudança é salva e aplicada na hora; a prévia à direita mostra a janela inteira em miniatura.
 /// </summary>
@@ -32,7 +32,12 @@ public partial class CustomizePage : Page
     {
         InitializeComponent();
         InitMedia();
-        LocalizationService.LanguageChanged += (_, _) => Refresh();
+        InitDetails();
+        LocalizationService.LanguageChanged += (_, _) =>
+        {
+            _detailsBuiltFor = null;
+            Refresh();
+        };
         LibraryStore.Instance.Reloaded += (_, _) => FillPreviewItems();
         Loaded += (_, _) =>
         {
@@ -82,6 +87,7 @@ public partial class CustomizePage : Page
 
             BuildQuick();
             BuildRegions(a);
+            RefreshDetails(a, rebuild: false);
             UpdatePreview(a);
             RefreshMedia(a);
         }
@@ -264,6 +270,16 @@ public partial class CustomizePage : Page
 
     private void UpdatePreview(AppearanceSettings a)
     {
+        // Na aba Detalhes a prévia mostra o tema que está sendo editado, inteiro.
+        if (TabDetails?.IsChecked == true && DetailThemeId is { } edited)
+        {
+            ThemeManager.SetPreview(PreviewRail, edited);
+            ThemeManager.SetPreview(PreviewTop, edited);
+            ThemeManager.SetPreview(PreviewShelves, edited);
+            ThemeManager.SetPreview(PreviewHero, edited);
+            return;
+        }
+
         ThemeManager.SetPreview(PreviewRail, ThemeManager.ThemeFor(ThemeRegion.Lateral, a));
         ThemeManager.SetPreview(PreviewTop, ThemeManager.ThemeFor(ThemeRegion.Topo, a));
         ThemeManager.SetPreview(PreviewShelves, ThemeManager.ThemeFor(ThemeRegion.Estantes, a));
@@ -300,10 +316,22 @@ public partial class CustomizePage : Page
 
     private void OnTab(object sender, RoutedEventArgs e)
     {
-        if (ColorsPanel is null || WherePanel is null || MinePanel is null || WePanel is null)
+        if (ColorsPanel is null || WherePanel is null || MinePanel is null || WePanel is null || DetailsPanel is null)
         {
             return;
         }
+
+        DetailsPanel.Visibility = TabDetails.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        if (DetailsPanel.Visibility == Visibility.Visible)
+        {
+            RefreshDetails(Current, rebuild: false);
+        }
+        else
+        {
+            CloseColorPopup();
+        }
+
+        UpdatePreview(Current);
 
         ColorsPanel.Visibility = TabColors.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         WherePanel.Visibility = TabWhere.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;

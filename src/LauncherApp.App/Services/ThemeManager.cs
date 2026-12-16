@@ -42,56 +42,59 @@ public static class ThemeManager
     /// <summary>Recurso de cor do WPF-UI -> cor da nossa paleta.</summary>
     private static readonly Dictionary<string, string> WpfUiBrushes = new()
     {
-        ["ButtonBackground"] = "Surface",
-        ["ButtonBackgroundPointerOver"] = "Surface2",
-        ["ButtonBackgroundPressed"] = "Surface2",
-        ["ButtonForeground"] = "Ink",
-        ["ButtonForegroundPointerOver"] = "Ink",
-        ["ButtonForegroundPressed"] = "Ink2",
-        ["ButtonBorderBrush"] = "Stroke",
-        ["AccentButtonBackground"] = "Accent",
-        ["AccentButtonBackgroundPointerOver"] = "Accent",
-        ["AccentButtonBackgroundPressed"] = "Accent",
-        ["AccentButtonForeground"] = "OnAccent",
-        ["AccentButtonForegroundPointerOver"] = "OnAccent",
-        ["AccentButtonForegroundPressed"] = "OnAccent",
-        ["ComboBoxBackground"] = "Surface",
-        ["ComboBoxBackgroundPointerOver"] = "Surface2",
-        ["ComboBoxBackgroundFocused"] = "Surface",
-        ["ComboBoxForeground"] = "Ink",
-        ["ComboBoxBorderBrush"] = "Stroke",
+        ["ButtonBackground"] = "ButtonBg",
+        ["ButtonBackgroundPointerOver"] = "ButtonHoverBg",
+        ["ButtonBackgroundPressed"] = "ButtonHoverBg",
+        ["ButtonForeground"] = "ButtonInk",
+        ["ButtonForegroundPointerOver"] = "ButtonInk",
+        ["ButtonForegroundPressed"] = "ButtonInk",
+        ["ButtonBorderBrush"] = "ButtonBorder",
+        ["ButtonBackgroundDisabled"] = "ButtonBg",
+        ["ButtonForegroundDisabled"] = "Ink2",
+        ["AccentButtonBackground"] = "PrimaryButtonBg",
+        ["AccentButtonBackgroundPointerOver"] = "PrimaryButtonBg",
+        ["AccentButtonBackgroundPressed"] = "PrimaryButtonBg",
+        ["AccentButtonForeground"] = "PrimaryButtonInk",
+        ["AccentButtonForegroundPointerOver"] = "PrimaryButtonInk",
+        ["AccentButtonForegroundPressed"] = "PrimaryButtonInk",
+        ["ComboBoxBackground"] = "InputBg",
+        ["ComboBoxBackgroundPointerOver"] = "InputHoverBg",
+        ["ComboBoxBackgroundFocused"] = "InputBg",
+        ["ComboBoxForeground"] = "InputInk",
+        ["ComboBoxBorderBrush"] = "InputBorder",
         ["ComboBoxDropDownGlyphForeground"] = "Ink2",
-        ["ComboBoxDropDownBackground"] = "Surface",
-        ["ComboBoxDropDownBorderBrush"] = "Stroke",
-        ["ComboBoxItemForeground"] = "Ink",
-        ["ComboBoxItemBackgroundSelected"] = "Accent",
-        ["ComboBoxItemForegroundSelected"] = "OnAccent",
+        ["ComboBoxDropDownBackground"] = "DropdownBg",
+        ["ComboBoxDropDownBorderBrush"] = "InputBorder",
+        ["ComboBoxItemForeground"] = "InputInk",
+        ["ComboBoxItemBackgroundSelected"] = "DropdownSelectedBg",
+        ["ComboBoxItemForegroundSelected"] = "DropdownSelectedInk",
         ["CheckBoxForeground"] = "Ink",
         ["ToggleSwitchContentForeground"] = "Ink",
-        ["TextControlForeground"] = "Ink",
-        ["TextControlForegroundFocused"] = "Ink",
-        ["TextControlBackground"] = "Surface",
-        ["TextControlBackgroundFocused"] = "Surface",
-        ["TextControlBackgroundPointerOver"] = "Surface2",
+        ["TextControlForeground"] = "InputInk",
+        ["TextControlForegroundFocused"] = "InputInk",
+        ["TextControlBackground"] = "InputBg",
+        ["TextControlBackgroundFocused"] = "InputBg",
+        ["TextControlBackgroundPointerOver"] = "InputHoverBg",
         ["TextControlPlaceholderForeground"] = "Ink2",
-        ["ControlElevationBorderBrush"] = "Stroke",
-        ["ButtonBackgroundDisabled"] = "Surface",
-        ["ButtonForegroundDisabled"] = "Ink2",
+        ["ControlElevationBorderBrush"] = "InputBorder",
         ["SliderTrackFill"] = "Ink2",
         ["SliderTrackFillPointerOver"] = "Ink2",
-        ["SliderThumbBackground"] = "Accent",
-        ["SliderThumbBackgroundPointerOver"] = "Accent",
+        ["SliderThumbBackground"] = "ToggleOn",
+        ["SliderThumbBackgroundPointerOver"] = "ToggleOn",
         ["CheckBoxBorderBrush"] = "Ink2",
         ["CheckBoxCheckBorderBrush"] = "Ink2",
-        ["CheckBoxCheckBackgroundFillChecked"] = "Accent",
-        ["CheckBoxCheckBackgroundFillCheckedPointerOver"] = "Accent",
+        ["CheckBoxCheckBackgroundFillChecked"] = "ToggleOn",
+        ["CheckBoxCheckBackgroundFillCheckedPointerOver"] = "ToggleOn",
         ["CheckBoxCheckGlyphForeground"] = "OnAccent",
-        ["ToggleSwitchFillOn"] = "Accent",
-        ["ToggleSwitchFillOnPointerOver"] = "Accent",
+        ["ToggleSwitchFillOn"] = "ToggleOn",
+        ["ToggleSwitchFillOnPointerOver"] = "ToggleOn",
         ["ToggleSwitchKnobFillOn"] = "OnAccent",
         ["ToggleSwitchKnobFillOnPointerOver"] = "OnAccent",
         ["ToggleSwitchKnobFillOff"] = "Ink2",
         ["ToggleSwitchStrokeOff"] = "Ink2",
+        ["ContextMenuBackground"] = "MenuBg",
+        ["ContextMenuForeground"] = "MenuInk",
+        ["ContextMenuBorderBrush"] = "MenuBorder",
     };
 
     private static readonly List<WeakReference<FrameworkElement>> Registered = [];
@@ -133,7 +136,7 @@ public static class ThemeManager
     {
         var appearance = App.Settings.Current.Appearance;
         var main = appearance.OnlyMine ? ThemeCatalog.Neutro : ThemeCatalog.Exists(appearance.MainTheme) ? appearance.MainTheme : DefaultTheme;
-        Swap(Application.Current.Resources, Build(main, AccentFor(main, appearance)));
+        Swap(Application.Current.Resources, Build(main, appearance));
 
         Registered.RemoveAll(w => !w.TryGetTarget(out _));
         foreach (var weak in Registered.ToList())
@@ -147,10 +150,20 @@ public static class ThemeManager
         Changed?.Invoke(null, EventArgs.Empty);
     }
 
-    /// <summary>O dicionário pronto de um tema com uma cor de destaque (guardado para reuso).</summary>
-    public static ResourceDictionary Build(string themeId, string accent)
+    /// <summary>As cores trocadas à mão num tema (Personalizar > Detalhes).</summary>
+    public static IReadOnlyDictionary<string, string> OverridesFor(string themeId, AppearanceSettings appearance) =>
+        appearance.ThemeOverrides.TryGetValue(themeId, out var o) ? o : new Dictionary<string, string>();
+
+    /// <summary>A paleta final de um tema: catálogo + cor de destaque + cores trocadas à mão.</summary>
+    public static IReadOnlyDictionary<string, string> PaletteFor(string themeId, AppearanceSettings appearance) =>
+        ThemeTokens.Resolve(themeId, AccentFor(themeId, appearance), OverridesFor(themeId, appearance));
+
+    /// <summary>O dicionário pronto de um tema com as escolhas do usuário.</summary>
+    public static ResourceDictionary Build(string themeId, AppearanceSettings appearance)
     {
-        var key = themeId + accent;
+        var accent = AccentFor(themeId, appearance);
+        var overrides = OverridesFor(themeId, appearance);
+        var key = themeId + accent + string.Concat(overrides.OrderBy(kv => kv.Key, StringComparer.Ordinal).Select(kv => $"|{kv.Key}={kv.Value}"));
         if (Built.TryGetValue(key, out var built))
         {
             return built;
@@ -158,22 +171,26 @@ public static class ThemeManager
 
         built = new ResourceDictionary();
         built.MergedDictionaries.Add(LoadXaml(themeId));
-        foreach (var (name, hex) in ThemeCatalog.Palette(themeId, accent))
+        var palette = ThemeTokens.Resolve(themeId, accent, overrides);
+        foreach (var (name, hex) in palette)
         {
             built["Theme." + name] = Brush(hex);
         }
 
-        var palette = ThemeCatalog.Palette(themeId, accent);
-        built["Theme.HeroButton"] = Brush(ThemeColors.WithAlpha(palette["HeroInk"], 0.12));
-        built["Theme.HeroButtonBorder"] = Brush(ThemeColors.WithAlpha(palette["HeroInk"], 0.35));
-        built["Theme.AccentColor"] = ToColor(accent);
+        built["Theme.AccentColor"] = ToColor(palette["Accent"]);
 
         // Os controles do WPF-UI têm cores próprias, do tema escuro dele: aqui passam a usar as do nosso tema.
         foreach (var (resource, color) in WpfUiBrushes)
         {
             built[resource] = built["Theme." + color];
         }
-        built["Theme.TextureBrush"] = Texture(themeId, ThemeCatalog.Palette(themeId, accent));
+
+        built["Theme.TextureBrush"] = Texture(themeId, palette);
+        if (Built.Count > 64)
+        {
+            Built.Clear();
+        }
+
         Built[key] = built;
         return built;
     }
@@ -202,7 +219,7 @@ public static class ThemeManager
             return;
         }
 
-        Swap(element.Resources, Build(themeId, AccentFor(themeId, appearance)));
+        Swap(element.Resources, Build(themeId, appearance));
     }
 
     private static void Swap(ResourceDictionary target, ResourceDictionary dictionary)

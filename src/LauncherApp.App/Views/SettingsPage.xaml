@@ -19,8 +19,8 @@
         </Style>
         <Style x:Key="Card" TargetType="Border">
             <Setter Property="Padding" Value="16,10" />
-            <Setter Property="Background" Value="{DynamicResource Theme.Surface}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource Theme.Stroke}" />
+            <Setter Property="Background" Value="{DynamicResource Theme.PanelBg}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Theme.PanelBorder}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="CornerRadius" Value="{DynamicResource Theme.Radius}" />
         </Style>

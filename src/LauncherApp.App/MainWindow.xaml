@@ -29,7 +29,7 @@
         <Border
             Grid.Row="0"
             Grid.ColumnSpan="2"
-            Background="{DynamicResource Theme.Bg}" />
+            Background="{DynamicResource Theme.TitleBarBg}" />
         <ui:TitleBar
             Grid.Row="0"
             Grid.ColumnSpan="2"
@@ -54,7 +54,7 @@
                     Width="38"
                     Height="38"
                     Margin="0,0,0,18"
-                    Background="{DynamicResource Theme.Accent}"
+                    Background="{DynamicResource Theme.RailLogoBg}"
                     CornerRadius="10"
                     DockPanel.Dock="Top">
                     <TextBlock
@@ -63,7 +63,7 @@
                         FontFamily="{DynamicResource Theme.FontDisplay}"
                         FontSize="18"
                         FontWeight="Black"
-                        Foreground="{DynamicResource Theme.OnAccent}"
+                        Foreground="{DynamicResource Theme.RailLogoInk}"
                         Text="L" />
                 </Border>
                 <RadioButton
@@ -128,8 +128,8 @@
                     TextWrapping="Wrap" />
                 <Border
                     Padding="18,8"
-                    Background="{DynamicResource Theme.Surface}"
-                    BorderBrush="{DynamicResource Theme.Stroke}"
+                    Background="{DynamicResource Theme.PanelBg}"
+                    BorderBrush="{DynamicResource Theme.PanelBorder}"
                     BorderThickness="1"
                     CornerRadius="{DynamicResource Theme.Radius}">
                     <ItemsControl ItemsSource="{Binding Progress}">
@@ -181,8 +181,8 @@
             Padding="18,10"
             HorizontalAlignment="Center"
             VerticalAlignment="Bottom"
-            Background="{DynamicResource Theme.Surface2}"
-            BorderBrush="{DynamicResource Theme.Stroke}"
+            Background="{DynamicResource Theme.NoticeBg}"
+            BorderBrush="{DynamicResource Theme.PanelBorder}"
             BorderThickness="1"
             CornerRadius="{DynamicResource Theme.Radius}"
             DataContext="{x:Static svc:LibraryStore.Instance}">
@@ -196,7 +196,7 @@
                 </Style>
             </Border.Style>
             <TextBlock
-                Foreground="{DynamicResource Theme.Ink}"
+                Foreground="{DynamicResource Theme.NoticeInk}"
                 Text="{Binding Notice}"
                 TextWrapping="Wrap" />
         </Border>
