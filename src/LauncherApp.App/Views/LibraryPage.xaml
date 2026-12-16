@@ -84,7 +84,7 @@
         </Grid.RowDefinitions>
 
         <!--  TOPO: busca, filtros, origem, modo de exibição, adicionar e reescanear  -->
-        <Grid svc:ThemeManager.Region="Topo" Background="{DynamicResource Theme.Bg}">
+        <Grid svc:ThemeManager.Region="Topo" Background="{DynamicResource Theme.TopBg}">
         <Border Padding="28,14,28,14" Background="{DynamicResource Theme.TextureBrush}">
             <!--  Janela estreita: a busca encolhe e o texto do escaneamento some antes de os botões saírem da tela.  -->
             <Grid SizeChanged="OnTopBarSizeChanged">
@@ -138,7 +138,7 @@
                         MaxWidth="260"
                         Margin="0,0,12,0"
                         VerticalAlignment="Center"
-                        Foreground="{DynamicResource Theme.Ink2}"
+                        Foreground="{DynamicResource Theme.StatusInk}"
                         Text="{Binding StatusText}"
                         TextTrimming="CharacterEllipsis" />
                     <ui:Button
@@ -169,7 +169,7 @@
         <Grid
             Grid.Row="1"
             svc:ThemeManager.Region="Estantes"
-            Background="{DynamicResource Theme.Bg}"
+            Background="{DynamicResource Theme.ShelvesBg}"
             Visibility="{Binding IsGrid, Converter={StaticResource BoolToVisibility}}">
         <views:MediaLayer Slot="Background" />
         <ScrollViewer
@@ -204,7 +204,7 @@
                             <Border
                                 Padding="10,3"
                                 HorizontalAlignment="Left"
-                                Background="{DynamicResource Theme.Accent}"
+                                Background="{DynamicResource Theme.HeroBadgeBg}"
                                 CornerRadius="{DynamicResource Theme.ChipRadius}">
                                 <StackPanel Orientation="Horizontal">
                                     <Ellipse
@@ -215,7 +215,7 @@
                                     <TextBlock
                                         FontFamily="{DynamicResource Theme.FontBody}"
                                         FontSize="12"
-                                        Foreground="{DynamicResource Theme.OnAccent}"
+                                        Foreground="{DynamicResource Theme.HeroBadgeInk}"
                                         Text="{Binding Selected.KindLabel}" />
                                 </StackPanel>
                             </Border>
@@ -296,7 +296,7 @@
                                         VerticalAlignment="Bottom"
                                         DockPanel.Dock="Left"
                                         FontFamily="{DynamicResource Theme.FontBody}"
-                                        Foreground="{DynamicResource Theme.Ink2}"
+                                        Foreground="{DynamicResource Theme.ShelfCountInk}"
                                         Text="{Binding Count}" />
                                     <Border
                                         Height="{DynamicResource Theme.ShelfLineThickness}"

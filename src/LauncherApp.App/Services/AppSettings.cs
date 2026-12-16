@@ -47,6 +47,9 @@ public sealed record AppearanceSettings
     /// <summary>A cor de cada tema no modo "uma por tema".</summary>
     public Dictionary<string, string> Accents { get; init; } = [];
 
+    /// <summary>Cores trocadas à mão em cada tema (Personalizar > Detalhes): tema -> cor (ThemeTokens) -> #RRGGBB ou #AARRGGBB.</summary>
+    public Dictionary<string, Dictionary<string, string>> ThemeOverrides { get; init; } = [];
+
     /// <summary>Imagem de fundo do app (cópia na pasta de mídia do app). PNG, JPG, WebP ou GIF.</summary>
     public string? BackgroundImage { get; init; }
 

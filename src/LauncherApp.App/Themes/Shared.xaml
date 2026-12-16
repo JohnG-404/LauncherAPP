@@ -27,7 +27,7 @@
     <!--  Chip de filtro (Tudo, Jogos, Aplicativos)  -->
     <Style x:Key="Chip" TargetType="RadioButton">
         <Setter Property="Cursor" Value="Hand" />
-        <Setter Property="Foreground" Value="{DynamicResource Theme.Ink}" />
+        <Setter Property="Foreground" Value="{DynamicResource Theme.ChipInk}" />
         <Setter Property="FontFamily" Value="{DynamicResource Theme.FontBody}" />
         <Setter Property="FontSize" Value="13" />
         <Setter Property="Margin" Value="0,0,8,0" />
@@ -39,16 +39,16 @@
                         Height="34"
                         Padding="14,0"
                         Background="Transparent"
-                        BorderBrush="{DynamicResource Theme.Stroke}"
+                        BorderBrush="{DynamicResource Theme.ChipBorder}"
                         BorderThickness="1"
                         CornerRadius="{DynamicResource Theme.ChipRadius}">
                         <ContentPresenter VerticalAlignment="Center" />
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Theme.Accent}" />
-                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource Theme.Accent}" />
-                            <Setter Property="Foreground" Value="{DynamicResource Theme.OnAccent}" />
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Theme.ChipActiveBg}" />
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource Theme.ChipActiveBg}" />
+                            <Setter Property="Foreground" Value="{DynamicResource Theme.ChipActiveInk}" />
                         </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
                             <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource Theme.Ink}" />
@@ -68,7 +68,7 @@
         <Setter Property="FontFamily" Value="{DynamicResource Theme.FontBody}" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="FontSize" Value="14" />
-        <Setter Property="Foreground" Value="{DynamicResource Theme.HeroInk}" />
+        <Setter Property="Foreground" Value="{DynamicResource Theme.HeroButtonInk}" />
         <Setter Property="Background" Value="{DynamicResource Theme.HeroButton}" />
         <Setter Property="BorderBrush" Value="{DynamicResource Theme.HeroButtonBorder}" />
         <Setter Property="Template">
@@ -105,9 +105,9 @@
         TargetType="Button">
         <Setter Property="Padding" Value="28,0" />
         <Setter Property="FontSize" Value="16" />
-        <Setter Property="Background" Value="{DynamicResource Theme.Accent}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource Theme.Accent}" />
-        <Setter Property="Foreground" Value="{DynamicResource Theme.OnAccent}" />
+        <Setter Property="Background" Value="{DynamicResource Theme.HeroPlayBg}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Theme.HeroPlayBg}" />
+        <Setter Property="Foreground" Value="{DynamicResource Theme.HeroPlayInk}" />
     </Style>
 
     <!--  Ícone do app, ou as iniciais quando não há ícone  -->
@@ -177,7 +177,7 @@
     <!--  Botão da lateral: ícone em cima, rótulo embaixo; marcado = página atual  -->
     <Style x:Key="RailButton" TargetType="RadioButton">
         <Setter Property="Cursor" Value="Hand" />
-        <Setter Property="Foreground" Value="{DynamicResource Theme.Ink2}" />
+        <Setter Property="Foreground" Value="{DynamicResource Theme.RailItemInk}" />
         <Setter Property="FontFamily" Value="{DynamicResource Theme.FontBody}" />
         <Setter Property="FontSize" Value="11" />
         <Setter Property="Margin" Value="0,0,0,6" />
@@ -205,11 +205,11 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Theme.Surface}" />
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Theme.RailItemHoverBg}" />
                         </Trigger>
                         <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Theme.Surface2}" />
-                            <Setter Property="Foreground" Value="{DynamicResource Theme.Accent}" />
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Theme.RailItemActiveBg}" />
+                            <Setter Property="Foreground" Value="{DynamicResource Theme.RailItemActiveInk}" />
                         </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
                             <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource Theme.Ink}" />
@@ -266,7 +266,7 @@
                             <Setter TargetName="Hint" Property="Visibility" Value="Visible" />
                         </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
-                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource Theme.Accent}" />
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource Theme.SearchFocusBorder}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
