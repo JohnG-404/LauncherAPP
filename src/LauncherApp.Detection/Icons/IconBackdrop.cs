@@ -12,9 +12,13 @@ public static class IconBackdrop
     /// <summary>Parte do ícone que precisa se destacar para o fundo original servir.</summary>
     private const double EnoughShare = 0.35;
 
+    /// <summary>Quanto o brilho do canto da capa clareia o fundo atrás do ícone, em média.</summary>
+    private const double Glow = 0.15;
+
     public static (byte R, byte G, byte B) Adjust(byte[] bgra, (byte R, byte G, byte B) background)
     {
-        var current = ReadableShare(bgra, background);
+        // O ícone precisa aparecer na cor base e na parte clareada pelo brilho.
+        var current = Math.Min(ReadableShare(bgra, background), ReadableShare(bgra, Lighten(background, Glow)));
         if (current >= EnoughShare)
         {
             return background;

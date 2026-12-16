@@ -71,14 +71,17 @@ public sealed class AppItemViewModel(LibraryItem item) : ObservableObject
     /// <summary>A cor da capa ajustada para o ícone não sumir nela (logos de uma cor só).</summary>
     private Color IconBackColor => _iconBackColor ??= Icon is BitmapSource bitmap ? IconColors.Readable(bitmap, CoverColor) : CoverColor;
 
-    /// <summary>Fundo da capa: a cor do item com um brilho no canto, como no protótipo.</summary>
+    /// <summary>
+    /// Fundo da capa: a cor do item com um brilho no canto, como no protótipo. O brilho é mais fraco quando a cor
+    /// foi ajustada, para não tirar o contraste de volta.
+    /// </summary>
     public Brush CoverBrush => Frozen(new RadialGradientBrush
     {
         GradientOrigin = new Point(0.8, 0.1),
         Center = new Point(0.8, 0.1),
         RadiusX = 1.2,
         RadiusY = 0.9,
-        GradientStops = { new GradientStop(Mix(IconBackColor, Colors.White, 0.22), 0), new GradientStop(IconBackColor, 0.55), new GradientStop(IconBackColor, 1) },
+        GradientStops = { new GradientStop(Mix(IconBackColor, Colors.White, IconBackColor == CoverColor ? 0.22 : 0.06), 0), new GradientStop(IconBackColor, 0.55), new GradientStop(IconBackColor, 1) },
     });
 
     /// <summary>Fundo da vitrine: a cor do item escurecendo para a direita e para baixo.</summary>

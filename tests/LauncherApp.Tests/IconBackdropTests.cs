@@ -27,6 +27,16 @@ public class IconBackdropTests
     }
 
     [Fact]
+    public void Counts_the_cover_glow_when_checking_contrast()
+    {
+        // Passa na cor base, mas não na parte clareada pelo brilho (VALORANT, Teamfight Tactics).
+        (byte, byte, byte) back = (117, 35, 41);
+        var icon = Solid(0xFF, 0x46, 0x55);
+        Assert.Equal(1, IconBackdrop.ReadableShare(icon, back));
+        Assert.NotEqual(back, IconBackdrop.Adjust(icon, back));
+    }
+
+    [Fact]
     public void Cached_icon_is_stale_when_the_program_is_newer()
     {
         using var dir = new TempDir();
