@@ -34,9 +34,15 @@ public static class ThemeTokens
     /// Paleta final de um tema: paleta do catálogo (com a cor de destaque), as cores escolhidas pelo usuário
     /// e as cores de cada peça calculadas a partir delas. Chaves sem o prefixo "Theme.".
     /// </summary>
-    public static IReadOnlyDictionary<string, string> Resolve(string themeId, string? accent = null, IReadOnlyDictionary<string, string>? overrides = null)
+    public static IReadOnlyDictionary<string, string> Resolve(string themeId, string? accent = null, IReadOnlyDictionary<string, string>? overrides = null) =>
+        Resolve(ThemeCatalog.Palette(themeId, accent), overrides);
+
+    /// <summary>
+    /// O mesmo, a partir de uma paleta básica qualquer (com as chaves de <see cref="ThemeCatalog.Palette"/>),
+    /// para temas que não estão no catálogo, como o que segue o papel de parede.
+    /// </summary>
+    public static IReadOnlyDictionary<string, string> Resolve(IReadOnlyDictionary<string, string> palette, IReadOnlyDictionary<string, string>? overrides)
     {
-        var palette = ThemeCatalog.Palette(themeId, accent);
         var resolved = new Dictionary<string, string>(palette);
         foreach (var token in All)
         {
