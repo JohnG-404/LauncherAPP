@@ -48,6 +48,8 @@ public static class ItemActions
             menu.Items.Add(Entry(LocalizationService.Get("Action_RemoveFromCollection"), () => _ = store.RemoveFromCollectionAsync(current, item)));
         }
 
+        menu.Items.Add(BuildCustomizeMenu(item));
+        menu.Items.Add(Entry(LocalizationService.Get("Action_Shortcut"), () => CreateShortcut(item), LaunchPlan.Open(item.Item.Entry) is not null));
         menu.Items.Add(Entry(LocalizationService.Get("Action_Properties"), () => ShowProperties(item)));
         menu.Items.Add(new Separator());
 
@@ -72,6 +74,107 @@ public static class ItemActions
         }
 
         return menu;
+    }
+
+    /// <summary>Submenu "Personalizar": nome, ícone, capa e executar como administrador.</summary>
+    private static MenuItem BuildCustomizeMenu(AppItemViewModel item)
+    {
+        var store = LibraryStore.Instance;
+        var sub = new MenuItem { Header = LocalizationService.Get("Action_CustomizeItem") };
+        sub.Items.Add(Entry(LocalizationService.Get("Action_Rename"), () => Rename(item)));
+        sub.Items.Add(Entry(LocalizationService.Get("Action_ChangeIcon"), () => ChangeIcon(item)));
+        sub.Items.Add(Entry(LocalizationService.Get("Action_ResetIcon"), () => _ = store.SetCustomIconAsync(item, null), item.Item.CustomIcon is not null));
+        sub.Items.Add(new Separator());
+        sub.Items.Add(Entry(LocalizationService.Get("Action_ChangeCover"), () => ChangeCover(item)));
+        sub.Items.Add(Entry(LocalizationService.Get("Action_FindCover"), () => _ = store.RefetchCoverAsync(item)));
+        sub.Items.Add(Entry(LocalizationService.Get("Action_RemoveCover"), () => _ = store.SetCoverAsync(item.Key, ""), item.Cover is not null));
+        sub.Items.Add(new Separator());
+        var admin = Entry(LocalizationService.Get("Action_RunAsAdmin"), () => _ = store.SetRunAsAdminAsync(item, !item.Item.RunAsAdmin), item.CanElevate);
+        admin.IsCheckable = true;
+        admin.IsChecked = item.Item.RunAsAdmin;
+        if (!item.CanElevate)
+        {
+            admin.ToolTip = LocalizationService.Get("Action_RunAsAdminNo");
+            ToolTipService.SetShowOnDisabled(admin, true);
+        }
+
+        sub.Items.Add(admin);
+        return sub;
+    }
+
+    public static void Rename(AppItemViewModel item)
+    {
+        var name = DialogWindow.Prompt(LocalizationService.Get("Action_Rename"), LocalizationService.Format("Rename_Label", item.Item.Entry.Name), item.Name);
+        if (name is not null)
+        {
+            // Vazio ou igual ao detectado volta ao nome original.
+            _ = LibraryStore.Instance.RenameAsync(item, name.Trim() == item.Item.Entry.Name ? null : name);
+        }
+    }
+
+    private static void ChangeIcon(AppItemViewModel item)
+    {
+        var dialog = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = LocalizationService.Get("Action_ChangeIcon"),
+            Filter = LocalizationService.Get("Icon_Filter") + "|*.exe;*.ico;*.png;*.jpg;*.jpeg;*.dll",
+        };
+        if (dialog.ShowDialog() != true)
+        {
+            return;
+        }
+
+        var png = new LauncherApp.Detection.Windows.IconCache(LauncherApp.Detection.Windows.IconCache.DefaultDir).GetOrCreate(dialog.FileName);
+        if (png is null)
+        {
+            LibraryStore.Instance.ShowNotice(LocalizationService.Get("Notice_IconFailed"));
+            return;
+        }
+
+        _ = LibraryStore.Instance.SetCustomIconAsync(item, png);
+    }
+
+    private static void ChangeCover(AppItemViewModel item)
+    {
+        var dialog = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = LocalizationService.Get("Action_ChangeCover"),
+            Filter = LocalizationService.Get("Mine_Filter") + "|*.png;*.jpg;*.jpeg;*.webp;*.bmp",
+        };
+        if (dialog.ShowDialog() != true)
+        {
+            return;
+        }
+
+        try
+        {
+            _ = LibraryStore.Instance.SetCoverAsync(item.Key, CoverService.Import(dialog.FileName, item.Key));
+        }
+        catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException)
+        {
+            LibraryStore.Instance.ShowNotice(LocalizationService.Format("Mine_CopyFailed", ex.Message));
+        }
+    }
+
+    public static void CreateShortcut(AppItemViewModel item)
+    {
+        var entry = item.Item.Entry;
+        if (LaunchPlan.Open(entry, item.Item.LaunchArgs) is not { } command)
+        {
+            return;
+        }
+
+        var icon = new[] { entry.IconSource, entry.ExePath }
+            .FirstOrDefault(f => f is not null && (f.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) || f.EndsWith(".ico", StringComparison.OrdinalIgnoreCase)) && System.IO.File.Exists(f));
+        try
+        {
+            LauncherApp.Detection.Windows.DesktopShortcut.Create(item.Name, command.FileName, command.Arguments, icon, entry.InstallPath);
+            LibraryStore.Instance.ShowNotice(LocalizationService.Format("Notice_ShortcutCreated", item.Name));
+        }
+        catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException or System.Runtime.InteropServices.COMException)
+        {
+            LibraryStore.Instance.ShowNotice(LocalizationService.Format("Notice_ShortcutFailed", ex.Message));
+        }
     }
 
     /// <summary>Abre o menu embaixo de um botão (o "···" da vitrine).</summary>
@@ -113,6 +216,9 @@ public static class ItemActions
             (LocalizationService.Get("Prop_Folder"), entry.InstallPath),
             (LocalizationService.Get("Prop_Executable"), entry.ExePath),
             (LocalizationService.Get("Prop_Arguments"), item.Item.LaunchArgs),
+            (LocalizationService.Get("Prop_PlayTime"), item.Item.PlayTime > TimeSpan.Zero ? AppItemViewModel.FormatDuration(item.Item.PlayTime) : null),
+            (LocalizationService.Get("Prop_LastPlayed"), item.Item.LastPlayed?.LocalDateTime.ToString("g")),
+            (LocalizationService.Get("Prop_RunAsAdmin"), item.Item.RunAsAdmin ? LocalizationService.Get("Yes") : null),
             (LocalizationService.Get("Prop_Uninstall"), entry.UninstallCommand),
             (LocalizationService.Get("Prop_Id"), entry.Key),
         };

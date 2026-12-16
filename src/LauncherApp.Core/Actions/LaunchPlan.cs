@@ -12,7 +12,8 @@ public sealed record ProcessCommand(string FileName, string Arguments = "", bool
 /// </summary>
 public static class LaunchPlan
 {
-    public static ProcessCommand? Open(AppEntry entry, string? launchArgs = null)
+    /// <param name="elevate">Executar como administrador. Não vale para links (steam://...), que o launcher abre.</param>
+    public static ProcessCommand? Open(AppEntry entry, string? launchArgs = null, bool elevate = false)
     {
         if (!string.IsNullOrWhiteSpace(entry.LaunchUri) && IsUri(entry.LaunchUri))
         {
@@ -21,13 +22,16 @@ public static class LaunchPlan
 
         if (!string.IsNullOrWhiteSpace(entry.LaunchUri))
         {
-            // GOG grava a linha de comando completa ("C:\jogo.exe" -arg).
+            // GOG e Riot gravam a linha de comando completa ("C:\jogo.exe" -arg).
             var (file, args) = SplitCommandLine(entry.LaunchUri);
-            return new ProcessCommand(file, Join(args, launchArgs));
+            return new ProcessCommand(file, Join(args, launchArgs), Elevate: elevate);
         }
 
-        return string.IsNullOrWhiteSpace(entry.ExePath) ? null : new ProcessCommand(entry.ExePath, launchArgs?.Trim() ?? "");
+        return string.IsNullOrWhiteSpace(entry.ExePath) ? null : new ProcessCommand(entry.ExePath, launchArgs?.Trim() ?? "", Elevate: elevate);
     }
+
+    /// <summary>Se a opção "executar como administrador" faz sentido (abre um arquivo, não um link).</summary>
+    public static bool CanElevate(AppEntry entry) => Open(entry) is { } command && !IsUri(command.FileName);
 
     /// <summary>Abre o Explorer na pasta, com o executável selecionado quando ele é conhecido.</summary>
     public static ProcessCommand? OpenFolder(AppEntry entry)

@@ -14,7 +14,7 @@ public sealed record ApplyScanResult(int Added, int Updated, int MarkedMissing, 
 /// </summary>
 public sealed class LibraryRepository(string databasePath)
 {
-    private const int SchemaVersion = 1;
+    private const int SchemaVersion = 2;
 
     public static string DefaultPath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LauncherAPP", "library.db");
@@ -33,6 +33,23 @@ public sealed class LibraryRepository(string databasePath)
             return;
         }
 
+        if (version < 1)
+        {
+            CreateV1(db);
+        }
+
+        // v2 (Fase 5): executar como administrador, capa própria, tempo de uso.
+        db.Execute("""
+            ALTER TABLE app_prefs ADD COLUMN run_as_admin INTEGER NOT NULL DEFAULT 0;
+            ALTER TABLE app_prefs ADD COLUMN cover_path TEXT;
+            ALTER TABLE app_prefs ADD COLUMN play_seconds INTEGER NOT NULL DEFAULT 0;
+            ALTER TABLE app_prefs ADD COLUMN last_played TEXT;
+            """);
+        db.Execute($"PRAGMA user_version = {SchemaVersion}");
+    }
+
+    private static void CreateV1(SqliteConnection db)
+    {
         db.Execute("""
             PRAGMA journal_mode = WAL;
 
@@ -82,14 +99,14 @@ public sealed class LibraryRepository(string databasePath)
                 PRIMARY KEY (collection_id, app_key)
             );
             """);
-        db.Execute($"PRAGMA user_version = {SchemaVersion}");
     }
 
     public IReadOnlyList<LibraryItem> GetAll()
     {
         using var db = Open();
         return db.Query<Row>("""
-                SELECT a.*, p.favorite, p.hidden, p.custom_name, p.kind_override, p.launch_args
+                SELECT a.*, p.favorite, p.hidden, p.custom_name, p.custom_icon, p.kind_override, p.launch_args,
+                       p.run_as_admin, p.cover_path, p.play_seconds, p.last_played
                 FROM apps a LEFT JOIN app_prefs p ON p.app_key = a.key
                 ORDER BY a.name COLLATE NOCASE
                 """)
@@ -257,6 +274,26 @@ public sealed class LibraryRepository(string databasePath)
         db.Execute("UPDATE apps SET icon_path = @IconPath WHERE key = @Key", new { Key = key, IconPath = iconPath });
     }
 
+    public void SetCustomName(string key, string? name) => UpsertPref(key, "custom_name", string.IsNullOrWhiteSpace(name) ? null : name.Trim());
+
+    public void SetCustomIcon(string key, string? iconPath) => UpsertPref(key, "custom_icon", iconPath);
+
+    public void SetCover(string key, string? coverPath) => UpsertPref(key, "cover_path", coverPath);
+
+    public void SetRunAsAdmin(string key, bool runAsAdmin) => UpsertPref(key, "run_as_admin", runAsAdmin ? 1 : 0);
+
+    /// <summary>Soma uma sessão ao tempo de uso e marca quando foi a última vez.</summary>
+    public void RecordPlay(string key, DateTimeOffset startedAt, TimeSpan duration)
+    {
+        using var db = Open();
+        db.Execute(
+            """
+            INSERT INTO app_prefs (app_key, play_seconds, last_played) VALUES (@Key, @Seconds, @At)
+            ON CONFLICT(app_key) DO UPDATE SET play_seconds = play_seconds + excluded.play_seconds, last_played = excluded.last_played
+            """,
+            new { Key = key, Seconds = (long)Math.Max(0, duration.TotalSeconds), At = startedAt.ToString("O", CultureInfo.InvariantCulture) });
+    }
+
     public void SetFavorite(string key, bool favorite) => UpsertPref(key, "favorite", favorite ? 1 : 0);
 
     public void SetHidden(string key, bool hidden) => UpsertPref(key, "hidden", hidden ? 1 : 0);
@@ -302,6 +339,11 @@ public sealed class LibraryRepository(string databasePath)
         CustomName = r.custom_name,
         KindOverride = r.kind_override is null ? null : Enum.Parse<AppKind>(r.kind_override),
         LaunchArgs = r.launch_args,
+        CustomIcon = r.custom_icon,
+        CoverPath = r.cover_path,
+        RunAsAdmin = r.run_as_admin == 1,
+        PlayTime = TimeSpan.FromSeconds(r.play_seconds ?? 0),
+        LastPlayed = r.last_played is null ? null : DateTimeOffset.Parse(r.last_played, CultureInfo.InvariantCulture),
     };
 
     // Linha como o SQLite devolve; nomes iguais às colunas para o Dapper mapear sozinho.
@@ -328,6 +370,11 @@ public sealed class LibraryRepository(string databasePath)
         public long? favorite { get; set; }
         public long? hidden { get; set; }
         public string? custom_name { get; set; }
+        public string? custom_icon { get; set; }
+        public long? run_as_admin { get; set; }
+        public string? cover_path { get; set; }
+        public long? play_seconds { get; set; }
+        public string? last_played { get; set; }
         public string? kind_override { get; set; }
         public string? launch_args { get; set; }
     }

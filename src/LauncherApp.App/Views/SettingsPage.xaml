@@ -71,6 +71,93 @@
                     Foreground="{DynamicResource Theme.Ink2}" />
             </StackPanel>
 
+            <!--  Capas  -->
+            <TextBlock Style="{StaticResource SectionTitle}" Text="{DynamicResource Settings_Covers}" />
+            <TextBlock Style="{StaticResource Hint}" Text="{DynamicResource Settings_CoversHint}" />
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <CheckBox
+                        x:Name="DownloadCovers"
+                        Checked="OnSystemOption"
+                        Content="{DynamicResource Settings_DownloadCovers}"
+                        Foreground="{DynamicResource Theme.Ink}"
+                        Unchecked="OnSystemOption" />
+                    <TextBlock
+                        Margin="0,12,0,4"
+                        Foreground="{DynamicResource Theme.Ink}"
+                        Text="{DynamicResource Settings_SteamGridKey}" />
+                    <StackPanel Orientation="Horizontal">
+                        <PasswordBox
+                            x:Name="SteamGridKey"
+                            Width="320"
+                            LostFocus="OnSteamGridKey" />
+                        <ui:Button
+                            Margin="8,0,0,0"
+                            Click="OnGetSteamGridKey"
+                            Content="{DynamicResource Settings_SteamGridGet}" />
+                    </StackPanel>
+                    <TextBlock
+                        Margin="0,6,0,0"
+                        Style="{StaticResource Hint}"
+                        Text="{DynamicResource Settings_SteamGridHint}" />
+                </StackPanel>
+            </Border>
+
+            <!--  Sistema: bandeja, atalho global, iniciar com o Windows, atualizações  -->
+            <TextBlock Style="{StaticResource SectionTitle}" Text="{DynamicResource Settings_System}" />
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <CheckBox
+                        x:Name="CloseToTray"
+                        Checked="OnSystemOption"
+                        Content="{DynamicResource Settings_CloseToTray}"
+                        Foreground="{DynamicResource Theme.Ink}"
+                        Unchecked="OnSystemOption" />
+                    <CheckBox
+                        x:Name="StartWithWindows"
+                        Margin="0,8,0,0"
+                        Checked="OnSystemOption"
+                        Content="{DynamicResource Settings_StartWithWindows}"
+                        Foreground="{DynamicResource Theme.Ink}"
+                        Unchecked="OnSystemOption" />
+                    <StackPanel Margin="0,12,0,0" Orientation="Horizontal">
+                        <TextBlock
+                            Width="200"
+                            VerticalAlignment="Center"
+                            Foreground="{DynamicResource Theme.Ink}"
+                            Text="{DynamicResource Settings_Hotkey}" />
+                        <TextBox
+                            x:Name="HotkeyBox"
+                            Width="180"
+                            KeyDown="OnHotkeyKey"
+                            LostFocus="OnHotkeyCommit" />
+                    </StackPanel>
+                    <TextBlock
+                        x:Name="HotkeyHint"
+                        Margin="200,4,0,0"
+                        Style="{StaticResource Hint}"
+                        Text="{DynamicResource Settings_HotkeyHint}" />
+                    <StackPanel Orientation="Horizontal">
+                        <CheckBox
+                            x:Name="CheckUpdates"
+                            VerticalAlignment="Center"
+                            Checked="OnSystemOption"
+                            Content="{DynamicResource Settings_CheckUpdates}"
+                            Foreground="{DynamicResource Theme.Ink}"
+                            Unchecked="OnSystemOption" />
+                        <ui:Button
+                            Margin="12,0,0,0"
+                            Click="OnCheckNow"
+                            Content="{DynamicResource Settings_CheckNow}" />
+                        <TextBlock
+                            x:Name="UpdateText"
+                            Margin="12,0,0,0"
+                            VerticalAlignment="Center"
+                            Foreground="{DynamicResource Theme.Ink2}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
             <!--  Itens escondidos  -->
             <TextBlock Style="{StaticResource SectionTitle}" Text="{DynamicResource Settings_Hidden}" />
             <TextBlock

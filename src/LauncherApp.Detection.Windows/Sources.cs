@@ -2,6 +2,7 @@ using LauncherApp.Core.Models;
 using LauncherApp.Core.Sources;
 using LauncherApp.Detection.Epic;
 using LauncherApp.Detection.Gog;
+using LauncherApp.Detection.Launchers;
 using LauncherApp.Detection.Registry;
 using LauncherApp.Detection.Steam;
 using Microsoft.Win32;
@@ -18,6 +19,7 @@ public sealed class RegistryAppSource : IAppSource
     public Task<IReadOnlyList<AppEntry>> ScanAsync(CancellationToken cancellationToken = default)
     {
         var entries = RegistryReader.ReadUninstallEntries()
+            .Where(r => LauncherGames.Classify(r) is null) // jogos de launchers têm origem própria
             .Select(UninstallEntryMapper.Map)
             .OfType<AppEntry>()
             .Select(FillExecutable)
@@ -26,7 +28,7 @@ public sealed class RegistryAppSource : IAppSource
     }
 
     /// <summary>Sem ícone no registro: procura o executável na pasta de instalação (e em "bin").</summary>
-    private static AppEntry FillExecutable(AppEntry entry)
+    internal static AppEntry FillExecutable(AppEntry entry)
     {
         if ((entry.IconSource is not null && File.Exists(entry.IconSource)) || entry.InstallPath is not { } dir)
         {
@@ -54,6 +56,26 @@ public sealed class RegistryAppSource : IAppSource
         {
             return entry;
         }
+    }
+}
+
+/// <summary>Jogos de um launcher sem biblioteca legível (Ubisoft, EA, Battle.net, Riot), pelas entradas de desinstalação.</summary>
+public sealed class LauncherAppSource(AppSource source) : IAppSource
+{
+    public AppSource Source => source;
+
+    public bool IsAvailable() => true;
+
+    public Task<IReadOnlyList<AppEntry>> ScanAsync(CancellationToken cancellationToken = default)
+    {
+        var all = RegistryReader.ReadUninstallEntries();
+        IReadOnlyList<AppEntry> entries = all
+            .Where(r => LauncherGames.Classify(r) == source)
+            .Select(r => UninstallEntryMapper.Map(r) is { } e ? LauncherGames.Apply(r, e, all) : null)
+            .OfType<AppEntry>()
+            .Select(RegistryAppSource.FillExecutable)
+            .ToList();
+        return Task.FromResult(entries);
     }
 }
 
@@ -89,7 +111,7 @@ public static class SteamLocator
 
 public static class DefaultSources
 {
-    /// <summary>Todas as origens da Fase 1, na ordem em que aparecem nas configurações.</summary>
+    /// <summary>Todas as origens, na ordem em que aparecem nas configurações.</summary>
     public static IReadOnlyList<IAppSource> Create() =>
     [
         new RegistryAppSource(),
@@ -98,5 +120,9 @@ public static class DefaultSources
         new EpicAppSource(EpicAppSource.DefaultManifestsDir),
         new GogAppSource(),
         new StoreAppSource(),
+        new LauncherAppSource(AppSource.Ubisoft),
+        new LauncherAppSource(AppSource.EA),
+        new LauncherAppSource(AppSource.BattleNet),
+        new LauncherAppSource(AppSource.Riot),
     ];
 }

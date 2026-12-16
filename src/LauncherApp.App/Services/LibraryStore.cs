@@ -18,6 +18,7 @@ public sealed class LibraryStore : ObservableObject
 {
     private readonly LibraryRepository _repository = new(LibraryRepository.DefaultPath);
     private readonly IconCache _icons = new(IconCache.DefaultDir);
+    private readonly CoverService _covers = new();
     private readonly DispatcherTimer _noticeTimer = new() { Interval = TimeSpan.FromSeconds(6) };
     private bool _isScanning;
     private bool _isFirstRun;
@@ -143,6 +144,11 @@ public sealed class LibraryStore : ObservableObject
             {
                 await ReloadAsync();
             }
+
+            if (await FillMissingCoversAsync() > 0)
+            {
+                await ReloadAsync();
+            }
         }
         catch (Exception ex) when (IsStorageError(ex))
         {
@@ -155,6 +161,18 @@ public sealed class LibraryStore : ObservableObject
     }
 
     public Task SetFavoriteAsync(AppItemViewModel item, bool favorite) => Change(() => _repository.SetFavorite(item.Key, favorite));
+
+    public Task RenameAsync(AppItemViewModel item, string? name) => Change(() => _repository.SetCustomName(item.Key, name));
+
+    public Task SetCustomIconAsync(AppItemViewModel item, string? iconPath) => Change(() => _repository.SetCustomIcon(item.Key, iconPath));
+
+    public Task SetCoverAsync(string key, string? coverPath) => Change(() => _repository.SetCover(key, coverPath));
+
+    public Task SetRunAsAdminAsync(AppItemViewModel item, bool value) => Change(() => _repository.SetRunAsAdmin(item.Key, value));
+
+    /// <summary>Chamado de fora da thread da interface (fim de uma sessão de jogo).</summary>
+    public Task RecordPlayAsync(string key, DateTimeOffset startedAt, TimeSpan duration) =>
+        System.Windows.Application.Current.Dispatcher.InvokeAsync(() => Change(() => _repository.RecordPlay(key, startedAt, duration))).Task.Unwrap();
 
     public Task SetHiddenAsync(string key, bool hidden) => Change(() => _repository.SetHidden(key, hidden));
 
@@ -252,6 +270,35 @@ public sealed class LibraryStore : ObservableObject
         }
 
         return count;
+    }
+
+    /// <summary>
+    /// Procura capas para os jogos que ainda não têm. Quem não tem nenhuma fica marcado ("") e só é
+    /// procurado de novo quando o usuário pede (menu "Buscar capa").
+    /// </summary>
+    private async Task<int> FillMissingCoversAsync()
+    {
+        var settings = App.Settings.Current;
+        var count = 0;
+        foreach (var item in Items.Select(i => i.Item).Where(i => i.Kind == AppKind.Game && i.CoverPath is null).ToList())
+        {
+            var path = await _covers.FindAsync(item, settings);
+            await Task.Run(() => _repository.SetCover(item.Entry.Key, path));
+            count += path.Length > 0 ? 1 : 0;
+        }
+
+        return count;
+    }
+
+    /// <summary>Esquece a capa e procura de novo (cache da Steam, CDN ou SteamGridDB).</summary>
+    public async Task RefetchCoverAsync(AppItemViewModel item)
+    {
+        var path = await _covers.FindAsync(item.Item with { CoverPath = null }, App.Settings.Current);
+        await Change(() => _repository.SetCover(item.Key, path));
+        if (path.Length == 0)
+        {
+            ShowNotice(LocalizationService.Format("Notice_NoCover", item.Name));
+        }
     }
 
     private static bool IsStorageError(Exception ex) =>

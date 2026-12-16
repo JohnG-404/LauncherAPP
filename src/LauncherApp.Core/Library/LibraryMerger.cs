@@ -20,6 +20,7 @@ public static partial class LibraryMerger
         AppSource.Steam => 1,
         AppSource.Epic => 1,
         AppSource.Gog => 1,
+        AppSource.Ubisoft or AppSource.EA or AppSource.BattleNet or AppSource.Riot => 1,
         AppSource.MicrosoftStore => 1,
         AppSource.Adobe => 2,
         AppSource.Registry => 2,

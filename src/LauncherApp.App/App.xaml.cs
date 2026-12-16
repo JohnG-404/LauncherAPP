@@ -5,11 +5,21 @@ namespace LauncherApp.App;
 
 public partial class App : Application
 {
+    private SingleInstance? _instance;
+
     public static SettingsStore Settings { get; } = new();
 
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+
+        // Já aberto: a outra cópia aparece e esta fecha.
+        _instance = SingleInstance.TryStart();
+        if (_instance is null)
+        {
+            Shutdown();
+            return;
+        }
 
         var settings = Settings.Load();
         LocalizationService.Apply(settings.Language);
@@ -17,7 +27,24 @@ public partial class App : Application
         // Tema principal no app inteiro (janela e diálogos); as regiões recebem o seu ao abrir.
         ThemeManager.ApplyAll();
 
-        MainWindow = new MainWindow();
-        MainWindow.Show();
+        var window = new MainWindow();
+        MainWindow = window;
+        _instance.OnShowRequested(window.ShowFromBackground);
+
+        // "Iniciar com o Windows" abre direto na bandeja.
+        if (e.Args.Contains(StartupRegistration.TrayArgument, StringComparer.OrdinalIgnoreCase))
+        {
+            window.StartInTray();
+        }
+        else
+        {
+            window.Show();
+        }
+    }
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        _instance?.Dispose();
+        base.OnExit(e);
     }
 }

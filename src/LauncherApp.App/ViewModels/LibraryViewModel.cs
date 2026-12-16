@@ -204,7 +204,7 @@ public sealed class LibraryViewModel : ObservableObject
         return kindOk && sourceOk && queryOk;
     }
 
-    /// <summary>Refaz as estantes: Favoritos, Jogos e Aplicativos, já filtrados.</summary>
+    /// <summary>Refaz as estantes: Recentes, Favoritos, Jogos e Aplicativos, já filtrados.</summary>
     private void Rebuild()
     {
         var filtered = _store.Items.Where(Matches)
@@ -213,6 +213,15 @@ public sealed class LibraryViewModel : ObservableObject
         ListItems = filtered;
 
         Shelves.Clear();
+        var recent = filtered.Where(i => i.Item.LastPlayed is not null)
+            .OrderByDescending(i => i.Item.LastPlayed)
+            .Take(8)
+            .ToList();
+        if (recent.Count > 0)
+        {
+            Shelves.Add(new ShelfViewModel(LocalizationService.Get("Shelf_Recent"), recent));
+        }
+
         var favorites = filtered.Where(i => i.IsFavorite).ToList();
         if (favorites.Count > 0)
         {
@@ -232,6 +241,7 @@ public sealed class LibraryViewModel : ObservableObject
         }
 
         Selected = filtered.FirstOrDefault(i => i.Key == _selectedKey)
+            ?? recent.FirstOrDefault()
             ?? favorites.FirstOrDefault()
             ?? filtered.FirstOrDefault();
 

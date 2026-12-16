@@ -12,7 +12,7 @@ using TextBlock = System.Windows.Controls.TextBlock;
 
 namespace LauncherApp.App.Views;
 
-/// <summary>Idioma, origens ligadas/desligadas, reescanear, itens escondidos e informações do app.</summary>
+/// <summary>Idioma, origens, reescanear, capas, bandeja/atalho/início/atualizações, itens escondidos e informações do app.</summary>
 public partial class SettingsPage : Page
 {
     private readonly LibraryStore _store = LibraryStore.Instance;
@@ -27,6 +27,12 @@ public partial class SettingsPage : Page
         VersionRun.Text = Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "";
         DataPathText.Text = DataFolder;
         HiddenList.ItemsSource = _store.HiddenItems;
+        DownloadCovers.IsChecked = settings.DownloadCovers;
+        SteamGridKey.Password = settings.SteamGridDbKey ?? "";
+        CloseToTray.IsChecked = settings.CloseToTray;
+        StartWithWindows.IsChecked = StartupRegistration.IsEnabled();
+        HotkeyBox.Text = settings.Hotkey;
+        CheckUpdates.IsChecked = settings.CheckUpdates;
 
         _store.Reloaded += (_, _) => Refresh();
         _store.PropertyChanged += (_, e) =>
@@ -115,6 +121,86 @@ public partial class SettingsPage : Page
 
         LocalizationService.Apply(language);
         App.Settings.Save(App.Settings.Current with { Language = language });
+    }
+
+    private void OnSystemOption(object sender, RoutedEventArgs e)
+    {
+        if (!_ready)
+        {
+            return;
+        }
+
+        if (sender == StartWithWindows)
+        {
+            try
+            {
+                StartupRegistration.Set(StartWithWindows.IsChecked == true);
+            }
+            catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException or IOException)
+            {
+                _store.ShowNotice(LocalizationService.Format("Status_Error", ex.Message));
+            }
+        }
+
+        App.Settings.Save(App.Settings.Current with
+        {
+            DownloadCovers = DownloadCovers.IsChecked == true,
+            CloseToTray = CloseToTray.IsChecked == true,
+            StartWithWindows = StartWithWindows.IsChecked == true,
+            CheckUpdates = CheckUpdates.IsChecked == true,
+        });
+    }
+
+    private void OnSteamGridKey(object sender, RoutedEventArgs e)
+    {
+        var key = SteamGridKey.Password.Trim();
+        if (key != (App.Settings.Current.SteamGridDbKey ?? ""))
+        {
+            App.Settings.Save(App.Settings.Current with { SteamGridDbKey = key.Length == 0 ? null : key });
+        }
+    }
+
+    private void OnGetSteamGridKey(object sender, RoutedEventArgs e) =>
+        Process.Start(new ProcessStartInfo("https://www.steamgriddb.com/profile/preferences/api") { UseShellExecute = true });
+
+    private void OnHotkeyKey(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key == System.Windows.Input.Key.Enter)
+        {
+            OnHotkeyCommit(sender, e);
+        }
+    }
+
+    private void OnHotkeyCommit(object sender, RoutedEventArgs e)
+    {
+        var text = HotkeyBox.Text.Trim();
+        var parsed = Core.Text.HotkeyText.Parse(text);
+        if (text.Length > 0 && parsed is null)
+        {
+            HotkeyHint.Text = LocalizationService.Get("Settings_HotkeyInvalid");
+            return;
+        }
+
+        HotkeyHint.Text = LocalizationService.Get("Settings_HotkeyHint");
+        var value = parsed?.ToString() ?? "";
+        HotkeyBox.Text = value;
+        if (value != App.Settings.Current.Hotkey)
+        {
+            App.Settings.Save(App.Settings.Current with { Hotkey = value });
+        }
+    }
+
+    private async void OnCheckNow(object sender, RoutedEventArgs e)
+    {
+        UpdateText.Text = LocalizationService.Get("Update_Checking");
+        var update = await Updater.CheckAsync();
+        UpdateText.Text = update is null
+            ? LocalizationService.Format("Update_UpToDate", Updater.Current.ToString(3))
+            : LocalizationService.Format("Update_Available", update.Version.ToString(3));
+        if (update is not null && Window.GetWindow(this) is MainWindow main)
+        {
+            main.OfferUpdate(update);
+        }
     }
 
     private void OnRescan(object sender, RoutedEventArgs e) => _ = _store.RescanAsync();
