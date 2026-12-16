@@ -183,13 +183,20 @@
                 <ControlTemplate TargetType="RadioButton">
                     <Border
                         x:Name="Bd"
-                        Width="64"
+                        Width="94"
                         Height="58"
                         Background="Transparent"
                         CornerRadius="{DynamicResource Theme.Radius}">
                         <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
                             <ContentPresenter HorizontalAlignment="Center" Content="{TemplateBinding Tag}" />
-                            <ContentPresenter Margin="0,4,0,0" HorizontalAlignment="Center" />
+                            <ContentPresenter Margin="0,4,0,0" HorizontalAlignment="Center">
+                                <ContentPresenter.Resources>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                        <Setter Property="MaxWidth" Value="92" />
+                                    </Style>
+                                </ContentPresenter.Resources>
+                            </ContentPresenter>
                         </StackPanel>
                     </Border>
                     <ControlTemplate.Triggers>

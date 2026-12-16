@@ -7,6 +7,12 @@ public partial class App : Application
 {
     private SingleInstance? _instance;
 
+    public App()
+    {
+        // Antes de carregar qualquer XAML: um erro na abertura vira log e mensagem, não um fechamento mudo.
+        CrashLog.Install(this);
+    }
+
     public static SettingsStore Settings { get; } = new();
 
     protected override void OnStartup(StartupEventArgs e)

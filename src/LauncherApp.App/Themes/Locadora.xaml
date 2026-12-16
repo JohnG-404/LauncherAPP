@@ -20,10 +20,10 @@
     <Thickness x:Key="Theme.HeroFrameThickness">3</Thickness>
     <sys:Double x:Key="Theme.RailEdgeWidth">6</sys:Double>
     <sys:Double x:Key="Theme.ShelfTitleAngle">-1.5</sys:Double>
-    <sys:String x:Key="Theme.ShelfTitlePrefix"></sys:String>
+    <x:Static x:Key="Theme.ShelfTitlePrefix" Member="sys:String.Empty" />
     <sys:Double x:Key="Theme.ShelfLineThickness">0</sys:Double>
     <Thickness x:Key="Theme.ShelfTitlePadding">14,4</Thickness>
-    <sys:String x:Key="Theme.SearchPrefix"></sys:String>
+    <x:Static x:Key="Theme.SearchPrefix" Member="sys:String.Empty" />
     <FontFamily x:Key="Theme.FontLabel">pack://application:,,,/LauncherAPP;component/Fonts/#Archivo Black</FontFamily>
 
     <DataTemplate x:Key="Theme.CoverTemplate" DataType="{x:Type vm:AppItemViewModel}">

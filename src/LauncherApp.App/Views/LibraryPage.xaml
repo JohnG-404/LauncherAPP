@@ -86,19 +86,24 @@
         <!--  TOPO: busca, filtros, origem, modo de exibição, adicionar e reescanear  -->
         <Grid svc:ThemeManager.Region="Topo" Background="{DynamicResource Theme.Bg}">
         <Border Padding="28,14,28,14" Background="{DynamicResource Theme.TextureBrush}">
-            <DockPanel LastChildFill="False">
+            <!--  Janela estreita: a busca encolhe e o texto do escaneamento some antes de os botões saírem da tela.  -->
+            <Grid SizeChanged="OnTopBarSizeChanged">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" MinWidth="110" MaxWidth="300" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
                 <TextBox
                     x:Name="SearchBox"
-                    Width="300"
                     VerticalAlignment="Center"
-                    DockPanel.Dock="Left"
                     Style="{StaticResource SearchBox}"
                     Tag="{DynamicResource Search_Placeholder}"
                     Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" />
                 <StackPanel
+                    Grid.Column="1"
                     Margin="16,0,0,0"
                     VerticalAlignment="Center"
-                    DockPanel.Dock="Left"
                     Orientation="Horizontal">
                     <RadioButton
                         Content="{DynamicResource Nav_All}"
@@ -124,14 +129,18 @@
                 </StackPanel>
 
                 <StackPanel
+                    Grid.Column="3"
+                    Margin="12,0,0,0"
                     VerticalAlignment="Center"
-                    DockPanel.Dock="Right"
                     Orientation="Horizontal">
                     <TextBlock
+                        x:Name="ScanStatus"
+                        MaxWidth="260"
                         Margin="0,0,12,0"
                         VerticalAlignment="Center"
                         Foreground="{DynamicResource Theme.Ink2}"
-                        Text="{Binding StatusText}" />
+                        Text="{Binding StatusText}"
+                        TextTrimming="CharacterEllipsis" />
                     <ui:Button
                         Command="{Binding RescanCommand}"
                         Icon="{ui:SymbolIcon ArrowSync24}"
@@ -152,7 +161,7 @@
                         Icon="{ui:SymbolIcon AppsList24}"
                         ToolTip="{DynamicResource View_List}" />
                 </StackPanel>
-            </DockPanel>
+            </Grid>
         </Border>
         </Grid>
 

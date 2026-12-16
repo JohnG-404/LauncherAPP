@@ -25,6 +25,11 @@
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
 
+        <!--  O FluentWindow pinta o próprio fundo; a faixa do título usa o do tema principal.  -->
+        <Border
+            Grid.Row="0"
+            Grid.ColumnSpan="2"
+            Background="{DynamicResource Theme.Bg}" />
         <ui:TitleBar
             Grid.Row="0"
             Grid.ColumnSpan="2"
@@ -33,7 +38,7 @@
         <!--  LATERAL  -->
         <Border
             Grid.Row="1"
-            Width="80"
+            Width="104"
             svc:ThemeManager.Region="Lateral"
             Background="{DynamicResource Theme.Rail}"
             BorderBrush="{DynamicResource Theme.RailBorder}"
