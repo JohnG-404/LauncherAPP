@@ -53,6 +53,12 @@
                         IsChecked="True"
                         Style="{StaticResource Chip}" />
                     <RadioButton
+                        x:Name="TabDetails"
+                        Checked="OnTab"
+                        Content="{DynamicResource Customize_TabDetails}"
+                        GroupName="Tab"
+                        Style="{StaticResource Chip}" />
+                    <RadioButton
                         x:Name="TabWhere"
                         Checked="OnTab"
                         Content="{DynamicResource Customize_TabWhere}"
@@ -141,6 +147,49 @@
                             Foreground="{DynamicResource Theme.Ink}"
                             TextWrapping="Wrap" />
                     </Border>
+                </StackPanel>
+
+                <!--  DETALHES: a cor de cada peça de um tema  -->
+                <StackPanel x:Name="DetailsPanel" Visibility="Collapsed">
+                    <TextBlock
+                        Margin="0,20,0,10"
+                        Style="{StaticResource Hint}"
+                        Text="{DynamicResource Details_Help}" />
+                    <WrapPanel Margin="0,0,0,8">
+                        <TextBlock
+                            Margin="0,0,10,8"
+                            VerticalAlignment="Center"
+                            Foreground="{DynamicResource Theme.Ink2}"
+                            Text="{DynamicResource Details_Theme}" />
+                        <ComboBox
+                            x:Name="DetailTheme"
+                            Width="200"
+                            Margin="0,0,8,8"
+                            SelectionChanged="OnDetailThemeChanged" />
+                        <ui:Button
+                            Margin="0,0,8,8"
+                            Click="OnDetailRestore"
+                            Content="{DynamicResource Details_RestoreTheme}"
+                            Icon="{ui:SymbolIcon ArrowReset24}" />
+                        <ui:Button
+                            Margin="0,0,8,8"
+                            Click="OnDetailCopy"
+                            Content="{DynamicResource Details_Copy}"
+                            Icon="{ui:SymbolIcon Copy24}" />
+                        <ui:Button
+                            Margin="0,0,8,8"
+                            Click="OnDetailPaste"
+                            Content="{DynamicResource Details_Paste}"
+                            Icon="{ui:SymbolIcon ClipboardPaste24}" />
+                    </WrapPanel>
+                    <ui:TextBox
+                        x:Name="DetailSearch"
+                        Margin="0,0,0,6"
+                        Icon="{ui:SymbolIcon Search24}"
+                        PlaceholderText="{DynamicResource Details_Search}"
+                        TextChanged="OnDetailSearch" />
+                    <TextBlock x:Name="DetailStatus" Style="{StaticResource Hint}" />
+                    <StackPanel x:Name="DetailGroups" />
                 </StackPanel>
 
                 <!--  ONDE APLICAR  -->
@@ -287,8 +336,8 @@
         <Border
             Grid.Column="1"
             Padding="20,22,24,24"
-            Background="{DynamicResource Theme.Surface}"
-            BorderBrush="{DynamicResource Theme.Stroke}"
+            Background="{DynamicResource Theme.PanelBg}"
+            BorderBrush="{DynamicResource Theme.PanelBorder}"
             BorderThickness="1,0,0,0">
             <StackPanel>
                 <TextBlock
@@ -322,22 +371,22 @@
                                 HorizontalAlignment="Right"
                                 Background="{DynamicResource Theme.RailEdge}" />
                             <StackPanel Margin="0,10,0,0">
-                                <Border Width="26" Height="26" Background="{DynamicResource Theme.Accent}" CornerRadius="6">
+                                <Border Width="26" Height="26" Background="{DynamicResource Theme.RailLogoBg}" CornerRadius="6">
                                     <TextBlock
                                         HorizontalAlignment="Center"
                                         VerticalAlignment="Center"
                                         FontFamily="{DynamicResource Theme.FontDisplay}"
                                         FontSize="12"
-                                        Foreground="{DynamicResource Theme.OnAccent}"
+                                        Foreground="{DynamicResource Theme.RailLogoInk}"
                                         Text="L" />
                                 </Border>
-                                <Border Width="24" Height="4" Margin="0,18,0,0" Background="{DynamicResource Theme.Accent}" />
-                                <Border Width="24" Height="4" Margin="0,14,0,0" Background="{DynamicResource Theme.Ink2}" />
-                                <Border Width="24" Height="4" Margin="0,14,0,0" Background="{DynamicResource Theme.Ink2}" />
+                                <Border Width="24" Height="4" Margin="0,18,0,0" Background="{DynamicResource Theme.RailItemActiveInk}" />
+                                <Border Width="24" Height="4" Margin="0,14,0,0" Background="{DynamicResource Theme.RailItemInk}" />
+                                <Border Width="24" Height="4" Margin="0,14,0,0" Background="{DynamicResource Theme.RailItemInk}" />
                             </StackPanel>
                         </Grid>
 
-                        <Grid x:Name="PreviewTop" Grid.Column="1" Background="{DynamicResource Theme.Bg}">
+                        <Grid x:Name="PreviewTop" Grid.Column="1" Background="{DynamicResource Theme.TopBg}">
                             <Border Background="{DynamicResource Theme.TextureBrush}" />
                             <Border
                                 Width="170"
@@ -363,17 +412,17 @@
                                 Padding="8,3"
                                 HorizontalAlignment="Right"
                                 VerticalAlignment="Center"
-                                Background="{DynamicResource Theme.Accent}"
+                                Background="{DynamicResource Theme.ChipActiveBg}"
                                 CornerRadius="{DynamicResource Theme.ChipRadius}">
                                 <TextBlock
                                     FontFamily="{DynamicResource Theme.FontBody}"
                                     FontSize="10"
-                                    Foreground="{DynamicResource Theme.OnAccent}"
+                                    Foreground="{DynamicResource Theme.ChipActiveInk}"
                                     Text="{DynamicResource Nav_All}" />
                             </Border>
                         </Grid>
 
-                        <Grid x:Name="PreviewShelves" Grid.Row="1" Grid.Column="1" Background="{DynamicResource Theme.Bg}">
+                        <Grid x:Name="PreviewShelves" Grid.Row="1" Grid.Column="1" Background="{DynamicResource Theme.ShelvesBg}">
                             <views:MediaLayer Slot="Background" StaticOnly="True" />
                             <Border Background="{DynamicResource Theme.TextureBrush}" />
                             <StackPanel Margin="12,10,0,0">
@@ -401,13 +450,13 @@
                                             Margin="0,10,0,0"
                                             Padding="14,5"
                                             HorizontalAlignment="Left"
-                                            Background="{DynamicResource Theme.Accent}"
+                                            Background="{DynamicResource Theme.HeroPlayBg}"
                                             CornerRadius="{DynamicResource Theme.Radius}">
                                             <TextBlock
                                                 FontFamily="{DynamicResource Theme.FontBody}"
                                                 FontSize="11"
                                                 FontWeight="SemiBold"
-                                                Foreground="{DynamicResource Theme.OnAccent}"
+                                                Foreground="{DynamicResource Theme.HeroPlayInk}"
                                                 Text="{Binding LaunchLabel}" />
                                         </Border>
                                     </StackPanel>
@@ -417,7 +466,7 @@
                                     Margin="0,0,0,8"
                                     FontFamily="{DynamicResource Theme.FontShelf}"
                                     FontSize="14"
-                                    Foreground="{DynamicResource Theme.Ink}">
+                                    Foreground="{DynamicResource Theme.ShelfTitleInk}">
                                     <Run Text="{DynamicResource Theme.ShelfTitlePrefix}" /><Run Text="{DynamicResource Shelf_Favorites}" />
                                 </TextBlock>
                                 <ItemsControl x:Name="PreviewCovers">

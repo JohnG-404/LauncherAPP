@@ -96,6 +96,12 @@ o topo, os títulos das estantes e o fundo, não só as cores.
 A tela **Personalizar** escolhe o tema principal, a cor de destaque (original, uma para todos ou uma por tema)
 e o tema de cada parte do app, com prévia. Tudo vale na hora e fica salvo em `settings.json`.
 
+A aba **Detalhes** troca a cor de cada peça de um tema: fundo, barra lateral (fundo, faixa, logo, item ativo),
+topo e busca, filtros, botões (normal e principal), campos e listas, vitrine (véu, moldura, etiqueta, botão Jogar e
+secundários), estantes, capas, painéis fixos, avisos e menu do botão direito. São 71 cores por tema
+(`ThemeTokens` no Core); cada peça segue uma cor básica até ser trocada, então mudar o Destaque muda tudo o que
+segue o destaque. Aceita transparência (`#AARRGGBB`), e as cores de um tema podem ser copiadas e coladas em outro.
+
 ## Meu tema e Wallpaper Engine
 
 - **Meu tema:** uma imagem própria para o fundo das estantes e outra para a vitrine (PNG, JPG, WEBP, BMP ou GIF animado),
