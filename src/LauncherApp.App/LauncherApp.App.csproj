@@ -18,6 +18,7 @@
     <ProjectReference Include="..\LauncherApp.Core\LauncherApp.Core.csproj" />
     <ProjectReference Include="..\LauncherApp.Data\LauncherApp.Data.csproj" />
     <ProjectReference Include="..\LauncherApp.Detection\LauncherApp.Detection.csproj" />
+    <ProjectReference Include="..\LauncherApp.Detection.Windows\LauncherApp.Detection.Windows.csproj" />
   </ItemGroup>
 
 </Project>

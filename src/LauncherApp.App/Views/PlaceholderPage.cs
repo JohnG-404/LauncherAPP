@@ -5,7 +5,7 @@ namespace LauncherApp.App.Views;
 
 /// <summary>
 /// Página provisória da Fase 0: título e um aviso de estado vazio.
-/// As telas reais da biblioteca substituem estas na Fase 1.
+/// Favoritos ganham tela própria na Fase 2.
 /// </summary>
 public abstract class PlaceholderPage : Page
 {
@@ -22,11 +22,5 @@ public abstract class PlaceholderPage : Page
         Content = new StackPanel { Margin = new Thickness(32, 24, 32, 24), Children = { title, message } };
     }
 }
-
-public sealed class AllAppsPage() : PlaceholderPage("Nav_All", "Empty_Library");
-
-public sealed class GamesPage() : PlaceholderPage("Nav_Games", "Empty_Games");
-
-public sealed class ProgramsPage() : PlaceholderPage("Nav_Apps", "Empty_Apps");
 
 public sealed class FavoritesPage() : PlaceholderPage("Nav_Favorites", "Empty_Favorites");

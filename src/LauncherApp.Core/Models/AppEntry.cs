@@ -32,6 +32,10 @@ public sealed record AppEntry
     /// <summary>Página do item no launcher de origem.</summary>
     public string? OriginUri { get; init; }
 
+    /// <summary>Arquivo de onde o ícone pode ser extraído (.exe, .ico ou .png), como a origem informou.</summary>
+    public string? IconSource { get; init; }
+
+    /// <summary>Ícone já extraído para o cache do app (PNG).</summary>
     public string? IconPath { get; init; }
 
     public long? SizeBytes { get; init; }

@@ -21,6 +21,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\LauncherApp.Core\LauncherApp.Core.csproj" />
     <ProjectReference Include="..\..\src\LauncherApp.Detection\LauncherApp.Detection.csproj" />
+    <ProjectReference Include="..\..\src\LauncherApp.Data\LauncherApp.Data.csproj" />
   </ItemGroup>
 
 </Project>

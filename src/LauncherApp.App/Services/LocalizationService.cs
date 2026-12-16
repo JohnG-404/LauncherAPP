@@ -11,6 +11,14 @@ public static class LocalizationService
 {
     public static readonly IReadOnlyList<string> Supported = ["pt-BR", "en"];
 
+    /// <summary>Avisa quem monta textos em código (contagens, datas) para refazê-los.</summary>
+    public static event EventHandler? LanguageChanged;
+
+    /// <summary>Texto da interface pela chave, no idioma atual.</summary>
+    public static string Get(string key) => Application.Current?.TryFindResource(key) as string ?? key;
+
+    public static string Format(string key, params object?[] args) => string.Format(CultureInfo.CurrentCulture, Get(key), args);
+
     public static string DefaultLanguage() =>
         CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "pt" ? "pt-BR" : "en";
 
@@ -37,5 +45,8 @@ public static class LocalizationService
         var culture = CultureInfo.GetCultureInfo(language);
         CultureInfo.CurrentUICulture = culture;
         CultureInfo.DefaultThreadCurrentUICulture = culture;
+        CultureInfo.CurrentCulture = culture;
+        CultureInfo.DefaultThreadCurrentCulture = culture;
+        LanguageChanged?.Invoke(null, EventArgs.Empty);
     }
 }
