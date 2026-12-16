@@ -304,7 +304,7 @@
                     ClipToBounds="True">
                     <Grid>
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="44" />
+                            <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
                         <Grid.RowDefinitions>
@@ -312,12 +312,17 @@
                             <RowDefinition Height="*" />
                         </Grid.RowDefinitions>
 
-                        <Grid x:Name="PreviewRail" Grid.RowSpan="2" Background="{DynamicResource Theme.Rail}">
+                        <DockPanel x:Name="PreviewRail" Grid.RowSpan="2" Background="{DynamicResource Theme.Rail}">
+                            <!--  Faixa do tema ao lado da lateral, em escala com a prévia (metade da largura real).  -->
                             <Border
                                 Width="{DynamicResource Theme.RailEdgeWidth}"
-                                HorizontalAlignment="Right"
-                                Background="{DynamicResource Theme.RailEdge}" />
-                            <StackPanel Margin="0,10,0,0">
+                                Background="{DynamicResource Theme.RailEdge}"
+                                DockPanel.Dock="Right">
+                                <Border.LayoutTransform>
+                                    <ScaleTransform ScaleX="0.5" />
+                                </Border.LayoutTransform>
+                            </Border>
+                            <StackPanel Width="44" Margin="0,10,0,0">
                                 <Border Width="26" Height="26" Background="{DynamicResource Theme.Accent}" CornerRadius="6">
                                     <TextBlock
                                         HorizontalAlignment="Center"
@@ -331,7 +336,7 @@
                                 <Border Width="24" Height="4" Margin="0,14,0,0" Background="{DynamicResource Theme.Ink2}" />
                                 <Border Width="24" Height="4" Margin="0,14,0,0" Background="{DynamicResource Theme.Ink2}" />
                             </StackPanel>
-                        </Grid>
+                        </DockPanel>
 
                         <Grid x:Name="PreviewTop" Grid.Column="1" Background="{DynamicResource Theme.Bg}">
                             <Border Background="{DynamicResource Theme.TextureBrush}" />

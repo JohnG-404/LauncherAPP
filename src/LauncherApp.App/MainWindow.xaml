@@ -42,19 +42,20 @@
             Title="LauncherAPP" />
 
         <!--  LATERAL  -->
+        <!--  A faixa decorativa do tema (RailEdge) fica ao lado dos botões, nunca por cima:
+              a lateral cresce a largura da faixa e a área dos botões continua com 104 px.  -->
         <Border
             Grid.Row="1"
-            Width="104"
             svc:ThemeManager.Region="Lateral"
             Background="{DynamicResource Theme.Rail}"
             BorderBrush="{DynamicResource Theme.RailBorder}"
             BorderThickness="0,0,1,0">
-            <Grid>
+            <DockPanel LastChildFill="True">
             <Border
                 Width="{DynamicResource Theme.RailEdgeWidth}"
-                HorizontalAlignment="Right"
-                Background="{DynamicResource Theme.RailEdge}" />
-            <DockPanel Margin="0,8,0,12">
+                Background="{DynamicResource Theme.RailEdge}"
+                DockPanel.Dock="Right" />
+            <DockPanel Width="104" Margin="0,8,0,12">
                 <Border
                     Width="38"
                     Height="38"
@@ -99,7 +100,7 @@
                         Tag="{ui:SymbolIcon PaintBrush24, FontSize=22}" />
                 </StackPanel>
             </DockPanel>
-            </Grid>
+            </DockPanel>
         </Border>
 
         <Frame
