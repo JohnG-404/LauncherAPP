@@ -21,8 +21,9 @@ public sealed class IconCache(string cacheDir)
     public static string DefaultDir => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LauncherAPP", "icons");
 
-    /// <summary>O PNG foi gerado pela versão atual do extrator.</summary>
-    public static bool IsCurrent(string? iconPath) => iconPath?.EndsWith(Suffix, StringComparison.OrdinalIgnoreCase) == true;
+    /// <summary>O PNG foi gerado pela versão atual do extrator e o programa não mudou depois disso.</summary>
+    public static bool IsCurrent(string? iconPath, string iconSource) =>
+        iconPath?.EndsWith(Suffix, StringComparison.OrdinalIgnoreCase) == true && !IconFreshness.IsStale(iconSource, iconPath);
 
     /// <returns>Caminho do PNG no cache, ou null se não deu para extrair.</returns>
     public string? GetOrCreate(string? iconSource)
@@ -34,7 +35,7 @@ public sealed class IconCache(string cacheDir)
 
         Directory.CreateDirectory(cacheDir);
         var target = Path.Combine(cacheDir, Hash(iconSource) + Suffix);
-        if (File.Exists(target))
+        if (File.Exists(target) && !IconFreshness.IsStale(iconSource, target))
         {
             return target;
         }

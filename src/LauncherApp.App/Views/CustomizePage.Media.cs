@@ -179,11 +179,21 @@ public partial class CustomizePage
             ring.SetResourceReference(Border.BorderBrushProperty, selected ? "Theme.Accent" : "Theme.Stroke");
         }
 
+        UpdateWallpaperMessage();
+    }
+
+    private void OnMediaChanged(object? sender, EventArgs e) => Dispatcher.BeginInvoke(UpdateWallpaperMessage);
+
+    /// <summary>O que está aparecendo agora. Muda também quando a arte termina de carregar, depois da escolha.</summary>
+    private void UpdateWallpaperMessage()
+    {
+        var media = MediaService.Instance;
+        var we = Current.Wallpaper;
         var current = we.Folder is null ? null : WallpaperLibrary.Read(we.Folder, isOwn: false);
         var art = media.Art is { } loaded && string.Equals(loaded.Folder, we.Folder, StringComparison.OrdinalIgnoreCase) ? loaded : null;
         WeMessage.Text = current is null
             ? LocalizationService.Get("We_NoneChosen")
-            : current.Animates ? LocalizationService.Format("We_ChosenAnimated", current.Title, TypeName(current.Type))
+            : current.Animates ? LocalizationService.Format(MediaService.WindowsAnimationsOff ? "We_ChosenPaused" : "We_ChosenAnimated", current.Title, TypeName(current.Type))
             : art?.Image is { } image ? LocalizationService.Format("We_ChosenFull", current.Title, TypeName(current.Type), image.PixelWidth, image.PixelHeight)
             : LocalizationService.Format("We_ChosenStill", current.Title, TypeName(current.Type));
     }

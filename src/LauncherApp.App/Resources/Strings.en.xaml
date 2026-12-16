@@ -168,6 +168,7 @@
     <sys:String x:Key="We_Choose">Wallpapers</sys:String>
     <sys:String x:Key="We_NoneChosen">None chosen. Click one below.</sys:String>
     <sys:String x:Key="We_ChosenAnimated">Showing "{0}" ({1}), animated.</sys:String>
+    <sys:String x:Key="We_ChosenPaused">Showing the preview image of "{0}" ({1}). It does not move because animations are turned off in Windows (Settings, Ease of Access, Display, on Windows 10).</sys:String>
     <sys:String x:Key="We_ChosenStill">Showing &quot;{0}&quot; ({1}) from its preview image. The original art of this wallpaper could not be read.</sys:String>
     <sys:String x:Key="We_DesktopUnknown">Couldn't tell which one is on the desktop. Wallpaper Engine needs to be running.</sys:String>
     <sys:String x:Key="We_Empty">No wallpapers found. Subscribe to some in the Steam Workshop or make one in Wallpaper Engine, then click Search again.</sys:String>
@@ -264,7 +265,7 @@
     <sys:String x:Key="Details_Suggestions">Suggestions</sys:String>
     <sys:String x:Key="Details_ThemeColors">This theme's colors</sys:String>
     <sys:String x:Key="Details_Hex">Hex (#RRGGBB or #AARRGGBB)</sys:String>
-    <sys:String x:Key="Details_Count">{0} colors changed in this theme</sys:String>
+    <sys:String x:Key="Details_Count">Colors changed in this theme: {0}</sys:String>
     <sys:String x:Key="Details_None">No colors changed in this theme</sys:String>
     <sys:String x:Key="Details_Copy">Copy colors</sys:String>
     <sys:String x:Key="Details_Paste">Paste colors</sys:String>
