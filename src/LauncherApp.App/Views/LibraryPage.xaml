@@ -75,6 +75,17 @@
                     Text="{Binding InstalledText}" />
             </Grid>
         </DataTemplate>
+        <!--  Botões e listas do WPF-UI usam as cores do tema da região (o Caderno é claro; o padrão do WPF-UI é escuro).  -->
+        <Style BasedOn="{StaticResource {x:Type ui:Button}}" TargetType="ui:Button">
+            <Setter Property="Foreground" Value="{DynamicResource Theme.Ink}" />
+            <Setter Property="Background" Value="{DynamicResource Theme.Surface}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Theme.Stroke}" />
+        </Style>
+        <Style BasedOn="{StaticResource {x:Type ComboBox}}" TargetType="ComboBox">
+            <Setter Property="Foreground" Value="{DynamicResource Theme.Ink}" />
+            <Setter Property="Background" Value="{DynamicResource Theme.Surface}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Theme.Stroke}" />
+        </Style>
     </Page.Resources>
 
     <Grid>
@@ -86,19 +97,24 @@
         <!--  TOPO: busca, filtros, origem, modo de exibição, adicionar e reescanear  -->
         <Grid svc:ThemeManager.Region="Topo" Background="{DynamicResource Theme.Bg}">
         <Border Padding="28,14,28,14" Background="{DynamicResource Theme.TextureBrush}">
-            <DockPanel LastChildFill="False">
+            <!--  A busca encolhe (até 160) antes de os botões da direita saírem da tela.  -->
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" MinWidth="160" MaxWidth="300" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
                 <TextBox
                     x:Name="SearchBox"
-                    Width="300"
                     VerticalAlignment="Center"
-                    DockPanel.Dock="Left"
                     Style="{StaticResource SearchBox}"
                     Tag="{DynamicResource Search_Placeholder}"
                     Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" />
                 <StackPanel
+                    Grid.Column="1"
                     Margin="16,0,0,0"
                     VerticalAlignment="Center"
-                    DockPanel.Dock="Left"
                     Orientation="Horizontal">
                     <RadioButton
                         Content="{DynamicResource Nav_All}"
@@ -124,8 +140,9 @@
                 </StackPanel>
 
                 <StackPanel
+                    Grid.Column="3"
+                    Margin="12,0,0,0"
                     VerticalAlignment="Center"
-                    DockPanel.Dock="Right"
                     Orientation="Horizontal">
                     <TextBlock
                         Margin="0,0,12,0"
@@ -152,7 +169,7 @@
                         Icon="{ui:SymbolIcon AppsList24}"
                         ToolTip="{DynamicResource View_List}" />
                 </StackPanel>
-            </DockPanel>
+            </Grid>
         </Border>
         </Grid>
 

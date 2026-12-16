@@ -33,7 +33,7 @@
         <!--  LATERAL  -->
         <Border
             Grid.Row="1"
-            Width="80"
+            Width="96"
             svc:ThemeManager.Region="Lateral"
             Background="{DynamicResource Theme.Rail}"
             BorderBrush="{DynamicResource Theme.RailBorder}"
