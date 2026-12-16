@@ -20,10 +20,10 @@
     <Thickness x:Key="Theme.HeroFrameThickness">0</Thickness>
     <sys:Double x:Key="Theme.RailEdgeWidth">0</sys:Double>
     <sys:Double x:Key="Theme.ShelfTitleAngle">0</sys:Double>
-    <sys:String x:Key="Theme.ShelfTitlePrefix"></sys:String>
+    <x:Static x:Key="Theme.ShelfTitlePrefix" Member="sys:String.Empty" />
     <sys:Double x:Key="Theme.ShelfLineThickness">1</sys:Double>
     <Thickness x:Key="Theme.ShelfTitlePadding">0</Thickness>
-    <sys:String x:Key="Theme.SearchPrefix"></sys:String>
+    <x:Static x:Key="Theme.SearchPrefix" Member="sys:String.Empty" />
 
     <!--  Capa "Sem tema": cor do item, ícone ou iniciais, e uma faixa com nome e origem  -->
     <DataTemplate x:Key="Theme.CoverTemplate" DataType="{x:Type vm:AppItemViewModel}">
