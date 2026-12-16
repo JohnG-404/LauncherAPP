@@ -461,13 +461,18 @@
                                     </StackPanel>
                                 </Grid>
                                 <!--  estante  -->
-                                <TextBlock
+                                <Border
                                     Margin="0,0,0,8"
-                                    FontFamily="{DynamicResource Theme.FontShelf}"
-                                    FontSize="14"
-                                    Foreground="{DynamicResource Theme.ShelfTitleInk}">
-                                    <Run Text="{DynamicResource Theme.ShelfTitlePrefix}" /><Run Text="{DynamicResource Shelf_Favorites}" />
-                                </TextBlock>
+                                    Padding="{DynamicResource Theme.ShelfTitlePadding}"
+                                    HorizontalAlignment="Left"
+                                    Background="{DynamicResource Theme.ShelfTitleBg}">
+                                    <TextBlock
+                                        FontFamily="{DynamicResource Theme.FontShelf}"
+                                        FontSize="14"
+                                        Foreground="{DynamicResource Theme.ShelfTitleInk}">
+                                        <Run Text="{DynamicResource Theme.ShelfTitlePrefix}" /><Run Text="{DynamicResource Shelf_Favorites}" />
+                                    </TextBlock>
+                                </Border>
                                 <ItemsControl x:Name="PreviewCovers">
                                     <ItemsControl.ItemsPanel>
                                         <ItemsPanelTemplate>

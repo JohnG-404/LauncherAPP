@@ -265,7 +265,7 @@ public sealed class LibraryStore : ObservableObject
         foreach (var item in _repository.GetAll())
         {
             var entry = item.Entry;
-            if (entry.IconSource is null || (IconCache.IsCurrent(entry.IconPath) && File.Exists(entry.IconPath)))
+            if (entry.IconSource is null || (IconCache.IsCurrent(entry.IconPath, entry.IconSource) && File.Exists(entry.IconPath)))
             {
                 continue;
             }

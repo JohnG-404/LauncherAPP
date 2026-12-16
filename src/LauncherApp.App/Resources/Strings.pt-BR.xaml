@@ -264,7 +264,7 @@
     <sys:String x:Key="Details_Suggestions">Sugestões</sys:String>
     <sys:String x:Key="Details_ThemeColors">Cores deste tema</sys:String>
     <sys:String x:Key="Details_Hex">Hex (#RRGGBB ou #AARRGGBB)</sys:String>
-    <sys:String x:Key="Details_Count">{0} cores alteradas neste tema</sys:String>
+    <sys:String x:Key="Details_Count">Cores alteradas neste tema: {0}</sys:String>
     <sys:String x:Key="Details_None">Nenhuma cor alterada neste tema</sys:String>
     <sys:String x:Key="Details_Copy">Copiar cores</sys:String>
     <sys:String x:Key="Details_Paste">Colar cores</sys:String>

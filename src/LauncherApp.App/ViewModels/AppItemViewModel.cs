@@ -66,6 +66,11 @@ public sealed class AppItemViewModel(LibraryItem item) : ObservableObject
         ? IconColors.Background(bitmap) ?? NeutralCover
         : CoverPalette[Math.Abs(StableHash(Name)) % CoverPalette.Length];
 
+    private Color? _iconBackColor;
+
+    /// <summary>A cor da capa ajustada para o ícone não sumir nela (logos de uma cor só).</summary>
+    private Color IconBackColor => _iconBackColor ??= Icon is BitmapSource bitmap ? IconColors.Readable(bitmap, CoverColor) : CoverColor;
+
     /// <summary>Fundo da capa: a cor do item com um brilho no canto, como no protótipo.</summary>
     public Brush CoverBrush => Frozen(new RadialGradientBrush
     {
@@ -73,7 +78,7 @@ public sealed class AppItemViewModel(LibraryItem item) : ObservableObject
         Center = new Point(0.8, 0.1),
         RadiusX = 1.2,
         RadiusY = 0.9,
-        GradientStops = { new GradientStop(Mix(CoverColor, Colors.White, 0.22), 0), new GradientStop(CoverColor, 0.55), new GradientStop(CoverColor, 1) },
+        GradientStops = { new GradientStop(Mix(IconBackColor, Colors.White, 0.22), 0), new GradientStop(IconBackColor, 0.55), new GradientStop(IconBackColor, 1) },
     });
 
     /// <summary>Fundo da vitrine: a cor do item escurecendo para a direita e para baixo.</summary>
@@ -223,6 +228,7 @@ public sealed class AppItemViewModel(LibraryItem item) : ObservableObject
             var image = new BitmapImage();
             image.BeginInit();
             image.CacheOption = BitmapCacheOption.OnLoad;
+            image.CreateOptions = BitmapCreateOptions.IgnoreImageCache; // o arquivo pode ter sido refeito com o mesmo nome
             image.DecodePixelWidth = width;
             image.UriSource = new Uri(path);
             image.EndInit();
@@ -293,7 +299,21 @@ public static class IconColors
 {
     private const int Buckets = 24;
 
-    public static Color? Background(BitmapSource icon)
+    public static Color? Background(BitmapSource icon) => Pixels(icon) is { } pixels ? Pick(pixels) : null;
+
+    /// <summary>O fundo dado, escurecido ou clareado se o ícone quase não aparece nele.</summary>
+    public static Color Readable(BitmapSource icon, Color background)
+    {
+        if (Pixels(icon) is not { } pixels)
+        {
+            return background;
+        }
+
+        var (r, g, b) = LauncherApp.Detection.Icons.IconBackdrop.Adjust(pixels, (background.R, background.G, background.B));
+        return Color.FromRgb(r, g, b);
+    }
+
+    private static byte[]? Pixels(BitmapSource icon)
     {
         try
         {
@@ -301,7 +321,7 @@ public static class IconColors
             var bgra = new FormatConvertedBitmap(source, PixelFormats.Bgra32, null, 0);
             var pixels = new byte[bgra.PixelWidth * bgra.PixelHeight * 4];
             bgra.CopyPixels(pixels, bgra.PixelWidth * 4, 0);
-            return Pick(pixels);
+            return pixels;
         }
         catch (Exception ex) when (ex is InvalidOperationException or NotSupportedException or ArgumentException)
         {

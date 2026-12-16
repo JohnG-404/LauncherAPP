@@ -179,6 +179,7 @@ public partial class CustomizePage
             Content = "↺",
             Width = 32,
             Height = 32,
+            Padding = new Thickness(0), // o espaço padrão do botão cortava a seta
             Margin = new Thickness(8, 0, 0, 0),
             FontSize = 16,
             ToolTip = LocalizationService.Get("Details_Reset"),

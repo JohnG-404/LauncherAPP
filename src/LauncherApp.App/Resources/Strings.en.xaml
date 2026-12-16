@@ -264,7 +264,7 @@
     <sys:String x:Key="Details_Suggestions">Suggestions</sys:String>
     <sys:String x:Key="Details_ThemeColors">This theme's colors</sys:String>
     <sys:String x:Key="Details_Hex">Hex (#RRGGBB or #AARRGGBB)</sys:String>
-    <sys:String x:Key="Details_Count">{0} colors changed in this theme</sys:String>
+    <sys:String x:Key="Details_Count">Colors changed in this theme: {0}</sys:String>
     <sys:String x:Key="Details_None">No colors changed in this theme</sys:String>
     <sys:String x:Key="Details_Copy">Copy colors</sys:String>
     <sys:String x:Key="Details_Paste">Paste colors</sys:String>
