@@ -2,8 +2,8 @@ using System.Text.Json;
 
 namespace LauncherApp.Core.Updates;
 
-/// <summary>Uma versão nova publicada: número, instalador e página com as novidades.</summary>
-public sealed record UpdateInfo(Version Version, string SetupUrl, string PageUrl);
+/// <summary>Uma versão nova publicada: número, instalador, o arquivo com o SHA-256 dele e a página com as novidades.</summary>
+public sealed record UpdateInfo(Version Version, string SetupUrl, string PageUrl, string HashUrl);
 
 /// <summary>Lê a última release do GitHub e diz se ela é mais nova que a instalada.</summary>
 public static class UpdateCheck
@@ -34,23 +34,43 @@ public static class UpdateCheck
                 return null;
             }
 
+            string? setup = null, hash = null;
             foreach (var asset in assets.EnumerateArray())
             {
                 var name = asset.TryGetProperty("name", out var n) ? n.GetString() ?? "" : "";
                 var url = asset.TryGetProperty("browser_download_url", out var u) ? u.GetString() : null;
-                if (name.EndsWith("-setup.exe", StringComparison.OrdinalIgnoreCase) && url is not null
-                    && url.StartsWith("https://github.com/", StringComparison.OrdinalIgnoreCase))
+                if (url is null || !url.StartsWith("https://github.com/", StringComparison.OrdinalIgnoreCase))
                 {
-                    return new UpdateInfo(version, url, page);
+                    continue;
+                }
+
+                if (name.EndsWith("-setup.exe", StringComparison.OrdinalIgnoreCase))
+                {
+                    setup = url;
+                }
+                else if (name.EndsWith("-setup.exe.sha256", StringComparison.OrdinalIgnoreCase))
+                {
+                    hash = url;
                 }
             }
 
-            return null;
+            // Sem o SHA-256 publicado não dá para conferir o instalador baixado: não oferece.
+            return setup is not null && hash is not null ? new UpdateInfo(version, setup, page, hash) : null;
         }
         catch (JsonException)
         {
             return null;
         }
+    }
+
+    /// <summary>
+    /// O SHA-256 de um arquivo ".sha256": 64 dígitos hexadecimais, sozinhos ou seguidos do nome do arquivo
+    /// (formato do sha256sum e do Get-FileHash). Em minúsculas; null se não houver.
+    /// </summary>
+    public static string? ParseHash(string text)
+    {
+        var first = text.Trim().Split([' ', '\t', '\r', '\n', '*'], StringSplitOptions.RemoveEmptyEntries).FirstOrDefault();
+        return first is { Length: 64 } && first.All(char.IsAsciiHexDigit) ? first.ToLowerInvariant() : null;
     }
 
     /// <summary>1.2 e 1.2.0 são a mesma versão.</summary>

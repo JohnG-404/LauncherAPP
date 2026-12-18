@@ -36,9 +36,15 @@ public sealed class LibraryRepository(string databasePath)
             return;
         }
 
+        // WAL não pode ser ligado dentro de uma transação.
+        db.Execute("PRAGMA journal_mode = WAL");
+
+        // Cada passo só roda uma vez, e todos numa transação: se algo falhar no meio, o banco volta inteiro
+        // para a versão anterior e a próxima abertura tenta de novo.
+        using var tx = db.BeginTransaction();
         if (version < 1)
         {
-            CreateV1(db);
+            CreateV1(db, tx);
         }
 
         if (version < 2)
@@ -49,34 +55,37 @@ public sealed class LibraryRepository(string databasePath)
                 ALTER TABLE app_prefs ADD COLUMN cover_path TEXT;
                 ALTER TABLE app_prefs ADD COLUMN play_seconds INTEGER NOT NULL DEFAULT 0;
                 ALTER TABLE app_prefs ADD COLUMN last_played TEXT;
-                """);
+                """, transaction: tx);
         }
 
-        // v3: ícone baixado da internet por app e cache das buscas de arte por nome.
-        db.Execute("""
-            ALTER TABLE app_prefs ADD COLUMN web_icon TEXT;
+        if (version < 3)
+        {
+            // v3: ícone baixado da internet por app e cache das buscas de arte por nome.
+            db.Execute("""
+                ALTER TABLE app_prefs ADD COLUMN web_icon TEXT;
 
-            -- Jogos marcados como "sem capa" procuram de novo, agora com mais fontes.
-            UPDATE app_prefs SET cover_path = NULL WHERE cover_path = '';
+                -- Jogos marcados como "sem capa" procuram de novo, agora com mais fontes.
+                UPDATE app_prefs SET cover_path = NULL WHERE cover_path = '';
 
-            CREATE TABLE IF NOT EXISTS web_art (
-                query      TEXT NOT NULL,
-                kind       TEXT NOT NULL,
-                path       TEXT,
-                source     TEXT,
-                url        TEXT,
-                fetched_at TEXT NOT NULL,
-                PRIMARY KEY (query, kind)
-            );
-            """);
-        db.Execute($"PRAGMA user_version = {SchemaVersion}");
+                CREATE TABLE IF NOT EXISTS web_art (
+                    query      TEXT NOT NULL,
+                    kind       TEXT NOT NULL,
+                    path       TEXT,
+                    source     TEXT,
+                    url        TEXT,
+                    fetched_at TEXT NOT NULL,
+                    PRIMARY KEY (query, kind)
+                );
+                """, transaction: tx);
+        }
+
+        db.Execute($"PRAGMA user_version = {SchemaVersion}", transaction: tx);
+        tx.Commit();
     }
 
-    private static void CreateV1(SqliteConnection db)
+    private static void CreateV1(SqliteConnection db, SqliteTransaction tx)
     {
         db.Execute("""
-            PRAGMA journal_mode = WAL;
-
             CREATE TABLE IF NOT EXISTS apps (
                 key           TEXT PRIMARY KEY,
                 source        TEXT NOT NULL,
@@ -122,7 +131,7 @@ public sealed class LibraryRepository(string databasePath)
                 sort_order    INTEGER NOT NULL DEFAULT 0,
                 PRIMARY KEY (collection_id, app_key)
             );
-            """);
+            """, transaction: tx);
     }
 
     public IReadOnlyList<LibraryItem> GetAll()
@@ -142,14 +151,19 @@ public sealed class LibraryRepository(string databasePath)
     /// Grava o resultado de um escaneamento. Itens que sumiram ficam marcados como ausentes por um ciclo;
     /// se continuarem sumidos no escaneamento seguinte, saem da biblioteca.
     /// </summary>
-    public ApplyScanResult ApplyScan(IReadOnlyList<AppEntry> entries, DateTimeOffset now)
+    /// <param name="keepUnseen">
+    /// Itens que não apareceram mas não devem ser marcados nem removidos, pela origem e pela pasta de instalação
+    /// (ex.: a origem falhou neste escaneamento, ou o disco do jogo está desconectado).
+    /// </param>
+    public ApplyScanResult ApplyScan(IReadOnlyList<AppEntry> entries, DateTimeOffset now, Func<AppSource, string?, bool>? keepUnseen = null)
     {
         using var db = Open();
         using var tx = db.BeginTransaction();
 
         // Itens adicionados à mão não vêm de nenhum detector, então o escaneamento não mexe neles.
-        var existing = db.Query<(string Key, long Missing)>("SELECT key, missing FROM apps WHERE source <> 'Manual'", transaction: tx)
-            .ToDictionary(r => r.Key, r => r.Missing, StringComparer.Ordinal);
+        var rows = db.Query<(string Key, string Source, string? InstallPath, long Missing)>(
+            "SELECT key, source, install_path, missing FROM apps WHERE source <> 'Manual'", transaction: tx).ToList();
+        var existing = rows.ToDictionary(r => r.Key, r => r.Missing, StringComparer.Ordinal);
         var stamp = now.ToString("O", CultureInfo.InvariantCulture);
         int added = 0, updated = 0;
 
@@ -167,7 +181,18 @@ public sealed class LibraryRepository(string databasePath)
             }
         }
 
-        // O que sobrou em "existing" não apareceu neste escaneamento.
+        // O que sobrou em "existing" não apareceu neste escaneamento; os protegidos ficam como estão.
+        if (keepUnseen is not null)
+        {
+            foreach (var r in rows)
+            {
+                if (existing.ContainsKey(r.Key) && Enum.TryParse<AppSource>(r.Source, out var source) && keepUnseen(source, r.InstallPath))
+                {
+                    existing.Remove(r.Key);
+                }
+            }
+        }
+
         var toRemove = existing.Where(kv => kv.Value != 0).Select(kv => kv.Key).ToList();
         var toMark = existing.Where(kv => kv.Value == 0).Select(kv => kv.Key).ToList();
         db.Execute("UPDATE apps SET missing = 1 WHERE key = @Key", toMark.Select(k => new { Key = k }), tx);
@@ -289,6 +314,9 @@ public sealed class LibraryRepository(string databasePath)
         using var db = Open();
         db.Execute("DELETE FROM collection_items WHERE collection_id = @Id AND app_key = @Key", new { Id = id, Key = key });
     }
+
+    /// <summary>Jogo ou aplicativo escolhido pelo usuário; null volta ao que a detecção disse.</summary>
+    public void SetKindOverride(string key, AppKind? kind) => UpsertPref(key, "kind_override", kind?.ToString());
 
     public void SetLaunchArgs(string key, string? args) => UpsertPref(key, "launch_args", string.IsNullOrWhiteSpace(args) ? null : args.Trim());
 

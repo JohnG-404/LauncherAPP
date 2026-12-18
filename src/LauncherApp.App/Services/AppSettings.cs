@@ -132,19 +132,8 @@ public sealed class SettingsStore
 
     public AppSettings Load()
     {
-        try
-        {
-            if (File.Exists(_path))
-            {
-                Current = JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(_path), JsonOptions) ?? new();
-            }
-        }
-        catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException)
-        {
-            // Arquivo corrompido ou inacessível: segue com o padrão em vez de travar a abertura.
-            Current = new();
-        }
-
+        // Se o principal estiver corrompido, a cópia da gravação anterior salva as personalizações.
+        Current = TryRead(_path) ?? TryRead(BackupPath) ?? new();
         return Current;
     }
 
@@ -152,7 +141,43 @@ public sealed class SettingsStore
     {
         Current = settings;
         Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
-        File.WriteAllText(_path, JsonSerializer.Serialize(settings, JsonOptions));
+
+        // Grava num arquivo temporário e só então troca: uma queda no meio nunca deixa o settings.json pela metade.
+        var temp = _path + ".tmp";
+        File.WriteAllText(temp, JsonSerializer.Serialize(settings, JsonOptions));
+        if (File.Exists(_path))
+        {
+            try
+            {
+                File.Replace(temp, _path, BackupPath, ignoreMetadataErrors: true);
+            }
+            catch (Exception ex) when (ex is IOException or PlatformNotSupportedException)
+            {
+                // Alguns sistemas de arquivos não aceitam a troca: copia do jeito simples.
+                File.Copy(_path, BackupPath, overwrite: true);
+                File.Move(temp, _path, overwrite: true);
+            }
+        }
+        else
+        {
+            File.Move(temp, _path);
+        }
+
         Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    private string BackupPath => _path + ".bak";
+
+    private static AppSettings? TryRead(string path)
+    {
+        try
+        {
+            return File.Exists(path) ? JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(path), JsonOptions) : null;
+        }
+        catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException)
+        {
+            // Arquivo corrompido ou inacessível: tenta o próximo em vez de travar a abertura.
+            return null;
+        }
     }
 }
