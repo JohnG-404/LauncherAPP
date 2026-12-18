@@ -274,11 +274,29 @@ public static class Updater
     {
         try
         {
+            // O instalador só roda se for exatamente o arquivo publicado na release (SHA-256 conferido).
+            if (UpdateCheck.ParseHash(await Http.GetStringAsync(update.HashUrl)) is not { } expected)
+            {
+                return false;
+            }
+
             var target = Path.Combine(Path.GetTempPath(), $"LauncherAPP-{update.Version}-setup.exe");
             await using (var stream = await Http.GetStreamAsync(update.SetupUrl))
             await using (var file = File.Create(target))
             {
                 await stream.CopyToAsync(file);
+            }
+
+            string actual;
+            await using (var file = File.OpenRead(target))
+            {
+                actual = Convert.ToHexStringLower(await System.Security.Cryptography.SHA256.HashDataAsync(file));
+            }
+
+            if (actual != expected)
+            {
+                File.Delete(target);
+                return false;
             }
 
             Process.Start(new ProcessStartInfo(target, "/SILENT /SUPPRESSMSGBOXES /NORESTART /RESTARTAPPLICATIONS") { UseShellExecute = true });

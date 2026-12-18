@@ -45,15 +45,28 @@ jobs:
         run: '& "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /DAppVersion=${{ steps.version.outputs.value }} installer\LauncherAPP.iss'
         shell: pwsh
 
+      # O app só instala uma atualização se o SHA-256 do arquivo baixado bater com este.
+      - name: SHA-256 do instalador
+        shell: pwsh
+        run: |
+          Get-ChildItem dist/*-setup.exe | ForEach-Object {
+            $hash = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+            Set-Content -Path "$($_.FullName).sha256" -Value "$hash  $($_.Name)" -NoNewline -Encoding ascii
+          }
+
       - uses: actions/upload-artifact@v4
         with:
           name: LauncherAPP-${{ steps.version.outputs.value }}-setup
-          path: dist/*.exe
+          path: |
+            dist/*.exe
+            dist/*.sha256
 
       # Numa tag, publica a release com o instalador; é ela que a atualização automática do app procura.
       - name: Publicar release
         if: github.ref_type == 'tag'
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/*.exe
+          files: |
+            dist/*.exe
+            dist/*.sha256
           generate_release_notes: true

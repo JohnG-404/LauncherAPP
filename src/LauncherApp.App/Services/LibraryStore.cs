@@ -139,7 +139,9 @@ public sealed class LibraryStore : ObservableObject
             var progress = new Progress<SourceScanProgress>(p => Progress.FirstOrDefault(x => x.Source == p.Source)?.Update(p));
             var result = await service.ScanAsync(progress);
             LastReports = result.Sources;
-            await Task.Run(() => _repository.ApplyScan(result.Entries, DateTimeOffset.Now));
+            // Origem que falhou ou disco desconectado: os itens deles ficam, em vez de sumirem no próximo escaneamento.
+            var keep = UnseenPolicy.Create(result.Sources, Directory.Exists);
+            await Task.Run(() => _repository.ApplyScan(result.Entries, DateTimeOffset.Now, keep));
             LastScan = DateTimeOffset.Now;
             await ReloadAsync();
 
@@ -177,6 +179,11 @@ public sealed class LibraryStore : ObservableObject
     public Task SetCoverAsync(string key, string? coverPath) => Change(() => _repository.SetCover(key, coverPath));
 
     public Task SetRunAsAdminAsync(AppItemViewModel item, bool value) => Change(() => _repository.SetRunAsAdmin(item.Key, value));
+
+    /// <summary>Jogo ou aplicativo à mão; null volta ao que a detecção disse.</summary>
+    public Task SetKindAsync(AppItemViewModel item, AppKind? kind) => Change(() => _repository.SetKindOverride(item.Key, kind));
+
+    public Task SetLaunchArgsAsync(AppItemViewModel item, string? args) => Change(() => _repository.SetLaunchArgs(item.Key, args));
 
     /// <summary>Chamado de fora da thread da interface (fim de uma sessão de jogo).</summary>
     public Task RecordPlayAsync(string key, DateTimeOffset startedAt, TimeSpan duration) =>
@@ -292,13 +299,30 @@ public sealed class LibraryStore : ObservableObject
     private async Task<int> FillMissingCoversAsync()
     {
         var settings = App.Settings.Current;
+        var pending = Items.Select(i => i.Item).Where(i => i.Kind == AppKind.Game && i.CoverPath is null).ToList();
         var count = 0;
-        foreach (var item in Items.Select(i => i.Item).Where(i => i.Kind == AppKind.Game && i.CoverPath is null).ToList())
+        using var gate = new SemaphoreSlim(4);
+        await Task.WhenAll(pending.Select(async item =>
         {
-            var path = await _covers.FindAsync(item, settings);
-            await Task.Run(() => _repository.SetCover(item.Entry.Key, path));
-            count += path.Length > 0 ? 1 : 0;
-        }
+            await gate.WaitAsync();
+            try
+            {
+                var path = await _covers.FindAsync(item, settings);
+                await Task.Run(() => _repository.SetCover(item.Entry.Key, path));
+                if (path.Length > 0)
+                {
+                    Interlocked.Increment(ref count);
+                }
+            }
+            catch (Exception ex) when (IsStorageError(ex))
+            {
+                // uma capa com problema (arquivo em uso, por exemplo) não para as outras; tenta de novo no próximo escaneamento
+            }
+            finally
+            {
+                gate.Release();
+            }
+        }));
 
         return count;
     }

@@ -4,6 +4,7 @@ using LauncherApp.App.Services;
 using LauncherApp.App.ViewModels;
 using LauncherApp.App.Views.Dialogs;
 using LauncherApp.Core.Actions;
+using LauncherApp.Core.Models;
 
 namespace LauncherApp.App.Views;
 
@@ -101,7 +102,24 @@ public static class ItemActions
         }
 
         sub.Items.Add(admin);
+        sub.Items.Add(Entry(LocalizationService.Get("Action_LaunchArgs"), () => EditLaunchArgs(item), item.CanElevate));
+        sub.Items.Add(new Separator());
+
+        // Trocar para o tipo que a detecção já deu volta ao automático.
+        var other = item.IsGame ? AppKind.App : AppKind.Game;
+        sub.Items.Add(Entry(
+            LocalizationService.Get(item.IsGame ? "Action_MarkAsApp" : "Action_MarkAsGame"),
+            () => _ = store.SetKindAsync(item, other == item.Item.Entry.Kind ? null : other)));
         return sub;
+    }
+
+    private static void EditLaunchArgs(AppItemViewModel item)
+    {
+        var args = DialogWindow.Prompt(LocalizationService.Get("Action_LaunchArgs"), LocalizationService.Get("LaunchArgs_Label"), item.Item.LaunchArgs ?? "", allowEmpty: true);
+        if (args is not null)
+        {
+            _ = LibraryStore.Instance.SetLaunchArgsAsync(item, args);
+        }
     }
 
     public static void Rename(AppItemViewModel item)
