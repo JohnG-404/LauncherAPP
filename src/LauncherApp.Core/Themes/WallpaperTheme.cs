@@ -130,6 +130,8 @@ public static class WallpaperTheme
             ["Texture"] = "#00000000",
             ["ShelfTitleInk"] = ink,
             ["ShelfTitleBg"] = ThemeColors.WithAlpha(b, glass),
+            // O texto do escaneamento fica direto sobre o papel de parede: com imagem clara ele sumia.
+            ["StatusBg"] = ThemeColors.WithAlpha(b, Math.Max(0.85, glass)),
             ["SearchBg"] = ThemeColors.WithAlpha(panel, glass),
             ["SearchInk"] = ink,
             ["SearchBorder"] = ThemeColors.WithAlpha("#FFFFFF", 0.18),

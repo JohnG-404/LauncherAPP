@@ -133,14 +133,19 @@
                     Margin="12,0,0,0"
                     VerticalAlignment="Center"
                     Orientation="Horizontal">
-                    <TextBlock
+                    <Border
                         x:Name="ScanStatus"
-                        MaxWidth="260"
-                        Margin="0,0,12,0"
+                        Margin="0,0,4,0"
+                        Padding="8,3"
                         VerticalAlignment="Center"
-                        Foreground="{DynamicResource Theme.StatusInk}"
-                        Text="{Binding StatusText}"
-                        TextTrimming="CharacterEllipsis" />
+                        Background="{DynamicResource Theme.StatusBg}"
+                        CornerRadius="6">
+                        <TextBlock
+                            MaxWidth="260"
+                            Foreground="{DynamicResource Theme.StatusInk}"
+                            Text="{Binding StatusText}"
+                            TextTrimming="CharacterEllipsis" />
+                    </Border>
                     <ui:Button
                         Command="{Binding RescanCommand}"
                         Icon="{ui:SymbolIcon ArrowSync24}"

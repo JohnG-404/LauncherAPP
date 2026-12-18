@@ -310,6 +310,7 @@
     <sys:String x:Key="Token_ChipActiveBg">Selected filter</sys:String>
     <sys:String x:Key="Token_ChipActiveInk">Selected filter text</sys:String>
     <sys:String x:Key="Token_StatusInk">Scan status text</sys:String>
+    <sys:String x:Key="Token_StatusBg">Scan status background</sys:String>
     <sys:String x:Key="Token_ButtonBg">Button background</sys:String>
     <sys:String x:Key="Token_ButtonHoverBg">Hovered button</sys:String>
     <sys:String x:Key="Token_ButtonInk">Button text and icon</sys:String>
