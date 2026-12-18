@@ -104,6 +104,7 @@ public static class ThemeTokens
         From(TokenGroup.Top, "ChipActiveBg", "Accent");
         From(TokenGroup.Top, "ChipActiveInk", "OnAccent");
         From(TokenGroup.Top, "StatusInk", "Ink2");
+        Base(TokenGroup.Top, "StatusBg");
 
         // Botões (os do app inteiro: reescanear, adicionar, salvar...)
         From(TokenGroup.Buttons, "ButtonBg", "Surface");

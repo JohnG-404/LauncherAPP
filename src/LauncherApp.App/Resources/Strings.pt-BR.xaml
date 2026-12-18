@@ -310,6 +310,7 @@
     <sys:String x:Key="Token_ChipActiveBg">Filtro marcado</sys:String>
     <sys:String x:Key="Token_ChipActiveInk">Texto do filtro marcado</sys:String>
     <sys:String x:Key="Token_StatusInk">Texto do escaneamento</sys:String>
+    <sys:String x:Key="Token_StatusBg">Fundo do texto do escaneamento</sys:String>
     <sys:String x:Key="Token_ButtonBg">Fundo dos botões</sys:String>
     <sys:String x:Key="Token_ButtonHoverBg">Botão com o mouse em cima</sys:String>
     <sys:String x:Key="Token_ButtonInk">Texto e ícone dos botões</sys:String>

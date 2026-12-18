@@ -71,6 +71,21 @@ public sealed class WallpaperThemeTests : IDisposable
     }
 
     [Fact]
+    public void Scan_status_stays_readable_over_a_white_wallpaper()
+    {
+        // Cor média de uma imagem quase branca; o texto do escaneamento fica direto sobre o papel de parede.
+        var bgra = Enumerable.Repeat((byte)250, 16 * 16 * 4).ToArray();
+        var palette = ThemeTokens.Resolve(WallpaperTheme.Palette(WallpaperTheme.Extract(bgra, 16, 16), glass: 0.2), null);
+
+        var (a, r, g, b) = ThemeColors.Parse(palette["StatusBg"]);
+        double Over(byte c) => (c * a / 255.0) + (255 * (1 - (a / 255.0)));
+        var seen = ThemeColors.ToHex((byte)Over(r), (byte)Over(g), (byte)Over(b));
+
+        Assert.True(ThemeColors.Contrast(palette["StatusInk"], seen) >= 4.5, seen);
+        Assert.All(ThemeCatalog.All, t => Assert.Equal(0, ThemeColors.Parse(ThemeTokens.Resolve(t.Id)["StatusBg"]).A));
+    }
+
+    [Fact]
     public void Scheme_color_is_read_from_project_json()
     {
         using var doc = JsonDocument.Parse("""{ "general": { "properties": { "schemecolor": { "order": 0, "value": "1 0.5 0" } } } }""");
