@@ -1,16 +1,68 @@
 # LauncherAPP
 
-Launcher e organizador de aplicativos e jogos para Windows. Encontra sozinho o que está instalado
-(registro do Windows, Steam, Epic Games, GOG, Microsoft Store, Ubisoft Connect, EA app, Battle.net, Riot, Adobe…) e reúne tudo numa biblioteca única,
-com ações para abrir, desinstalar, abrir a pasta e abrir no launcher de origem.
+Todos os jogos e aplicativos do seu computador em uma estante só, venham de onde vierem.
 
-## Stack
+![Estante do LauncherAPP com o Bloco de Notas em destaque e a fileira de favoritos](docs/imagens/estante.png)
 
-- C# com .NET 10 e WPF, visual Fluent pela biblioteca [WPF-UI](https://github.com/lepoco/wpfui)
-- SQLite (Microsoft.Data.Sqlite + Dapper) para a biblioteca local
-- xUnit para testes, GitHub Actions para CI
+*As capturas desta página usam só programas que vêm com o Windows.*
 
-## Estrutura
+## Baixar
+
+1. Abra a [página da versão mais recente](https://github.com/JohnG-404/LauncherAPP/releases/latest).
+2. Baixe o arquivo `LauncherAPP-x.y.z-setup.exe` e execute.
+
+A instalação vale só para o seu usuário e não pede administrador. O instalador ainda não tem assinatura digital,
+então o Windows pode mostrar um aviso do SmartScreen. Baixe sempre por esta página.
+[Como conferir o arquivo baixado](docs/atualizacao.md#conferir-o-instalador-à-mão).
+
+## Requisitos
+
+- Windows 10 (versão 1809 ou mais nova) ou Windows 11, de 64 bits
+- Não precisa instalar o .NET
+- Internet é opcional: serve para buscar capas, ícones e atualizações
+
+## Recursos
+
+- **Encontra o que está instalado:** programas do Windows, Steam, Epic Games, GOG, Microsoft Store, Ubisoft Connect,
+  EA app, Battle.net, Riot e Adobe. O que faltar pode ser adicionado à mão.
+- **Tudo a um clique:** abrir, abrir a pasta, abrir no launcher de origem e desinstalar.
+- **Desinstalação segura:** chama sempre o desinstalador oficial ou o launcher de origem, depois de uma confirmação que
+  mostra o comando. O LauncherAPP nunca apaga pastas sozinho.
+- **Organização:** favoritos, coleções, busca (Ctrl+F), filtros e itens escondidos.
+- **Cada item do seu jeito:** nome, ícone, capa, argumentos de inicialização e executar como administrador.
+- **Tempo de uso e recentes** dos jogos abertos pelo app.
+- **Sempre à mão:** ícone na bandeja, atalho global (Ctrl+Alt+L) e opção de iniciar com o Windows.
+- **Atualização automática**, com [conferência do arquivo baixado](docs/atualizacao.md).
+- **Português e inglês.**
+
+## Temas
+
+São seis: Sem tema, Locadora, Fliperama, Terminal, Nave e Caderno. Dá para trocar a cor de destaque, misturar temas em
+partes diferentes da janela, usar suas próprias imagens ou os papéis de parede do Wallpaper Engine.
+[Saiba mais sobre os temas](docs/temas.md).
+
+| Fliperama | Caderno |
+| --- | --- |
+| ![Estante no tema Fliperama](docs/imagens/tema-fliperama.png) | ![Estante no tema Caderno](docs/imagens/tema-caderno.png) |
+
+| Personalizar | Meu tema |
+| --- | --- |
+| ![Tela Personalizar com os seis temas](docs/imagens/personalizar.png) | ![Aba Meu tema com imagens próprias](docs/imagens/meu-tema.png) |
+
+## Privacidade
+
+Não há conta nem telemetria, e a biblioteca fica no seu computador. Para buscar capas e ícones, o app envia nomes de
+jogos, aplicativos e fabricantes a serviços como Steam e Wikipedia. Isso vem ligado e pode ser desligado em Configurações.
+[Veja o que é acessado e quando](docs/privacidade.md).
+
+---
+
+## Para desenvolvedores
+
+Feito em C# com .NET 10 e WPF, visual Fluent pela biblioteca [WPF-UI](https://github.com/lepoco/wpfui),
+SQLite (Microsoft.Data.Sqlite e Dapper) para a biblioteca local, xUnit para testes e GitHub Actions para CI.
+
+### Estrutura
 
 | Projeto | Papel |
 | --- | --- |
@@ -22,106 +74,46 @@ com ações para abrir, desinstalar, abrir a pasta e abrir no launcher de origem
 | `tools/LauncherApp.ScanCli` | Diagnóstico: mostra no terminal o que cada origem encontrou |
 | `tests/LauncherApp.Tests` | Testes automatizados |
 
-## Como rodar
+Os textos da interface ficam em `src/LauncherApp.App/Resources/Strings.<idioma>.xaml`.
+
+### Rodar e testar
 
 Precisa do Windows 10 ou 11 e do [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
 
 ```powershell
 dotnet run --project src/LauncherApp.App
+dotnet test
 ```
 
 Ou abra `LauncherAPP.sln` no Visual Studio 2022 (17.14+) ou 2026 e rode o projeto `LauncherApp.App`.
 
-Diagnóstico da detecção (sem abrir a janela):
+Diagnóstico da detecção, sem abrir a janela:
 
 ```powershell
 dotnet run --project tools/LauncherApp.ScanCli
 dotnet run --project tools/LauncherApp.ScanCli -- --json relatorio.json
 ```
 
-Instalador (Windows, precisa do [Inno Setup 6](https://jrsoftware.org/isinfo.php)):
+### Gerar o instalador
+
+Precisa do [Inno Setup 6](https://jrsoftware.org/isinfo.php). O arquivo sai em `dist\`.
 
 ```powershell
 dotnet publish src/LauncherApp.App -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish
 iscc installer\LauncherAPP.iss
 ```
 
-O instalador sai em `dist\`. Pelo GitHub, o workflow **Release** gera o mesmo arquivo ao criar uma tag `v1.0.0`
-ou ao rodá-lo manualmente em Actions; o `.exe` fica nos artefatos da execução.
-Instala só para o usuário atual, sem pedir administrador.
+No GitHub, o workflow **Release** gera o instalador em cada pull request, ao ser rodado manualmente ou ao criar uma tag
+como `v1.3.4`. Só a tag publica uma release, com o instalador e o arquivo `.sha256`.
 
-Testes:
+### Mais documentação
 
-```powershell
-dotnet test
-```
+- [Temas, Meu tema e Wallpaper Engine](docs/temas.md)
+- [Atualização automática](docs/atualizacao.md)
+- [Privacidade](docs/privacidade.md)
+- [Notas da versão 1.3.4](docs/releases/v1.3.4.md)
 
-## Idiomas
+## Licenças das fontes
 
-A interface está em português (Brasil) e inglês. O idioma inicial segue o do Windows e pode ser trocado
-em Configurações. Os textos ficam em `src/LauncherApp.App/Resources/Strings.<idioma>.xaml`.
-
-## Usando
-
-- **Estante:** vitrine com o item selecionado (Jogar/Abrir, Abrir pasta, Abrir no launcher, menu ···) e estantes de capas
-  (Favoritos, Jogos, Aplicativos). Clique seleciona, duplo clique abre, botão direito mostra todas as ações. Ctrl+F busca.
-- **Desinstalar** sempre chama o desinstalador oficial do programa (ou o launcher de origem, como a Epic) depois de uma
-  confirmação que mostra o comando. O LauncherAPP nunca apaga pastas sozinho.
-- **Coleções**, **favoritos**, **esconder** e **adicionar manualmente** (um .exe ou atalho, com argumentos opcionais).
-- **Personalizar um item** (botão direito > Personalizar): renomear, trocar o ícone, escolher ou buscar a capa,
-  executar como administrador. Também: criar atalho na área de trabalho.
-- **Capas reais:** jogos da Steam usam a capa que a Steam já baixou (ou a do site da Steam). Outros launchers usam o
-  SteamGridDB, com uma chave grátis informada em Configurações, ou uma imagem escolhida por você.
-- **Tempo de uso e recentes:** o app mede quanto tempo cada jogo aberto por ele ficou rodando (procura o processo dentro
-  da pasta do jogo, inclusive para jogos abertos por steam:// e afins) e mostra a estante "Jogados recentemente".
-- **Bandeja e atalho global:** fechar a janela deixa o app na bandeja, com os recentes no menu. Ctrl+Alt+L (ou o atalho
-  escolhido) mostra a janela de qualquer lugar. Opcional: iniciar com o Windows, direto na bandeja.
-- **Atualização automática:** ao abrir, o app confere a última release no GitHub; se houver uma nova, baixa o instalador,
-  atualiza em modo silencioso e abre de novo. Uma tag `v1.2.3` gera a release pelo workflow Release,
-  com o instalador e o arquivo `.sha256` dele; o app só instala se o SHA-256 do arquivo baixado bater.
-- **Configurações:** idioma, origens ligadas/desligadas, capas, bandeja, atalho, iniciar com o Windows, atualizações,
-  itens escondidos e a pasta de dados.
-
-## Temas
-
-Seis temas: Sem tema, Locadora, Fliperama, Terminal, Nave e Caderno (o claro). Cada um muda a capa, a vitrine,
-o topo, os títulos das estantes e o fundo, não só as cores.
-
-- `src/LauncherApp.Core/Themes/ThemeCatalog.cs`: a paleta de cada tema e como a cor de destaque do usuário entra nela,
-  mais o aviso de contraste (menos de 3:1)
-- `src/LauncherApp.App/Themes/<Tema>.xaml`: fontes, raios e o modelo de capa (`Theme.CoverTemplate`)
-- `ThemeManager` junta os dois e aplica por região (`Lateral`, `Topo`, `Vitrine`, `Estantes`)
-- As telas só usam recursos `Theme.*`, então um tema novo não mexe nelas
-- Fontes embutidas em `src/LauncherApp.App/Fonts`, com as licenças (OFL; Permanent Marker é Apache 2.0)
-
-A tela **Personalizar** escolhe o tema principal, a cor de destaque (original, uma para todos ou uma por tema)
-e o tema de cada parte do app, com prévia. Tudo vale na hora e fica salvo em `settings.json`.
-
-A aba **Detalhes** troca a cor de cada peça de um tema: fundo, barra lateral (fundo, faixa, logo, item ativo),
-topo e busca, filtros, botões (normal e principal), campos e listas, vitrine (véu, moldura, etiqueta, botão Jogar e
-secundários), estantes, capas, painéis fixos, avisos e menu do botão direito. São 71 cores por tema
-(`ThemeTokens` no Core); cada peça segue uma cor básica até ser trocada, então mudar o Destaque muda tudo o que
-segue o destaque. Aceita transparência (`#AARRGGBB`), e as cores de um tema podem ser copiadas e coladas em outro.
-
-## Meu tema e Wallpaper Engine
-
-- **Meu tema:** uma imagem própria para o fundo das estantes e outra para a vitrine (PNG, JPG, WEBP, BMP ou GIF animado),
-  cada uma com o seu escurecimento. A imagem é copiada para `%LocalAppData%\LauncherAPP\media`. "Usar só as minhas
-  imagens" deixa tudo no Neutro.
-- **Wallpaper Engine:** lê os papéis de parede da Oficina (`steamapps/workshop/content/431960`) e os projetos próprios
-  (`wallpaper_engine/projects/myprojects`). Vídeo e Web animam dentro do app (MediaElement e WebView2); Cena e
-  Aplicativo só rodam no Wallpaper Engine, então aparece a prévia. Nada é copiado nem enviado: o app só lê do disco.
-- Tudo pausa com a janela minimizada, com um jogo aberto pelo app ou quando o Windows pede menos animações.
-  Opcional: pausar o Wallpaper Engine da área de trabalho durante o jogo e trocar junto com a área de trabalho
-  (`wallpaper64.exe -control`).
-- Código: `Detection/Wallpapers/WallpaperLibrary.cs` (leitura, testada), `App/Services/MediaService.cs`
-  (o que mostrar e quando pausar) e `App/Views/MediaLayer.cs` (a camada atrás do conteúdo).
-
-## Roadmap
-
-- **Fase 0 — Fundação:** solução, janela com navegação, tema, idiomas, CI
-- **Fase 1 — Detecção e biblioteca:** registro, Menu Iniciar, Steam, Epic, GOG, Microsoft Store; SQLite; grade e lista
-- **Fase 2 — Ações e organização (1.0):** abrir, desinstalar, abrir pasta, abrir no launcher, favoritos, coleções, esconder, adicionar manualmente, layout v2 (vitrine e estantes), instalador
-- **Fase 3 — Cinco temas e cores:** Locadora, Fliperama, Terminal, Nave e Caderno; cor de destaque; tema por parte do app; tela Personalizar
-- **Fase 4 — Meu tema e Wallpaper Engine (1.2):** imagens próprias de fundo e vitrine, papéis de parede do Wallpaper Engine
-- **Fase 5 — Além do MVP (1.3):** Ubisoft, EA, Battle.net e Riot; renomear, trocar ícone, executar como administrador, atalho na área de trabalho; capas reais, tempo de uso e recentes; bandeja, atalho global, iniciar com o Windows e atualização automática
+As fontes embutidas têm licenças próprias (OFL, e Apache 2.0 na Permanent Marker), incluídas em
+[`src/LauncherApp.App/Fonts/Licenses`](src/LauncherApp.App/Fonts/Licenses).
