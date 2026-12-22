@@ -113,7 +113,7 @@ como `v1.3.4`. Só a tag publica uma release, com o instalador e o arquivo `.sha
 - [Privacidade](docs/privacidade.md)
 - [Notas da versão 1.3.4](docs/notas/v1.3.4.md)
 
-## Licenças das fontes
+## Licença
 
-As fontes embutidas têm licenças próprias (OFL, e Apache 2.0 na Permanent Marker), incluídas em
+O código do LauncherAPP usa a [licença MIT](LICENSE). As fontes embutidas têm licenças próprias (OFL, e Apache 2.0 na Permanent Marker), incluídas em
 [`src/LauncherApp.App/Fonts/Licenses`](src/LauncherApp.App/Fonts/Licenses).
