@@ -49,6 +49,44 @@ public class Fase5Tests
     [InlineData("", null)]
     public void Parses_published_hash(string text, string? expected) => Assert.Equal(expected, UpdateCheck.ParseHash(text));
 
+    [Theory]
+    [InlineData("https://github.com/JohnG-404/LauncherAPP/releases/download/v1.3.0/LauncherAPP-1.3.0-setup.exe", true)]
+    [InlineData("https://github.com/outra-conta/LauncherAPP/releases/download/v1.3.0/LauncherAPP-1.3.0-setup.exe", false)]
+    [InlineData("https://github.com/JohnG-404/OutroRepo/releases/download/v1.3.0/LauncherAPP-1.3.0-setup.exe", false)]
+    [InlineData("https://github.com/JohnG-404/LauncherAPP/releases/download/../../../../outra-conta/x/a-setup.exe", false)]
+    [InlineData("https://github.com/JohnG-404/LauncherAPP/raw/main/a-setup.exe", false)]
+    [InlineData("https://github.com.evil.example/JohnG-404/LauncherAPP/releases/download/v1.3.0/a-setup.exe", false)]
+    [InlineData("https://github.com@evil.example/JohnG-404/LauncherAPP/releases/download/v1.3.0/a-setup.exe", false)]
+    [InlineData("http://github.com/JohnG-404/LauncherAPP/releases/download/v1.3.0/a-setup.exe", false)]
+    [InlineData("", false)]
+    [InlineData(null, false)]
+    public void Only_release_files_of_this_repository_are_trusted(string? url, bool expected) =>
+        Assert.Equal(expected, UpdateCheck.IsReleaseAsset(url));
+
+    [Fact]
+    public void Release_with_files_from_another_repository_is_not_offered()
+    {
+        Assert.Null(UpdateCheck.Parse(Release.Replace("JohnG-404/LauncherAPP/releases/download", "outra-conta/LauncherAPP/releases/download"), new Version(1, 2, 0)));
+    }
+
+    [Fact]
+    public void Hash_of_another_installer_is_not_used()
+    {
+        Assert.Null(UpdateCheck.Parse(Release.Replace("\"LauncherAPP-1.3.0-setup.exe.sha256\"", "\"LauncherAPP-1.2.0-setup.exe.sha256\""), new Version(1, 2, 0)));
+    }
+
+    [Fact]
+    public async Task Changed_installer_does_not_match_the_published_hash()
+    {
+        // SHA-256 de "abc", do exemplo do padrão FIPS 180.
+        const string published = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
+
+        Assert.True(await UpdateCheck.MatchesHashAsync(new MemoryStream("abc"u8.ToArray()), published));
+        Assert.False(await UpdateCheck.MatchesHashAsync(new MemoryStream("abd"u8.ToArray()), published));
+        Assert.False(await UpdateCheck.MatchesHashAsync(new MemoryStream("ab"u8.ToArray()), published));
+        Assert.False(await UpdateCheck.MatchesHashAsync(new MemoryStream(), published));
+    }
+
     [Fact]
     public void Same_or_older_release_and_prerelease_are_ignored()
     {
