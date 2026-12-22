@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using System.Text.Json;
 
 namespace LauncherApp.Core.Updates;
@@ -9,6 +10,7 @@ public sealed record UpdateInfo(Version Version, string SetupUrl, string PageUrl
 public static class UpdateCheck
 {
     public const string LatestReleaseApi = "https://api.github.com/repos/JohnG-404/LauncherAPP/releases/latest";
+    private const string ReleaseAssetsPath = "/JohnG-404/LauncherAPP/releases/download/";
 
     public static UpdateInfo? Parse(string json, Version current)
     {
@@ -34,12 +36,13 @@ public static class UpdateCheck
                 return null;
             }
 
-            string? setup = null, hash = null;
+            string? setup = null, setupName = null;
+            var hashes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             foreach (var asset in assets.EnumerateArray())
             {
                 var name = asset.TryGetProperty("name", out var n) ? n.GetString() ?? "" : "";
                 var url = asset.TryGetProperty("browser_download_url", out var u) ? u.GetString() : null;
-                if (url is null || !url.StartsWith("https://github.com/", StringComparison.OrdinalIgnoreCase))
+                if (url is null || !IsReleaseAsset(url))
                 {
                     continue;
                 }
@@ -47,21 +50,35 @@ public static class UpdateCheck
                 if (name.EndsWith("-setup.exe", StringComparison.OrdinalIgnoreCase))
                 {
                     setup = url;
+                    setupName = name;
                 }
                 else if (name.EndsWith("-setup.exe.sha256", StringComparison.OrdinalIgnoreCase))
                 {
-                    hash = url;
+                    hashes[name] = url;
                 }
             }
 
             // Sem o SHA-256 publicado não dá para conferir o instalador baixado: não oferece.
-            return setup is not null && hash is not null ? new UpdateInfo(version, setup, page, hash) : null;
+            return setup is not null && hashes.TryGetValue(setupName + ".sha256", out var hash) ? new UpdateInfo(version, setup, page, hash) : null;
         }
         catch (JsonException)
         {
             return null;
         }
     }
+
+    /// <summary>Só vale arquivo publicado nas releases deste repositório, por https; outro projeto do GitHub não serve.</summary>
+    public static bool IsReleaseAsset(string? url) =>
+        Uri.TryCreate(url, UriKind.Absolute, out var uri)
+        && uri.Scheme == Uri.UriSchemeHttps
+        && uri.IsDefaultPort
+        && uri.UserInfo.Length == 0
+        && uri.Host.Equals("github.com", StringComparison.OrdinalIgnoreCase)
+        && uri.AbsolutePath.StartsWith(ReleaseAssetsPath, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>O conteúdo é exatamente o do arquivo publicado? <paramref name="expected"/> vem de <see cref="ParseHash"/>.</summary>
+    public static async Task<bool> MatchesHashAsync(Stream content, string expected) =>
+        Convert.ToHexStringLower(await SHA256.HashDataAsync(content)) == expected;
 
     /// <summary>
     /// O SHA-256 de um arquivo ".sha256": 64 dígitos hexadecimais, sozinhos ou seguidos do nome do arquivo

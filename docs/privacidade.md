@@ -1,0 +1,44 @@
+# Privacidade
+
+O LauncherAPP não tem conta, anúncios nem telemetria. Este documento descreve o que o código acessa na internet.
+
+## O que o app acessa
+
+| Serviço | Para quê | O que é enviado | Quando |
+| --- | --- | --- | --- |
+| GitHub (`api.github.com`, `github.com`) | Procurar e baixar atualizações | A versão do app | Ao abrir, se a opção estiver ligada, ou em "Procurar agora". O download só ocorre depois do seu sim |
+| Steam (`store.steampowered.com` e servidores de imagem da Steam) | Capas de jogos | O número do jogo na Steam ou o nome do jogo, inclusive de jogos de outros launchers | Com "Baixar capas da internet" ligado, quando não há capa no computador |
+| SteamGridDB (`www.steamgriddb.com`) | Capas e ícones de jogos | O nome do jogo e a sua chave | Só se você informar uma chave |
+| Wikipedia, Wikidata e Wikimedia Commons | Ícones de aplicativos e imagens de jogos | O nome do aplicativo, do jogo ou do fabricante | Com a busca de ícones ou de capas ligada, quando a imagem local falta ou é ruim |
+| Site oficial do aplicativo ou do fabricante | Ícone | Nada além da visita ao site | Quando as fontes acima não têm um ícone |
+
+Como em qualquer acesso à internet, esses serviços também veem o seu endereço IP. Os pedidos levam a identificação
+`LauncherAPP` com o número da versão. Baixar uma imagem ou o instalador pode levar a servidores de arquivos desses serviços.
+
+O app não envia a lista completa de programas de uma vez, mas faz uma busca para cada item que precisa de imagem.
+
+## Como desligar
+
+Em **Configurações**, desligue:
+
+- "Baixar capas da internet"
+- "Buscar ícones na internet quando o do PC é pequeno ou genérico"
+- "Procurar atualizações ao abrir"
+
+As três opções vêm ligadas, e o primeiro escaneamento já pode fazer buscas. Com elas desligadas, o app só faz esses acessos
+quando você pede, em "Procurar agora" ou "Buscar ícone na internet".
+
+## Outros acessos
+
+- **Papéis de parede do tipo Web:** são páginas feitas por outras pessoas, abertas dentro do app pelo WebView2 da Microsoft.
+  Elas podem acessar a internet por conta própria.
+- **Jogos, launchers e desinstaladores** abertos pelo app seguem as regras de cada um.
+- **Links**, como "Pegar uma chave", abrem no navegador ou na Steam.
+
+## O que fica no computador
+
+Tudo fica em `%LocalAppData%\LauncherAPP`: a biblioteca, os favoritos e o tempo de uso (`library.db`), as preferências
+(`settings.json` e a cópia `settings.json.bak`), as imagens, os dados do WebView2 e o registro de erros (`crash.log`).
+Nenhum desses arquivos é enviado.
+
+A chave do SteamGridDB é guardada em `settings.json` como texto comum. Não compartilhe esse arquivo.

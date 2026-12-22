@@ -287,13 +287,13 @@ public static class Updater
                 await stream.CopyToAsync(file);
             }
 
-            string actual;
+            bool matches;
             await using (var file = File.OpenRead(target))
             {
-                actual = Convert.ToHexStringLower(await System.Security.Cryptography.SHA256.HashDataAsync(file));
+                matches = await UpdateCheck.MatchesHashAsync(file, expected);
             }
 
-            if (actual != expected)
+            if (!matches)
             {
                 File.Delete(target);
                 return false;

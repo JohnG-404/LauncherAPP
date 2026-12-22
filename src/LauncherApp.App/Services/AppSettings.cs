@@ -18,7 +18,7 @@ public sealed record AppSettings
 
     /// <summary>
     /// Troca ícones pequenos, genéricos ou ausentes por um da internet (Wikidata, site oficial, SteamGridDB).
-    /// Só o nome do app é enviado.
+    /// São enviados o nome do app e, se preciso, o do fabricante.
     /// </summary>
     public bool DownloadIcons { get; init; } = true;
 
