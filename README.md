@@ -77,7 +77,8 @@ em Configurações. Os textos ficam em `src/LauncherApp.App/Resources/Strings.<i
 - **Bandeja e atalho global:** fechar a janela deixa o app na bandeja, com os recentes no menu. Ctrl+Alt+L (ou o atalho
   escolhido) mostra a janela de qualquer lugar. Opcional: iniciar com o Windows, direto na bandeja.
 - **Atualização automática:** ao abrir, o app confere a última release no GitHub; se houver uma nova, baixa o instalador,
-  atualiza em modo silencioso e abre de novo. Uma tag `v1.2.3` gera a release pelo workflow Release.
+  atualiza em modo silencioso e abre de novo. Uma tag `v1.2.3` gera a release pelo workflow Release,
+  com o instalador e o arquivo `.sha256` dele; o app só instala se o SHA-256 do arquivo baixado bater.
 - **Configurações:** idioma, origens ligadas/desligadas, capas, bandeja, atalho, iniciar com o Windows, atualizações,
   itens escondidos e a pasta de dados.
 

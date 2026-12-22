@@ -212,6 +212,10 @@
     <sys:String x:Key="Action_RemoveCover">Remove cover</sys:String>
     <sys:String x:Key="Action_RunAsAdmin">Run as administrator</sys:String>
     <sys:String x:Key="Action_RunAsAdminNo">This item opens through its launcher, which decides how the game runs.</sys:String>
+    <sys:String x:Key="Action_LaunchArgs">Launch arguments…</sys:String>
+    <sys:String x:Key="LaunchArgs_Label">Arguments passed when opening (e.g. -windowed). Leave empty for none.</sys:String>
+    <sys:String x:Key="Action_MarkAsApp">Treat as an app</sys:String>
+    <sys:String x:Key="Action_MarkAsGame">Treat as a game</sys:String>
     <sys:String x:Key="Action_Shortcut">Create desktop shortcut</sys:String>
     <sys:String x:Key="Icon_Filter">Icons and programs</sys:String>
     <sys:String x:Key="Notice_IconFailed">Could not read an icon from that file.</sys:String>

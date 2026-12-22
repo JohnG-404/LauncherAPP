@@ -76,7 +76,7 @@ public sealed class DialogWindow : FluentWindow
         new DialogWindow(title, body, primaryText, closeText ?? Services.LocalizationService.Get("Dialog_Cancel"), danger, canConfirm).ShowDialog() == true;
 
     /// <summary>Pede um texto curto (nome de coleção). Null se o usuário cancelar ou deixar vazio.</summary>
-    public static string? Prompt(string title, string label, string initial = "")
+    public static string? Prompt(string title, string label, string initial = "", bool allowEmpty = false)
     {
         var box = new Wpf.Ui.Controls.TextBox { Text = initial, Margin = new Thickness(0, 6, 0, 0) };
         var caption = new TextBlock { Text = label };
@@ -87,7 +87,7 @@ public sealed class DialogWindow : FluentWindow
             box.Focus();
             box.SelectAll();
         };
-        return Show(title, body, Services.LocalizationService.Get("Dialog_Save"), canConfirm: () => !string.IsNullOrWhiteSpace(box.Text))
+        return Show(title, body, Services.LocalizationService.Get("Dialog_Save"), canConfirm: () => allowEmpty || !string.IsNullOrWhiteSpace(box.Text))
             ? box.Text.Trim()
             : null;
     }

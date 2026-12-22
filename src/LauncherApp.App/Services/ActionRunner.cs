@@ -90,6 +90,10 @@ public static class ActionRunner
         }
 
         await store.RescanAsync();
+
+        // Muitos desinstaladores (NSIS, Inno) se copiam para a pasta temporária e o processo aberto fecha na hora,
+        // antes de desinstalar. Reescaneia de novo quando a janela voltar ao foco, depois que a janela deles fechar.
+        store.PendingRescan = true;
     }
 
     /// <returns>O processo iniciado, quando dá para acompanhar (um .exe); null para links ou erro.</returns>

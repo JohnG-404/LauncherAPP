@@ -1,5 +1,6 @@
 using LauncherApp.Core.Models;
 using LauncherApp.Data;
+using Microsoft.Data.Sqlite;
 
 namespace LauncherApp.Tests;
 
@@ -129,5 +130,101 @@ public class RepositoryTests
         Assert.Equal(TimeSpan.Zero, item.PlayTime);
         repo.RecordPlay("steam:1", Now, TimeSpan.FromSeconds(90));
         Assert.Equal(90, repo.GetAll().Single().PlayTime.TotalSeconds);
+    }
+
+    [Fact]
+    public void Unseen_items_that_should_be_kept_are_not_marked_nor_removed()
+    {
+        using var temp = new TempDir();
+        var repo = new LibraryRepository(Path.Combine(temp.Path, "library.db"));
+        repo.Initialize();
+        repo.ApplyScan([Game("1", "A") with { InstallPath = @"D:\Steam\A" }, Game("2", "B") with { InstallPath = @"C:\Steam\B" }], Now);
+
+        // Disco D: desconectado: o jogo 1 fica como estava, por quantos escaneamentos for preciso.
+        bool Keep(AppSource source, string? path) => path?.StartsWith(@"D:\", StringComparison.Ordinal) == true;
+        for (var i = 0; i < 3; i++)
+        {
+            repo.ApplyScan([Game("2", "B")], Now, Keep);
+        }
+
+        var a = repo.GetAll().Single(x => x.Entry.SourceId == "1");
+        Assert.False(a.Missing);
+
+        // Sem a proteção, segue a regra normal: marca e depois remove.
+        repo.ApplyScan([Game("2", "B")], Now);
+        repo.ApplyScan([Game("2", "B")], Now);
+        Assert.Single(repo.GetAll());
+    }
+
+    [Fact]
+    public void Kind_override_and_launch_args_are_saved()
+    {
+        using var temp = new TempDir();
+        var repo = new LibraryRepository(Path.Combine(temp.Path, "library.db"));
+        repo.Initialize();
+        repo.ApplyScan([Game("1", "A")], Now);
+
+        repo.SetKindOverride("steam:1", AppKind.App);
+        repo.SetLaunchArgs("steam:1", "  -windowed ");
+        var item = repo.GetAll().Single();
+        Assert.Equal(AppKind.App, item.Kind);
+        Assert.Equal("-windowed", item.LaunchArgs);
+
+        repo.SetKindOverride("steam:1", null);
+        repo.SetLaunchArgs("steam:1", "");
+        item = repo.GetAll().Single();
+        Assert.Equal(AppKind.Game, item.Kind);
+        Assert.Null(item.LaunchArgs);
+    }
+
+    [Fact]
+    public void Upgrades_a_v2_database_once()
+    {
+        using var temp = new TempDir();
+        var path = Path.Combine(temp.Path, "library.db");
+        var repo = new LibraryRepository(path);
+        repo.Initialize();
+        repo.ApplyScan([Game("1", "A")], Now);
+        repo.SetFavorite("steam:1", true);
+
+        // Volta o banco para como ele era na v2.
+        Execute(path, "ALTER TABLE app_prefs DROP COLUMN web_icon; DROP TABLE web_art; PRAGMA user_version = 2;");
+
+        repo.Initialize();
+        repo.Initialize();
+        repo.SetWebIcon("steam:1", "web/a.png");
+        var item = repo.GetAll().Single();
+        Assert.True(item.Favorite);
+        Assert.Equal("web/a.png", item.WebIcon);
+    }
+
+    [Fact]
+    public void Failed_upgrade_leaves_the_database_as_it_was()
+    {
+        using var temp = new TempDir();
+        var path = Path.Combine(temp.Path, "library.db");
+        var repo = new LibraryRepository(path);
+        repo.Initialize();
+        repo.ApplyScan([Game("1", "A")], Now);
+
+        // Diz que é v2 mas já tem a coluna da v3: o passo da v3 falha no meio.
+        Execute(path, "DROP TABLE web_art; PRAGMA user_version = 2;");
+        Assert.Throws<SqliteException>(repo.Initialize);
+
+        using var db = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = path, Pooling = false }.ToString());
+        db.Open();
+        using var cmd = db.CreateCommand();
+        cmd.CommandText = "PRAGMA user_version";
+        Assert.Equal(2L, (long)cmd.ExecuteScalar()!);
+        Assert.Single(repo.GetAll());
+    }
+
+    private static void Execute(string path, string sql)
+    {
+        using var db = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = path, Pooling = false }.ToString());
+        db.Open();
+        using var cmd = db.CreateCommand();
+        cmd.CommandText = sql;
+        cmd.ExecuteNonQuery();
     }
 }

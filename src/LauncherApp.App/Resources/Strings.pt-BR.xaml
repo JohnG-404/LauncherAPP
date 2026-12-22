@@ -212,6 +212,10 @@
     <sys:String x:Key="Action_RemoveCover">Remover capa</sys:String>
     <sys:String x:Key="Action_RunAsAdmin">Executar como administrador</sys:String>
     <sys:String x:Key="Action_RunAsAdminNo">Este item abre pelo launcher, que decide como o jogo roda.</sys:String>
+    <sys:String x:Key="Action_LaunchArgs">Argumentos de inicialização…</sys:String>
+    <sys:String x:Key="LaunchArgs_Label">Argumentos passados ao abrir (ex.: -windowed). Deixe vazio para nenhum.</sys:String>
+    <sys:String x:Key="Action_MarkAsApp">Tratar como aplicativo</sys:String>
+    <sys:String x:Key="Action_MarkAsGame">Tratar como jogo</sys:String>
     <sys:String x:Key="Action_Shortcut">Criar atalho na área de trabalho</sys:String>
     <sys:String x:Key="Icon_Filter">Ícones e programas</sys:String>
     <sys:String x:Key="Notice_IconFailed">Não deu para ler um ícone desse arquivo.</sys:String>
