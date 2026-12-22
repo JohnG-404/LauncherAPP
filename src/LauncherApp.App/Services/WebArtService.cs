@@ -15,7 +15,7 @@ namespace LauncherApp.App.Services;
 /// <summary>
 /// Busca na internet o ícone de um app quando o local é ruim, e arte extra para capas de jogos.
 /// Fontes: SteamGridDB (com chave, só jogos), Wikidata/Wikipedia (ícone ou logo pelo Wikimedia Commons),
-/// o site oficial do app e, por último, o logo do fabricante. Só o nome do app sai do PC.
+/// o site oficial do app e, por último, o logo do fabricante. Saem do PC o nome do app, o do fabricante ou o AppID da Steam.
 /// Cada busca fica guardada na tabela web_art: acerto é reaproveitado; erro só é tentado de novo depois de 30 dias.
 /// </summary>
 public sealed class WebArtService(LibraryRepository repository)
