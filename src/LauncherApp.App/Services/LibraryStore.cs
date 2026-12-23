@@ -169,6 +169,7 @@ public sealed class LibraryStore : ObservableObject
             await Task.Run(_repository.Initialize);
             await ReloadAsync();
             IsFirstRun = Items.Count == 0 && HiddenItems.Count == 0;
+            PlayTracker.Resume(await Task.Run(_repository.GetOpenSessions));
         }
         catch (Exception ex) when (IsStorageError(ex))
         {
@@ -308,9 +309,27 @@ public sealed class LibraryStore : ObservableObject
 
     public Task SetLaunchArgsAsync(AppItemViewModel item, string? args) => Change(() => _repository.SetLaunchArgs(item.Key, args));
 
+    /// <summary>Um jogo começou a rodar. Se o banco não deixar gravar, o tempo ainda é somado no fim.</summary>
+    public void StartSession(string key, DateTimeOffset startedAt) => TryWrite(() => _repository.StartSession(key, startedAt));
+
+    /// <summary>Guarda até quando estes jogos foram vistos rodando.</summary>
+    public void TouchSessions(IReadOnlyCollection<string> keys) => TryWrite(() => _repository.TouchSessions(keys, DateTimeOffset.Now));
+
     /// <summary>Chamado de fora da thread da interface (fim de uma sessão de jogo).</summary>
-    public Task RecordPlayAsync(string key, DateTimeOffset startedAt, TimeSpan duration) =>
-        System.Windows.Application.Current.Dispatcher.InvokeAsync(() => Change(() => _repository.RecordPlay(key, startedAt, duration))).Task.Unwrap();
+    public Task EndSessionAsync(string key, DateTimeOffset startedAt, DateTimeOffset endedAt) =>
+        System.Windows.Application.Current.Dispatcher.InvokeAsync(() => Change(() => _repository.EndSession(key, startedAt, endedAt, PlayTracker.Minimum))).Task.Unwrap();
+
+    private static void TryWrite(Action write)
+    {
+        try
+        {
+            write();
+        }
+        catch (Exception ex) when (IsStorageError(ex))
+        {
+            // banco ocupado ou disco cheio: a próxima gravação tenta de novo
+        }
+    }
 
     /// <summary>Um item foi aberto: entra em Recentes na hora, sem esperar o fim da sessão.</summary>
     public Task MarkOpenedAsync(string key)

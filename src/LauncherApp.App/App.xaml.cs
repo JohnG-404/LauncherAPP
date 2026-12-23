@@ -50,6 +50,7 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        PlayTracker.SaveProgress();
         _instance?.Dispose();
         base.OnExit(e);
     }

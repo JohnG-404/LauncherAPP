@@ -17,7 +17,7 @@ public sealed record WebArtRecord(string Query, string Kind, string? Path, strin
 /// </summary>
 public sealed class LibraryRepository(string databasePath)
 {
-    private const int SchemaVersion = 5;
+    private const int SchemaVersion = 6;
 
     public static string DefaultPath => Path.Combine(LauncherApp.Core.AppPaths.DataDir, "library.db");
 
@@ -94,6 +94,18 @@ public sealed class LibraryRepository(string databasePath)
         {
             // v5: pasta "Iniciar em" dos itens adicionados por atalho.
             db.Execute("ALTER TABLE apps ADD COLUMN working_dir TEXT;", transaction: tx);
+        }
+
+        if (version < 6)
+        {
+            // v6: partidas em andamento, para o tempo de jogo não se perder se o app fechar.
+            db.Execute("""
+                CREATE TABLE IF NOT EXISTS play_sessions (
+                    app_key      TEXT PRIMARY KEY,
+                    started_at   TEXT NOT NULL,
+                    last_seen_at TEXT NOT NULL
+                );
+                """, transaction: tx);
         }
 
         db.Execute($"PRAGMA user_version = {SchemaVersion}", transaction: tx);
@@ -287,7 +299,7 @@ public sealed class LibraryRepository(string databasePath)
     public void RemoveManual(string key)
     {
         using var db = Open();
-        db.Execute("DELETE FROM apps WHERE key = @Key AND source = 'Manual'; DELETE FROM app_prefs WHERE app_key = @Key; DELETE FROM collection_items WHERE app_key = @Key;", new { Key = key });
+        db.Execute("DELETE FROM apps WHERE key = @Key AND source = 'Manual'; DELETE FROM app_prefs WHERE app_key = @Key; DELETE FROM collection_items WHERE app_key = @Key; DELETE FROM play_sessions WHERE app_key = @Key;", new { Key = key });
     }
 
     public IReadOnlyList<Collection> GetCollections()
@@ -437,6 +449,10 @@ public sealed class LibraryRepository(string databasePath)
     public void RecordPlay(string key, DateTimeOffset startedAt, TimeSpan duration)
     {
         using var db = Open();
+        RecordPlay(db, null, key, startedAt, duration);
+    }
+
+    private static void RecordPlay(SqliteConnection db, SqliteTransaction? tx, string key, DateTimeOffset startedAt, TimeSpan duration) =>
         db.Execute(
             """
             INSERT INTO app_prefs (app_key, play_seconds, last_played) VALUES (@Key, @Seconds, @At)
@@ -444,8 +460,54 @@ public sealed class LibraryRepository(string databasePath)
                 play_seconds = play_seconds + excluded.play_seconds,
                 last_played = CASE WHEN julianday(last_played) > julianday(excluded.last_played) THEN last_played ELSE excluded.last_played END
             """,
-            new { Key = key, Seconds = (long)Math.Max(0, duration.TotalSeconds), At = startedAt.ToString("O", CultureInfo.InvariantCulture) });
+            new { Key = key, Seconds = (long)Math.Max(0, duration.TotalSeconds), At = Stamp(startedAt) },
+            tx);
+
+    /// <summary>Um jogo começou a rodar.</summary>
+    public void StartSession(string key, DateTimeOffset startedAt)
+    {
+        using var db = Open();
+        db.Execute(
+            "INSERT OR REPLACE INTO play_sessions (app_key, started_at, last_seen_at) VALUES (@Key, @At, @At)",
+            new { Key = key, At = Stamp(startedAt) });
     }
+
+    /// <summary>Estes jogos continuam rodando.</summary>
+    public void TouchSessions(IEnumerable<string> keys, DateTimeOffset now)
+    {
+        using var db = Open();
+        db.Execute("UPDATE play_sessions SET last_seen_at = @At WHERE app_key IN @Keys", new { At = Stamp(now), Keys = keys.ToList() });
+    }
+
+    /// <summary>
+    /// O jogo fechou: soma o tempo, se passou do mínimo, e tira a partida da lista de abertas. As duas coisas juntas,
+    /// para uma queda no meio não contar a partida duas vezes.
+    /// </summary>
+    public void EndSession(string key, DateTimeOffset startedAt, DateTimeOffset endedAt, TimeSpan minimum)
+    {
+        using var db = Open();
+        using var tx = db.BeginTransaction();
+        if (endedAt - startedAt >= minimum)
+        {
+            RecordPlay(db, tx, key, startedAt, endedAt - startedAt);
+        }
+
+        db.Execute("DELETE FROM play_sessions WHERE app_key = @Key", new { Key = key }, tx);
+        tx.Commit();
+    }
+
+    /// <summary>Partidas que estavam em andamento quando o app fechou.</summary>
+    public IReadOnlyList<PlaySession> GetOpenSessions()
+    {
+        using var db = Open();
+        return db.Query<(string Key, string Started, string Seen)>("SELECT app_key, started_at, last_seen_at FROM play_sessions")
+            .Select(r => new PlaySession(r.Key, Time(r.Started), Time(r.Seen)))
+            .ToList();
+    }
+
+    private static string Stamp(DateTimeOffset time) => time.ToString("O", CultureInfo.InvariantCulture);
+
+    private static DateTimeOffset Time(string text) => DateTimeOffset.Parse(text, CultureInfo.InvariantCulture);
 
     public void SetFavorite(string key, bool favorite) => UpsertPref(key, "favorite", favorite ? 1 : 0);
 
