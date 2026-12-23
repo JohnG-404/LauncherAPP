@@ -9,8 +9,8 @@
 
     <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
 
-    <!--  Opacidade da cor do item atrás da vitrine (o tema do Wallpaper Engine diminui)  -->
-    <sys:Double x:Key="Theme.HeroTintOpacity">1</sys:Double>
+    <!--  Opacidade da arte do item atrás do Palco (o tema do Wallpaper Engine diminui)  -->
+    <sys:Double x:Key="Theme.StageArtOpacity">1</sys:Double>
 
     <!--  Título do Palco; ele encolhe sozinho quando a janela é baixa  -->
     <sys:Double x:Key="Theme.StageTitleSize">72</sys:Double>

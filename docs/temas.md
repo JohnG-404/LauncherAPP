@@ -41,7 +41,7 @@ tema neutro.
 ## Wallpaper Engine
 
 - É um tema próprio, que substitui os outros enquanto está ligado: o papel de parede fica atrás da janela inteira, e as
-  cores dos painéis, botões e destaques saem dele.
+  cores dos painéis, botões e destaques saem dele. A vitrine da Prateleira mostra a arte do item escolhido, por cima dele.
 - Lê os papéis de parede da Oficina (`steamapps/workshop/content/431960`) e os projetos próprios
   (`wallpaper_engine/projects/myprojects`). O app só lê esses arquivos do disco.
 - Vídeo e Web animam dentro do app. Cena não anima fora do Wallpaper Engine: aparece a arte em resolução total ou, quando

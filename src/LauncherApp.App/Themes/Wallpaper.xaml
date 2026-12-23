@@ -23,8 +23,8 @@
     <x:Static x:Key="Theme.ShelfTitlePrefix" Member="sys:String.Empty" />
     <sys:Double x:Key="Theme.ShelfLineThickness">1</sys:Double>
     <Thickness x:Key="Theme.ShelfTitlePadding">12,3</Thickness>
-    <!--  A cor do item quase some na vitrine, para o papel de parede aparecer  -->
-    <sys:Double x:Key="Theme.HeroTintOpacity">0.25</sys:Double>
+    <!--  No Palco a arte do item ocupa a janela inteira: quase some, para o papel de parede aparecer  -->
+    <sys:Double x:Key="Theme.StageArtOpacity">0.25</sys:Double>
     <x:Static x:Key="Theme.SearchPrefix" Member="sys:String.Empty" />
 
     <DataTemplate x:Key="Theme.CoverTemplate" DataType="{x:Type vm:AppItemViewModel}">
