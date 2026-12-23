@@ -252,6 +252,11 @@ public static class ThemeManager
 
         // Fundo sempre opaco, para janelas de diálogo e telas que cobrem tudo.
         built["Theme.SolidBg"] = Brush(ThemeColors.Parse(palette["Bg"]).A == 255 ? palette["Bg"] : palette["MenuBg"]);
+
+        // No Palco o papel de parede aparece atrás do texto: precisa de um véu, a não ser que o usuário tenha escolhido o dele.
+        built["Theme.StageOverlay"] = isWallpaper && !overrides.ContainsKey("HeroOverlay")
+            ? Brush(ThemeColors.WithAlpha(WallpaperColors.Base, Math.Clamp(glass, 0.2, 0.95) * 0.8))
+            : built["Theme.HeroOverlay"];
         built["Theme.AccentColor"] = ToColor(palette["Accent"]);
 
         // Os controles do WPF-UI têm cores próprias, do tema escuro dele: aqui passam a usar as do nosso tema.

@@ -42,7 +42,7 @@
             Grid.ColumnSpan="2"
             svc:ThemeManager.Region="Vitrine"
             Visibility="Collapsed">
-            <Grid Opacity="{DynamicResource Theme.HeroTintOpacity}">
+            <Grid Opacity="{DynamicResource Theme.StageArtOpacity}">
                 <ContentPresenter Content="{Binding Selected}" ContentTemplate="{StaticResource ItemBackdrop}" />
                 <Border Background="{Binding Selected.HeroShade}">
                     <Border.OpacityMask>
@@ -56,7 +56,7 @@
                 </Border>
             </Grid>
             <views:MediaLayer Slot="Hero" />
-            <Border Background="{DynamicResource Theme.HeroOverlay}" />
+            <Border Background="{DynamicResource Theme.StageOverlay}" />
             <Border Background="{DynamicResource Theme.TextureBrush}" />
         </Grid>
 
