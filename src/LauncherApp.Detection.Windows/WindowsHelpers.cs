@@ -13,10 +13,13 @@ public static class StoreUninstaller
     }
 }
 
+/// <summary>O que um atalho .lnk abre: o arquivo, os argumentos e a pasta "Iniciar em".</summary>
+public sealed record ShortcutTarget(string Path, string? Arguments, string? WorkingDirectory);
+
 /// <summary>Resolve para onde um atalho .lnk aponta.</summary>
 public static class ShortcutResolver
 {
-    public static string? Resolve(string lnkPath)
+    public static ShortcutTarget? Resolve(string lnkPath)
     {
         var shellType = Type.GetTypeFromProgID("WScript.Shell");
         if (shellType is null)
@@ -28,7 +31,16 @@ public static class ShortcutResolver
         try
         {
             dynamic shortcut = shell.CreateShortcut(lnkPath);
-            return shortcut.TargetPath as string is { Length: > 0 } target ? target : null;
+            if (shortcut.TargetPath as string is not { Length: > 0 } target)
+            {
+                return null; // atalho de app da Microsoft Store ou de link: abre-se o próprio .lnk
+            }
+
+            var folder = shortcut.WorkingDirectory as string;
+            return new ShortcutTarget(
+                target,
+                shortcut.Arguments as string is { } args && !string.IsNullOrWhiteSpace(args) ? args.Trim() : null,
+                string.IsNullOrWhiteSpace(folder) ? null : Environment.ExpandEnvironmentVariables(folder.Trim()));
         }
         catch (System.Runtime.InteropServices.COMException)
         {

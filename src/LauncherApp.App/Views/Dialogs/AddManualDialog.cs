@@ -15,6 +15,7 @@ public static class AddManualDialog
     {
         var store = LibraryStore.Instance;
         string? exe = null;
+        string? folder = null;
 
         var pathText = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0) };
         pathText.SetResourceReference(TextBlock.ForegroundProperty, "Theme.Ink2");
@@ -34,32 +35,44 @@ public static class AddManualDialog
         }
 
         collectionBox.SelectedIndex = 0;
-        var argsBox = new Wpf.Ui.Controls.TextBox();
+        var argsBox = new Wpf.Ui.Controls.TextBox { Name = "ManualArguments" };
+        var filledArgs = "";
 
-        var pick = new Wpf.Ui.Controls.Button { Content = LocalizationService.Get("Manual_Pick"), Icon = new Wpf.Ui.Controls.SymbolIcon(Wpf.Ui.Controls.SymbolRegular.FolderOpen24) };
+        var pick = new Wpf.Ui.Controls.Button { Name = "ManualPick", Content = LocalizationService.Get("Manual_Pick"), Icon = new Wpf.Ui.Controls.SymbolIcon(Wpf.Ui.Controls.SymbolRegular.FolderOpen24) };
         pick.Click += (_, _) =>
         {
             var dialog = new OpenFileDialog
             {
                 Filter = LocalizationService.Get("Manual_Filter") + "|*.exe;*.lnk;*.bat;*.cmd",
                 CheckFileExists = true,
+                DereferenceLinks = false, // o próprio .lnk, para ler também os argumentos e a pasta dele
             };
             if (dialog.ShowDialog(Application.Current.MainWindow) != true)
             {
                 return;
             }
 
-            var chosen = dialog.FileName;
-            if (chosen.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase))
-            {
-                chosen = ShortcutResolver.Resolve(chosen) ?? chosen;
-            }
+            var picked = dialog.FileName;
+            var target = picked.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase) ? ShortcutResolver.Resolve(picked) : null;
+            var chosen = target?.Path ?? picked;
 
             exe = chosen;
+            folder = target?.WorkingDirectory;
             pathText.Text = chosen;
+
+            // Os argumentos do atalho; o que o usuário já escreveu fica.
+            if (string.IsNullOrWhiteSpace(argsBox.Text) || argsBox.Text == filledArgs)
+            {
+                filledArgs = target?.Arguments ?? "";
+                argsBox.Text = filledArgs;
+            }
+
             if (string.IsNullOrWhiteSpace(nameBox.Text))
             {
-                nameBox.Text = File.Exists(chosen) ? ShortcutResolver.FriendlyName(chosen) : Path.GetFileNameWithoutExtension(chosen);
+                // Com argumentos o nome do programa não diz o que abre ("Google Chrome"); o do atalho diz.
+                nameBox.Text = target?.Arguments is null && File.Exists(chosen)
+                    ? ShortcutResolver.FriendlyName(chosen)
+                    : Path.GetFileNameWithoutExtension(picked);
             }
         };
 
@@ -90,18 +103,19 @@ public static class AddManualDialog
             return;
         }
 
+        var args = string.IsNullOrWhiteSpace(argsBox.Text) ? null : argsBox.Text.Trim();
         var entry = new AppEntry
         {
             Source = AppSource.Manual,
-            SourceId = exe.ToLowerInvariant(),
+            SourceId = AppKeys.ManualId(exe, args),
             Name = nameBox.Text.Trim(),
             Kind = (AppKind)((ComboBoxItem)kindBox.SelectedItem).Tag,
             InstallPath = Path.GetDirectoryName(exe),
             ExePath = exe,
+            WorkingDirectory = folder,
             IconSource = exe,
             InstalledAt = DateTimeOffset.Now,
         };
-        var args = string.IsNullOrWhiteSpace(argsBox.Text) ? null : argsBox.Text.Trim();
         await store.AddManualAsync(entry, args, ((ComboBoxItem)collectionBox.SelectedItem).Tag as long?);
         store.ShowNotice(LocalizationService.Format("Notice_Added", entry.Name));
     }

@@ -19,8 +19,7 @@ public sealed class CoverService(WebArtService webArt, LibraryRepository reposit
     private const long MaxBytes = 10 * 1024 * 1024;
     private const string MissKind = "cover";
 
-    public static string CoversDir => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LauncherAPP", "covers");
+    public static string CoversDir => Path.Combine(LauncherApp.Core.AppPaths.DataDir, "covers");
 
     /// <summary>
     /// Falso quando uma busca recente já não achou capa. Também reconhece, em bibliotecas antigas, a capa que o

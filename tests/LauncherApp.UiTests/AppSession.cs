@@ -1,0 +1,158 @@
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
+using System.Text.Json;
+using FlaUI.Core;
+using FlaUI.Core.AutomationElements;
+using FlaUI.Core.Definitions;
+using FlaUI.Core.Tools;
+using FlaUI.UIA3;
+using LauncherApp.Core;
+using LauncherApp.Core.Models;
+using LauncherApp.Data;
+
+namespace LauncherApp.UiTests;
+
+/// <summary>O app aberto com uma pasta de dados só do teste: nada toca na biblioteca de quem roda, nem na internet.</summary>
+public sealed class AppSession : IDisposable
+{
+    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(60);
+    private readonly UIA3Automation _automation = new();
+    private Application? _app;
+
+    /// <param name="sources">Origens ligadas; as outras não são escaneadas.</param>
+    public AppSession(params AppSource[] sources)
+    {
+        Directory.CreateDirectory(DataDir);
+        File.WriteAllText(Path.Combine(DataDir, "settings.json"), JsonSerializer.Serialize(new
+        {
+            Language = "pt-BR",
+            DownloadCovers = false,
+            DownloadIcons = false,
+            CheckUpdates = false,
+            CloseToTray = false,
+            Hotkey = "",
+            DisabledSources = Enum.GetValues<AppSource>().Except(sources).Select(s => s.ToString()),
+        }));
+        Library = new LibraryRepository(Path.Combine(DataDir, "library.db"));
+    }
+
+    public string DataDir { get; } = Path.Combine(Path.GetTempPath(), "LauncherAPP-ui-" + Guid.NewGuid().ToString("N"));
+
+    public LibraryRepository Library { get; }
+
+    public Window Main { get; private set; } = null!;
+
+    public void Seed(params string[] names)
+    {
+        Library.Initialize();
+        foreach (var name in names)
+        {
+            Library.AddManual(new AppEntry { Source = AppSource.Manual, SourceId = name, Name = name, ExePath = $@"C:\Teste\{name}.exe" }, null, DateTimeOffset.Now);
+        }
+    }
+
+    public void Start()
+    {
+        var info = new ProcessStartInfo(AppExe()) { UseShellExecute = false };
+        info.Environment[AppPaths.DataDirVariable] = DataDir;
+        _app = Application.Launch(info);
+        Main = _app.GetMainWindow(_automation, Timeout) ?? throw new InvalidOperationException("A janela não abriu. " + CrashLog());
+    }
+
+    /// <summary>Fecha pela janela, como o usuário, e espera o processo sair.</summary>
+    public void CloseApp()
+    {
+        Main.Close();
+        Until(() => _app!.HasExited, "o app fechar");
+        _app!.Dispose();
+        _app = null;
+    }
+
+    public AutomationElement Find(string automationId, AutomationElement? inside = null) =>
+        Wait(() => (inside ?? Main).FindFirstDescendant(automationId), automationId);
+
+    public AutomationElement FindByName(string name) => Wait(() => Main.FindFirstDescendant(c => c.ByName(name)), name);
+
+    /// <summary>Escreve o caminho no seletor de arquivos do Windows e clica em Abrir.</summary>
+    public void PickFile(string path)
+    {
+        var picker = Wait(() => _automation.GetDesktop().FindFirstDescendant(c => c.ByClassName("#32770").And(c.ByProcessId(_app!.ProcessId))), "o seletor de arquivos");
+
+        // 1148 é o campo do nome e 1 é o botão Abrir, filho direto da janela (os arquivos da lista também têm números).
+        var edit = Wait(() => picker.FindFirstDescendant(c => c.ByAutomationId("1148").And(c.ByControlType(ControlType.Edit))), "o campo do nome");
+        edit.AsTextBox().Text = path;
+        Wait(() => picker.FindFirstChild("1"), "o botão Abrir").AsButton().Invoke();
+    }
+
+    /// <summary>Um controle de um diálogo do app, que é outra janela.</summary>
+    public AutomationElement FindInDialogs(string automationId) => Wait(
+        () => _automation.GetDesktop()
+            .FindAllDescendants(c => c.ByAutomationId(automationId).And(c.ByProcessId(_app!.ProcessId)))
+            .FirstOrDefault(e => e.IsEnabled),
+        automationId);
+
+    public void Until(Func<bool> condition, string what)
+    {
+        if (!Retry.WhileFalse(condition, Timeout, TimeSpan.FromMilliseconds(200), ignoreException: true).Success)
+        {
+            throw new TimeoutException($"Esperando {what}. {Details()}");
+        }
+    }
+
+    public void Dispose()
+    {
+        if (_app is { HasExited: false })
+        {
+            using var process = Process.GetProcessById(_app.ProcessId);
+            process.Kill();
+            process.WaitForExit(5000);
+        }
+
+        _app?.Dispose();
+        _automation.Dispose();
+        try
+        {
+            Directory.Delete(DataDir, recursive: true);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // arquivo ainda preso pelo app que acabou de fechar: fica na pasta temporária
+        }
+    }
+
+    private AutomationElement Wait(Func<AutomationElement?> find, string what) =>
+        Retry.WhileNull(find, Timeout, TimeSpan.FromMilliseconds(200), ignoreException: true).Result
+            ?? throw new TimeoutException($"Não apareceu: {what}. {Details()}");
+
+    /// <summary>O que estava na tela quando o teste desistiu, para entender a falha pelo log da CI.</summary>
+    private string Details()
+    {
+        try
+        {
+            var elements = _automation.GetDesktop().FindAllDescendants(c => c.ByProcessId(_app!.ProcessId)).Take(150)
+                .Select(e => $"{e.Properties.ControlType.ValueOrDefault} id='{e.Properties.AutomationId.ValueOrDefault}' nome='{e.Properties.Name.ValueOrDefault}'");
+            return CrashLog() + Environment.NewLine + string.Join(Environment.NewLine, elements);
+        }
+        catch (Exception ex)
+        {
+            return CrashLog() + " (sem a lista de elementos: " + ex.Message + ")";
+        }
+    }
+
+    private string CrashLog()
+    {
+        var log = Path.Combine(DataDir, "crash.log");
+        return File.Exists(log) ? File.ReadAllText(log) : "(sem crash.log)";
+    }
+
+    private static string AppExe([CallerFilePath] string thisFile = "")
+    {
+#if DEBUG
+        const string configuration = "Debug";
+#else
+        const string configuration = "Release";
+#endif
+        return Path.GetFullPath(Path.Combine(
+            Path.GetDirectoryName(thisFile)!, "..", "..", "src", "LauncherApp.App", "bin", configuration, "net10.0-windows10.0.19041.0", "LauncherAPP.exe"));
+    }
+}

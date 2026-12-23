@@ -22,6 +22,12 @@ public sealed class LibraryStore : ObservableObject
     private readonly WebArtService _webArt;
     private readonly CoverService _covers;
     private readonly DispatcherTimer _noticeTimer = new() { Interval = TimeSpan.FromSeconds(6) };
+    private readonly SemaphoreSlim _reloadGate = new(1);
+    private readonly HashSet<string> _uninstalled = new(StringComparer.Ordinal);
+    private Task _scan = Task.CompletedTask;
+    private bool _scanAgain;
+    private bool _fillingArt;
+    private bool _fillArtAgain;
     private bool _isScanning;
     private bool _isFirstRun;
     private DateTimeOffset? _lastScan;
@@ -115,15 +121,47 @@ public sealed class LibraryStore : ObservableObject
         await RescanAsync();
     }
 
-    public async Task RescanAsync()
+    /// <summary>
+    /// Escaneia o computador. Termina quando a lista está pronta; ícones e capas chegam depois, em segundo plano.
+    /// Pedido no meio de um escaneamento não se perde: ele roda de novo no fim.
+    /// </summary>
+    public Task RescanAsync()
     {
+        PendingRescan = false;
         if (IsScanning)
         {
-            return;
+            _scanAgain = true;
+            return _scan;
         }
 
         IsScanning = true;
-        PendingRescan = false;
+        return _scan = ScanAsync();
+    }
+
+    /// <summary>O usuário mandou desinstalar: quando não aparecer mais num escaneamento, o item sai na hora.</summary>
+    public void ExpectRemoval(string key) => _uninstalled.Add(key);
+
+    private async Task ScanAsync()
+    {
+        try
+        {
+            do
+            {
+                _scanAgain = false;
+                await ScanOnceAsync();
+            }
+            while (_scanAgain);
+        }
+        finally
+        {
+            IsScanning = false;
+        }
+
+        _ = FillArtAsync();
+    }
+
+    private async Task ScanOnceAsync()
+    {
         LastError = null;
         try
         {
@@ -142,24 +180,49 @@ public sealed class LibraryStore : ObservableObject
             LastReports = result.Sources;
             // Origem que falhou ou disco desconectado: os itens deles ficam, em vez de sumirem no próximo escaneamento.
             var keep = UnseenPolicy.Create(result.Sources, Directory.Exists);
-            await Task.Run(() => _repository.ApplyScan(result.Entries, DateTimeOffset.Now, keep));
+            var uninstalled = _uninstalled.ToHashSet(StringComparer.Ordinal);
+            await Task.Run(() => _repository.ApplyScan(result.Entries, DateTimeOffset.Now, keep, uninstalled));
             LastScan = DateTimeOffset.Now;
             await ReloadAsync();
+            _uninstalled.IntersectWith(Items.Concat(HiddenItems).Select(i => i.Key));
+        }
+        catch (Exception ex) when (IsStorageError(ex))
+        {
+            LastError = ex.Message;
+        }
+    }
 
-            if (await Task.Run(ExtractMissingIcons) > 0)
-            {
-                await ReloadAsync();
-            }
+    /// <summary>Ícones e capas que faltam, uma busca por vez, sem prender o botão de reescanear.</summary>
+    private async Task FillArtAsync()
+    {
+        if (_fillingArt)
+        {
+            _fillArtAgain = true; // um escaneamento terminou durante a busca: há itens que ela não viu
+            return;
+        }
 
-            if (await FillMissingCoversAsync() > 0)
+        _fillingArt = true;
+        try
+        {
+            do
             {
-                await ReloadAsync();
-            }
+                _fillArtAgain = false;
+                if (await Task.Run(ExtractMissingIcons) > 0)
+                {
+                    await ReloadAsync();
+                }
 
-            if (await FillWebIconsAsync() > 0)
-            {
-                await ReloadAsync();
+                if (await FillMissingCoversAsync() > 0)
+                {
+                    await ReloadAsync();
+                }
+
+                if (await FillWebIconsAsync() > 0)
+                {
+                    await ReloadAsync();
+                }
             }
+            while (_fillArtAgain);
         }
         catch (Exception ex) when (IsStorageError(ex))
         {
@@ -167,7 +230,7 @@ public sealed class LibraryStore : ObservableObject
         }
         finally
         {
-            IsScanning = false;
+            _fillingArt = false;
         }
     }
 
@@ -247,8 +310,22 @@ public sealed class LibraryStore : ObservableObject
 
     private async Task ReloadAsync()
     {
-        var (items, collections) = await Task.Run(() => (_repository.GetAll(), _repository.GetCollections()));
+        // Uma recarga por vez: sem isso, uma leitura antiga (da busca de capas) poderia aparecer por cima de uma
+        // mudança que o usuário acabou de fazer.
+        await _reloadGate.WaitAsync();
+        try
+        {
+            var (items, collections) = await Task.Run(() => (_repository.GetAll(), _repository.GetCollections()));
+            Show(items, collections);
+        }
+        finally
+        {
+            _reloadGate.Release();
+        }
+    }
 
+    private void Show(IReadOnlyList<LibraryItem> items, IReadOnlyList<Collection> collections)
+    {
         Items.Clear();
         HiddenItems.Clear();
         var byKey = new Dictionary<string, AppItemViewModel>(StringComparer.Ordinal);
@@ -315,8 +392,8 @@ public sealed class LibraryStore : ObservableObject
                     return; // não deu para procurar em tudo: tenta de novo no próximo escaneamento
                 }
 
-                await Task.Run(() => _repository.SetCover(item.Entry.Key, path));
-                if (path.Length > 0)
+                var changed = await Task.Run(() => _repository.FillCover(item.Entry.Key, path));
+                if (changed && path.Length > 0)
                 {
                     Interlocked.Increment(ref count);
                 }
@@ -369,7 +446,7 @@ public sealed class LibraryStore : ObservableObject
                 var grade = await Task.Run(() => IconGrader.Grade(item.Entry.IconSource, item.Entry.IconPath));
                 if (grade == IconGrade.Good)
                 {
-                    await Task.Run(() => _repository.SetWebIcon(item.Entry.Key, ""));
+                    await Task.Run(() => _repository.FillWebIcon(item.Entry.Key, ""));
                     if (!string.IsNullOrEmpty(item.WebIcon))
                     {
                         Interlocked.Increment(ref count);
@@ -380,7 +457,7 @@ public sealed class LibraryStore : ObservableObject
 
                 if (settings.DownloadIcons && await _webArt.FindIconAsync(item, settings, grade) is { } path)
                 {
-                    await Task.Run(() => _repository.SetWebIcon(item.Entry.Key, path));
+                    await Task.Run(() => _repository.FillWebIcon(item.Entry.Key, path));
                     Interlocked.Increment(ref count);
                 }
             }

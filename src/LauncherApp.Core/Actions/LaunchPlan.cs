@@ -4,7 +4,8 @@ using LauncherApp.Core.Text;
 namespace LauncherApp.Core.Actions;
 
 /// <summary>O que o Windows deve executar: um arquivo com argumentos, ou um link (steam://, shell:...).</summary>
-public sealed record ProcessCommand(string FileName, string Arguments = "", bool UseShell = true, bool Elevate = false);
+/// <param name="WorkingDirectory">Pasta de trabalho do programa; null para links e quando não dá para saber.</param>
+public sealed record ProcessCommand(string FileName, string Arguments = "", bool UseShell = true, bool Elevate = false, string? WorkingDirectory = null);
 
 /// <summary>
 /// Decide como executar cada ação de um item, sem executar nada. A execução fica no app,
@@ -24,10 +25,12 @@ public static class LaunchPlan
         {
             // GOG e Riot gravam a linha de comando completa ("C:\jogo.exe" -arg).
             var (file, args) = SplitCommandLine(entry.LaunchUri);
-            return new ProcessCommand(file, Join(args, launchArgs), Elevate: elevate);
+            return new ProcessCommand(file, Join(args, launchArgs), Elevate: elevate, WorkingDirectory: WorkingDirectory(entry, file));
         }
 
-        return string.IsNullOrWhiteSpace(entry.ExePath) ? null : new ProcessCommand(entry.ExePath, launchArgs?.Trim() ?? "", Elevate: elevate);
+        return string.IsNullOrWhiteSpace(entry.ExePath)
+            ? null
+            : new ProcessCommand(entry.ExePath, launchArgs?.Trim() ?? "", Elevate: elevate, WorkingDirectory: WorkingDirectory(entry, entry.ExePath));
     }
 
     /// <summary>Se a opção "executar como administrador" faz sentido (abre um arquivo, não um link).</summary>
@@ -71,6 +74,7 @@ public static class LaunchPlan
             args = System.Text.RegularExpressions.Regex.Replace(args, @"(?i)(^|\s)/I(\s*\{)", "$1/X$2");
         }
 
+        // Sem pasta de trabalho: um desinstalador aberto dentro da pasta do programa impediria o Windows de apagá-la.
         return new ProcessCommand(file, args, UseShell: true);
     }
 
@@ -98,6 +102,26 @@ public static class LaunchPlan
     /// <summary>Rótulo da origem para o botão "Abrir no ...". Null quando não há launcher.</summary>
     public static AppSource? OriginLauncher(AppEntry entry) =>
         string.IsNullOrWhiteSpace(entry.OriginUri) ? null : entry.Source;
+
+    /// <summary>
+    /// A pasta que o atalho pedia ou, sem ela, a do próprio arquivo. Sem isso o Windows usa a pasta do LauncherAPP, e
+    /// programas que leem arquivos ao lado do .exe não os encontram. Um .lnk ou .url já diz a sua.
+    /// </summary>
+    private static string? WorkingDirectory(AppEntry entry, string file)
+    {
+        if (!string.IsNullOrWhiteSpace(entry.WorkingDirectory))
+        {
+            return entry.WorkingDirectory.Trim();
+        }
+
+        var isLink = file.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase) || file.EndsWith(".url", StringComparison.OrdinalIgnoreCase);
+        if (isLink || PathText.Directory(file) is not { } dir)
+        {
+            return null;
+        }
+
+        return dir.EndsWith(':') ? dir + "\\" : dir; // "D:" sozinho é a pasta atual do disco, não a raiz
+    }
 
     private static bool IsUri(string text) =>
         text.Contains("://", StringComparison.Ordinal) || text.StartsWith("shell:", StringComparison.OrdinalIgnoreCase)

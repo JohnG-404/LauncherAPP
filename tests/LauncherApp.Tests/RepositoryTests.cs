@@ -42,6 +42,67 @@ public class RepositoryTests
     }
 
     [Fact]
+    public void Uninstalled_item_leaves_in_the_first_scan_without_it()
+    {
+        using var temp = new TempDir();
+        var repo = new LibraryRepository(Path.Combine(temp.Path, "library.db"));
+        repo.Initialize();
+        repo.ApplyScan([Game("1", "A"), Game("2", "B"), Game("3", "C")], Now);
+        var uninstalled = new HashSet<string> { "steam:1", "steam:2" };
+
+        // O "1" ainda aparece (desinstalação cancelada ou no meio): fica. O "3" sumiu sozinho: só é marcado.
+        Assert.Equal(new ApplyScanResult(0, 1, 1, 1), repo.ApplyScan([Game("1", "A")], Now, uninstalled: uninstalled));
+        Assert.Equal([("1", false), ("3", true)], repo.GetAll().Select(i => (i.Entry.SourceId, i.Missing)));
+    }
+
+    [Fact]
+    public void Uninstalled_item_stays_when_its_source_could_not_be_read()
+    {
+        using var temp = new TempDir();
+        var repo = new LibraryRepository(Path.Combine(temp.Path, "library.db"));
+        repo.Initialize();
+        repo.ApplyScan([Game("1", "A")], Now);
+
+        repo.ApplyScan([], Now, (_, _) => true, new HashSet<string> { "steam:1" });
+        Assert.False(repo.GetAll().Single().Missing);
+    }
+
+    [Fact]
+    public void Automatic_art_never_replaces_what_the_user_chose_meanwhile()
+    {
+        using var temp = new TempDir();
+        var repo = new LibraryRepository(Path.Combine(temp.Path, "library.db"));
+        repo.Initialize();
+        repo.ApplyScan([Game("1", "A"), Game("2", "B"), Game("3", "C")], Now);
+        repo.SetCover("steam:1", "minha.png");
+        repo.SetCover("steam:2", "", removedByUser: true);
+        repo.SetWebIcon("steam:1", "meu.png", byUser: true);
+
+        Assert.False(repo.FillCover("steam:1", "auto.png"));
+        Assert.False(repo.FillCover("steam:2", "auto.png"));
+        Assert.True(repo.FillCover("steam:3", ""));
+        Assert.True(repo.FillCover("steam:3", "auto.png"));
+        Assert.False(repo.FillWebIcon("steam:1", "auto.png"));
+        Assert.True(repo.FillWebIcon("steam:3", "auto.png"));
+
+        var items = repo.GetAll();
+        Assert.Equal(["minha.png", "", "auto.png"], items.Select(i => i.CoverPath));
+        Assert.Equal(["meu.png", null, "auto.png"], items.Select(i => i.WebIcon));
+        Assert.False(items[2].NeedsIconCheck);
+    }
+
+    [Fact]
+    public void Shortcut_folder_is_stored()
+    {
+        using var temp = new TempDir();
+        var repo = new LibraryRepository(Path.Combine(temp.Path, "library.db"));
+        repo.Initialize();
+        repo.AddManual(new AppEntry { Source = AppSource.Manual, SourceId = "x", Name = "X", ExePath = @"C:\X\x.exe", WorkingDirectory = @"D:\Dados" }, "-a", Now);
+
+        Assert.Equal(@"D:\Dados", repo.GetAll().Single().Entry.WorkingDirectory);
+    }
+
+    [Fact]
     public void Favorites_survive_rescans_and_icon_resets_when_source_changes()
     {
         using var temp = new TempDir();
@@ -113,6 +174,7 @@ public class RepositoryTests
             db.Open();
             using var cmd = db.CreateCommand();
             cmd.CommandText = """
+                ALTER TABLE apps DROP COLUMN working_dir;
                 ALTER TABLE app_prefs DROP COLUMN run_as_admin;
                 ALTER TABLE app_prefs DROP COLUMN cover_path;
                 ALTER TABLE app_prefs DROP COLUMN play_seconds;
@@ -222,8 +284,8 @@ public class RepositoryTests
         Assert.Single(repo.GetAll());
     }
 
-    /// <summary>Tira o que a v4 acrescentou.</summary>
-    private const string V3 = "ALTER TABLE app_prefs DROP COLUMN web_icon_by_user; ALTER TABLE app_prefs DROP COLUMN icon_rules; ALTER TABLE app_prefs DROP COLUMN cover_removed; ";
+    /// <summary>Tira o que a v4 e a v5 acrescentaram.</summary>
+    private const string V3 = "ALTER TABLE apps DROP COLUMN working_dir; ALTER TABLE app_prefs DROP COLUMN web_icon_by_user; ALTER TABLE app_prefs DROP COLUMN icon_rules; ALTER TABLE app_prefs DROP COLUMN cover_removed; ";
 
     [Fact]
     public void Upgrade_to_v4_rechecks_icons_but_keeps_the_current_one()

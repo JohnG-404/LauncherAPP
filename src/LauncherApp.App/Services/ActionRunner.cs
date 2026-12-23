@@ -35,6 +35,9 @@ public static class ActionRunner
         var store = LibraryStore.Instance;
         var raw = item.Item.Entry.UninstallCommand;
 
+        // Desinstalado por aqui: sai da lista no primeiro escaneamento em que não aparecer.
+        store.ExpectRemoval(item.Key);
+
         if (raw?.StartsWith("appx:", StringComparison.OrdinalIgnoreCase) == true)
         {
             try
@@ -43,11 +46,13 @@ public static class ActionRunner
                 if (error is not null)
                 {
                     store.ShowNotice(LocalizationService.Format("Notice_UninstallFailed", item.Name, error));
+                    return;
                 }
             }
             catch (Exception ex) when (ex is UnauthorizedAccessException or System.Runtime.InteropServices.COMException)
             {
                 store.ShowNotice(LocalizationService.Format("Notice_UninstallFailed", item.Name, ex.Message));
+                return;
             }
 
             await store.RescanAsync();
@@ -89,11 +94,12 @@ public static class ActionRunner
             // Processo sem handle (já entregue a outro): segue.
         }
 
-        await store.RescanAsync();
-
         // Muitos desinstaladores (NSIS, Inno) se copiam para a pasta temporária e o processo aberto fecha na hora,
-        // antes de desinstalar. Reescaneia de novo quando a janela voltar ao foco, depois que a janela deles fechar.
+        // antes de desinstalar. Reescaneia de novo quando a janela voltar ao foco, depois que a janela deles fechar,
+        // mesmo que isso aconteça com este escaneamento ainda em andamento.
+        var scan = store.RescanAsync();
         store.PendingRescan = true;
+        await scan;
     }
 
     /// <returns>O processo iniciado, quando dá para acompanhar (um .exe); null para links ou erro.</returns>
@@ -106,6 +112,11 @@ public static class ActionRunner
         }
 
         var info = new ProcessStartInfo(command.FileName, command.Arguments) { UseShellExecute = command.UseShell || command.Elevate };
+        if (command.WorkingDirectory is { } folder && Directory.Exists(folder))
+        {
+            info.WorkingDirectory = folder;
+        }
+
         if (command.Elevate)
         {
             info.Verb = "runas";

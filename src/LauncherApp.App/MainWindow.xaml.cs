@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Navigation;
 using LauncherApp.App.Services;
 using LauncherApp.App.Views;
+using LauncherApp.Core.Windowing;
 using Wpf.Ui.Controls;
 
 namespace LauncherApp.App;
@@ -21,9 +22,13 @@ public partial class MainWindow : FluentWindow
     private Core.Updates.UpdateInfo? _pendingUpdate;
     private string? _appliedHotkey;
 
+    /// <summary>Normal ou maximizada: para onde a janela volta depois de minimizada ou escondida.</summary>
+    private WindowState _openState = WindowState.Normal;
+
     public MainWindow()
     {
         InitializeComponent();
+        RestorePlacement();
 
         // Sem histórico: a lateral é a única navegação (Backspace e botão "voltar" do mouse não trocam de página).
         ContentFrame.Navigated += (_, _) =>
@@ -41,8 +46,15 @@ public partial class MainWindow : FluentWindow
             }
         };
 
-        // Desinstalação entregue a um launcher (Steam, Epic...): reescaneia quando o usuário volta para cá.
-        StateChanged += (_, _) => UpdatePaused();
+        StateChanged += (_, _) =>
+        {
+            if (WindowState != WindowState.Minimized)
+            {
+                _openState = WindowState;
+            }
+
+            UpdatePaused();
+        };
         IsVisibleChanged += (_, _) => UpdatePaused();
 
         SourceInitialized += (_, _) =>
@@ -53,6 +65,7 @@ public partial class MainWindow : FluentWindow
             App.Settings.Changed += (_, _) => ApplyHotkey();
         };
 
+        // Desinstalação entregue a um launcher (Steam, Epic...): reescaneia quando o usuário volta para cá.
         Activated += async (_, _) =>
         {
             MediaService.Instance.WindowActivated();
@@ -73,12 +86,13 @@ public partial class MainWindow : FluentWindow
     /// <summary>Aberto pelo "Iniciar com o Windows": cria a janela sem mostrar, só o ícone na bandeja.</summary>
     public void StartInTray()
     {
+        var openState = _openState;
         WindowState = WindowState.Minimized;
         ShowInTaskbar = false;
         Show();
         Hide();
         ShowInTaskbar = true;
-        WindowState = WindowState.Normal;
+        WindowState = openState;
     }
 
     /// <summary>Traz a janela para a frente (bandeja, atalho global ou outra cópia aberta).</summary>
@@ -87,7 +101,7 @@ public partial class MainWindow : FluentWindow
         Show();
         if (WindowState == WindowState.Minimized)
         {
-            WindowState = WindowState.Normal;
+            WindowState = _openState;
         }
 
         Activate();
@@ -101,8 +115,53 @@ public partial class MainWindow : FluentWindow
         }
     }
 
+    /// <summary>
+    /// Abre onde a janela foi deixada. Sem posição guardada, ou se ela ficou num monitor que não existe mais, abre no
+    /// centro do principal.
+    /// </summary>
+    private void RestorePlacement()
+    {
+        if (App.Settings.Current.Window is not { } saved)
+        {
+            return;
+        }
+
+        // A janela usa unidades do WPF; os monitores vêm em pixels.
+        var primary = System.Windows.Forms.Screen.PrimaryScreen?.Bounds.Width ?? 0;
+        var scale = primary > 0 && SystemParameters.PrimaryScreenWidth > 0 ? primary / SystemParameters.PrimaryScreenWidth : 1;
+        var monitors = System.Windows.Forms.Screen.AllScreens.Select(s => s.WorkingArea)
+            .Select(a => new WindowBounds(a.Left / scale, a.Top / scale, a.Width / scale, a.Height / scale));
+        if (saved.Bounds?.FitTo(monitors, MinWidth, MinHeight) is { } bounds)
+        {
+            WindowStartupLocation = WindowStartupLocation.Manual;
+            Left = bounds.Left;
+            Top = bounds.Top;
+            Width = bounds.Width;
+            Height = bounds.Height;
+        }
+
+        if (saved.Maximized)
+        {
+            _openState = WindowState.Maximized;
+            WindowState = WindowState.Maximized;
+        }
+    }
+
+    /// <summary>Guarda a posição antes de esconder ou fechar. Já escondida, vale a que foi guardada ao esconder.</summary>
+    private void SavePlacement()
+    {
+        if (!IsVisible || RestoreBounds is not { IsEmpty: false } r)
+        {
+            return;
+        }
+
+        var window = new WindowSettings(new WindowBounds(r.Left, r.Top, r.Width, r.Height), _openState == WindowState.Maximized);
+        App.Settings.TrySave(App.Settings.Current with { Window = window });
+    }
+
     protected override void OnClosing(CancelEventArgs e)
     {
+        SavePlacement();
         if (!_exiting && App.Settings.Current.CloseToTray && _tray is not null)
         {
             e.Cancel = true;
@@ -137,6 +196,7 @@ public partial class MainWindow : FluentWindow
     {
         if (IsVisible && IsActive && WindowState != WindowState.Minimized)
         {
+            SavePlacement();
             Hide();
         }
         else
@@ -164,7 +224,7 @@ public partial class MainWindow : FluentWindow
 
     private async Task CheckUpdatesAsync()
     {
-        if (!App.Settings.Current.CheckUpdates || await Updater.CheckAsync() is not { } update)
+        if (!App.Settings.Current.CheckUpdates || (await Updater.CheckAsync()).Update is not { } update)
         {
             return;
         }

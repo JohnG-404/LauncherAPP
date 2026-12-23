@@ -195,9 +195,9 @@ public partial class SettingsPage : Page
     private async void OnCheckNow(object sender, RoutedEventArgs e)
     {
         UpdateText.Text = LocalizationService.Get("Update_Checking");
-        var update = await Updater.CheckAsync();
-        UpdateText.Text = update is null
-            ? LocalizationService.Format("Update_UpToDate", Updater.Current.ToString(3))
+        var (update, failed) = await Updater.CheckAsync();
+        UpdateText.Text = failed ? LocalizationService.Get("Update_CheckFailed")
+            : update is null ? LocalizationService.Format("Update_UpToDate", Updater.Current.ToString(3))
             : LocalizationService.Format("Update_Available", update.Version.ToString(3));
         if (update is not null && Window.GetWindow(this) is MainWindow main)
         {

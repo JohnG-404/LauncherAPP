@@ -24,8 +24,7 @@ public sealed class IconCache(string cacheDir)
     /// </summary>
     private const int SmallIcon = 48;
 
-    public static string DefaultDir => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LauncherAPP", "icons");
+    public static string DefaultDir => Path.Combine(LauncherApp.Core.AppPaths.DataDir, "icons");
 
     /// <summary>O PNG foi gerado pela versão atual do extrator e o programa não mudou depois disso.</summary>
     public static bool IsCurrent(string? iconPath, string iconSource) =>

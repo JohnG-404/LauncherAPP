@@ -74,8 +74,7 @@ public sealed class MediaService
 
     public static MediaService Instance { get; } = new();
 
-    public static string MediaDir => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LauncherAPP", "media");
+    public static string MediaDir => Path.Combine(LauncherApp.Core.AppPaths.DataDir, "media");
 
     /// <summary>Algo mudou: o que mostrar ou se deve pausar.</summary>
     public event EventHandler? Changed;

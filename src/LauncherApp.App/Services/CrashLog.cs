@@ -13,8 +13,7 @@ public static class CrashLog
 {
     private static int _shown;
 
-    public static string Path => System.IO.Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LauncherAPP", "crash.log");
+    public static string Path => System.IO.Path.Combine(LauncherApp.Core.AppPaths.DataDir, "crash.log");
 
     /// <summary>Registra os ganchos. Chamado antes de qualquer XAML ser carregado.</summary>
     public static void Install(Application app)

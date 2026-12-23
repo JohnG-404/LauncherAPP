@@ -24,6 +24,9 @@ public sealed record AppEntry
 
     public string? ExePath { get; init; }
 
+    /// <summary>Pasta "Iniciar em" do atalho de onde o item veio; null usa a do executável.</summary>
+    public string? WorkingDirectory { get; init; }
+
     /// <summary>Como abrir quando não é um exe direto (ex.: steam://rungameid/570).</summary>
     public string? LaunchUri { get; init; }
 
