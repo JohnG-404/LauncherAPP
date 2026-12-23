@@ -29,7 +29,7 @@
         <Grid
             x:Name="Ring"
             Width="138"
-            Height="204"
+            Height="226"
             ToolTip="{Binding Tooltip}">
             <Border
                 Margin="4,10,4,2"
