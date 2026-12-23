@@ -1,0 +1,18 @@
+﻿LauncherAPP has no accounts, ads or telemetry. Your library stays on your computer.
+
+To show covers and icons, the app sends names of games, apps and publishers to these services, as needed:
+
+- Steam
+- Wikipedia, Wikidata and Wikimedia Commons
+- Dashboard Icons (cdn.jsdelivr.net)
+- SteamGridDB, only if you enter a key
+- The official site of the app or its publisher (just the visit)
+
+To look for updates, the app contacts GitHub on startup and every hour, sending the installed version.
+
+As with any internet access, these services also see your IP address.
+
+You can turn this off in a later step or, afterwards, in Settings.
+
+Full privacy policy (in Portuguese):
+https://github.com/JohnG-404/LauncherAPP/blob/main/docs/privacidade.md

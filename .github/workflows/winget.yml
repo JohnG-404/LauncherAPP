@@ -1,0 +1,48 @@
+name: WinGet
+
+# Preenche os manifestos de winget/ para uma release já publicada e testa: valida, instala e desinstala com o winget.
+# Não envia nada ao repositório do WinGet; os arquivos prontos ficam nos artefatos (veja docs/winget.md).
+on:
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        required: true
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Versão já publicada, como 1.6.0 (vazio = a mais recente)
+        type: string
+  pull_request:
+    paths: ["winget/**", "tools/winget-*.ps1", ".github/workflows/winget.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  manifest:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Preencher os manifestos
+        id: manifest
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          $version = if ($env:VERSION) { $env:VERSION } else { (gh release view --json tagName --jq .tagName).TrimStart('v') }
+          $folder = tools/winget-manifest.ps1 -Version $version
+          Get-ChildItem $folder | ForEach-Object { "--- $($_.Name)"; Get-Content $_ }
+          "folder=$folder" >> $env:GITHUB_OUTPUT
+          "version=$version" >> $env:GITHUB_OUTPUT
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: winget-${{ steps.manifest.outputs.version }}
+          path: dist/winget/
+
+      - name: Testar com o winget
+        shell: pwsh
+        run: tools/winget-test.ps1 -Manifest '${{ steps.manifest.outputs.folder }}' -Version '${{ steps.manifest.outputs.version }}'

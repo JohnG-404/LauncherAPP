@@ -28,6 +28,8 @@ Em **Configurações**, desligue:
 - "Buscar ícones na internet quando o do PC é pequeno ou genérico"
 - "Procurar atualizações ao abrir e de hora em hora"
 
+Na primeira instalação, o instalador também mostra um resumo desta página e deixa desmarcar esses acessos.
+
 As três opções vêm ligadas, e o primeiro escaneamento já pode fazer buscas. Com elas desligadas, o app só faz esses acessos
 quando você pede, em "Procurar agora" ou "Buscar ícone na internet".
 

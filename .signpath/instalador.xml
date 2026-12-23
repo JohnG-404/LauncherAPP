@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- O instalador completo e, a partir da 1.7, o de atualização.
+     É a configuração "instalador" do projeto no SignPath; ao mudar aqui, atualize lá (docs/assinatura.md). -->
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <parameters>
+    <parameter name="version" required="true" />
+  </parameters>
+  <zip-file>
+    <pe-file-set product-name="LauncherAPP" product-version="${version}">
+      <include path="LauncherAPP-*-setup.exe" />
+      <include path="LauncherAPP-*-update-*.exe" min-matches="0" max-matches="unbounded" />
+      <for-each>
+        <authenticode-sign />
+      </for-each>
+    </pe-file-set>
+  </zip-file>
+</artifact-configuration>

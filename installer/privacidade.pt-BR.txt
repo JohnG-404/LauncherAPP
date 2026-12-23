@@ -1,0 +1,18 @@
+﻿O LauncherAPP não tem conta, anúncios nem telemetria. A biblioteca fica no seu computador.
+
+Para mostrar capas e ícones, o app envia nomes de jogos, de aplicativos e de fabricantes a estes serviços, conforme o caso:
+
+- Steam
+- Wikipedia, Wikidata e Wikimedia Commons
+- Dashboard Icons (cdn.jsdelivr.net)
+- SteamGridDB, só se você informar uma chave
+- Site oficial do aplicativo ou do fabricante (só a visita)
+
+Para procurar atualizações, o app consulta o GitHub ao abrir e de hora em hora, enviando a versão instalada.
+
+Como em qualquer acesso à internet, esses serviços também veem o seu endereço IP.
+
+Você pode desligar esses acessos mais adiante, nesta instalação, ou, depois, em Configurações.
+
+Política de privacidade completa:
+https://github.com/JohnG-404/LauncherAPP/blob/main/docs/privacidade.md
