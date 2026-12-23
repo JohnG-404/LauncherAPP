@@ -190,6 +190,12 @@ public sealed class AppItemViewModel(LibraryItem item, ArtStamp art = default) :
         }
     }
 
+    private const int BackdropWidth = 16;
+    private ImageSource? _coverBackdrop;
+
+    /// <summary>A capa reduzida a poucos pixels: ampliada de volta, vira o fundo borrado do card sem o custo de um efeito.</summary>
+    public ImageSource? CoverBackdrop => _coverBackdrop ??= Cover is null ? null : LoadIcon(Item.CoverPath, BackdropWidth);
+
     /// <summary>Troca os dados pelos da recarga. Sem mudança, nada acontece: o card nem é redesenhado.</summary>
     public void Update(LibraryItem item, ArtStamp art)
     {
@@ -210,6 +216,7 @@ public sealed class AppItemViewModel(LibraryItem item, ArtStamp art = default) :
         if (old.CoverPath != item.CoverPath || oldArt.Cover != art.Cover)
         {
             _cover = null;
+            _coverBackdrop = null;
             _coverLoaded = false;
         }
 
@@ -230,7 +237,10 @@ public sealed class AppItemViewModel(LibraryItem item, ArtStamp art = default) :
             return;
         }
 
-        var (newIcon, newCover) = await Task.Run(() => (icon ? LoadIcon(current.DisplayIcon) : null, cover ? LoadIcon(current.CoverPath, CoverWidth) : null));
+        var (newIcon, newCover, newBackdrop) = await Task.Run(() => (
+            icon ? LoadIcon(current.DisplayIcon) : null,
+            cover ? LoadIcon(current.CoverPath, CoverWidth) : null,
+            cover ? LoadIcon(current.CoverPath, BackdropWidth) : null));
         if (current != Item || stamp != _art)
         {
             return; // mudou enquanto lia
@@ -245,6 +255,7 @@ public sealed class AppItemViewModel(LibraryItem item, ArtStamp art = default) :
         if (!_coverLoaded)
         {
             _cover = newCover;
+            _coverBackdrop = newBackdrop;
             _coverLoaded = true;
         }
     }

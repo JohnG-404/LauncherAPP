@@ -191,12 +191,22 @@
                         Color="Black" />
                 </Image.Effect>
             </Image>
-            <!--  Capa do jogo (Steam ou escolhida pelo usuário): cobre a arte inteira  -->
-            <Image
-                x:Name="CoverImage"
-                RenderOptions.BitmapScalingMode="HighQuality"
-                Source="{Binding Cover}"
-                Stretch="UniformToFill" />
+            <!--
+                Capa do jogo (Steam ou escolhida pelo usuário): sempre inteira, porque o título costuma ficar na borda.
+                O que sobra da área é preenchido com a própria capa, borrada e escurecida.
+            -->
+            <Grid x:Name="CoverLayer" Visibility="Collapsed">
+                <Image
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    Source="{Binding CoverBackdrop}"
+                    Stretch="UniformToFill" />
+                <Border Background="#59000000" />
+                <Image
+                    RenderOptions.BitmapScalingMode="HighQuality"
+                    Source="{Binding Cover}"
+                    Stretch="Uniform" />
+            </Grid>
         </Grid>
         <DataTemplate.Triggers>
             <DataTrigger Binding="{Binding Icon}" Value="{x:Null}">
@@ -204,6 +214,7 @@
             </DataTrigger>
             <DataTrigger Binding="{Binding Cover, Converter={x:Static vm:NotNullConverter.Instance}}" Value="True">
                 <Setter TargetName="IconImage" Property="Visibility" Value="Collapsed" />
+                <Setter TargetName="CoverLayer" Property="Visibility" Value="Visible" />
                 <Setter TargetName="Initials" Property="Visibility" Value="Collapsed" />
             </DataTrigger>
             <DataTrigger Binding="{Binding Icon, Converter={x:Static vm:NotNullConverter.Instance}}" Value="True">

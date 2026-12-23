@@ -159,6 +159,26 @@ public class RepositoryTests
     }
 
     [Fact]
+    public void Opening_counts_as_use_and_an_older_session_does_not_take_its_place()
+    {
+        using var temp = new TempDir();
+        var repo = new LibraryRepository(Path.Combine(temp.Path, "library.db"));
+        repo.Initialize();
+        repo.ApplyScan([Game("1", "A")], Now);
+
+        repo.RecordPlay("steam:1", Now, TimeSpan.Zero); // só abriu: já é recente, sem tempo de uso
+        var item = repo.GetAll().Single();
+        Assert.Equal(Now, item.LastPlayed);
+        Assert.Equal(TimeSpan.Zero, item.PlayTime);
+
+        // A sessão termina depois de outra abertura, mas começou antes: soma o tempo e a data mais nova fica.
+        repo.RecordPlay("steam:1", Now.AddHours(-3), TimeSpan.FromMinutes(20));
+        item = repo.GetAll().Single();
+        Assert.Equal(Now, item.LastPlayed);
+        Assert.Equal(TimeSpan.FromMinutes(20), item.PlayTime);
+    }
+
+    [Fact]
     public void Version_1_database_is_upgraded_without_losing_favorites()
     {
         using var temp = new TempDir();

@@ -30,7 +30,7 @@
         <Border
             x:Name="Ring"
             Width="138"
-            Height="204"
+            Height="241"
             Padding="3"
             BorderBrush="Transparent"
             BorderThickness="4"

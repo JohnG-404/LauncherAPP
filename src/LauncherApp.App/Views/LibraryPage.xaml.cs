@@ -152,7 +152,7 @@ public partial class LibraryPage : Page
             if (!e.IsRepeat)
             {
                 await ItemActions.HideAsync(item);
-                await Dispatcher.InvokeAsync(() => FocusCover(place.Row, place.Column), DispatcherPriority.Loaded);
+                await Dispatcher.InvokeAsync(() => FocusCover(NearestCovers(place.Row), place.Column), DispatcherPriority.Loaded);
             }
 
             return;
@@ -204,6 +204,9 @@ public partial class LibraryPage : Page
 
         return null;
     }
+
+    /// <summary>A própria fileira ou, se ela acabou (era a última capa), a de capas mais perto acima dela; -1 sem nenhuma.</summary>
+    private int NearestCovers(int row) => ViewModel.Rows.Take(row + 1).ToList().FindLastIndex(r => r is CoverRow);
 
     /// <summary>Foca uma capa e a leva para a vitrine; se a fileira não está desenhada, rola até ela antes.</summary>
     private void FocusCover(int row, int column)

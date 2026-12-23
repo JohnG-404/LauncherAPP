@@ -10,6 +10,9 @@ using LauncherApp.Core;
 using LauncherApp.Core.Models;
 using LauncherApp.Data;
 
+// O app só abre uma vez por usuário: dois testes ao mesmo tempo disputariam a mesma janela.
+[assembly: CollectionBehavior(DisableTestParallelization = true)]
+
 namespace LauncherApp.UiTests;
 
 /// <summary>O app aberto com uma pasta de dados só do teste: nada toca na biblioteca de quem roda, nem na internet.</summary>
@@ -17,28 +20,23 @@ public sealed class AppSession : IDisposable
 {
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(60);
     private readonly UIA3Automation _automation = new();
+    private readonly AppSource[] _sources;
     private Application? _app;
 
     /// <param name="sources">Origens ligadas; as outras não são escaneadas.</param>
     public AppSession(params AppSource[] sources)
     {
         Directory.CreateDirectory(DataDir);
-        File.WriteAllText(Path.Combine(DataDir, "settings.json"), JsonSerializer.Serialize(new
-        {
-            Language = "pt-BR",
-            DownloadCovers = false,
-            DownloadIcons = false,
-            CheckUpdates = false,
-            CloseToTray = false,
-            Hotkey = "",
-            DisabledSources = Enum.GetValues<AppSource>().Except(sources).Select(s => s.ToString()),
-        }));
+        _sources = sources;
         Library = new LibraryRepository(Path.Combine(DataDir, "library.db"));
     }
 
     public string DataDir { get; } = Path.Combine(Path.GetTempPath(), "LauncherAPP-ui-" + Guid.NewGuid().ToString("N"));
 
     public LibraryRepository Library { get; }
+
+    /// <summary>Tema com que o app abre pela primeira vez; null deixa o padrão.</summary>
+    public string? Theme { get; init; }
 
     public Window Main { get; private set; } = null!;
 
@@ -53,10 +51,38 @@ public sealed class AppSession : IDisposable
 
     public void Start()
     {
+        WriteFirstSettings();
         var info = new ProcessStartInfo(AppExe()) { UseShellExecute = false };
         info.Environment[AppPaths.DataDirVariable] = DataDir;
         _app = Application.Launch(info);
         Main = _app.GetMainWindow(_automation, Timeout) ?? throw new InvalidOperationException("A janela não abriu. " + CrashLog());
+    }
+
+    /// <summary>Só na primeira abertura: depois vale o que o próprio app salvou.</summary>
+    private void WriteFirstSettings()
+    {
+        var file = Path.Combine(DataDir, "settings.json");
+        if (File.Exists(file))
+        {
+            return;
+        }
+
+        var settings = new Dictionary<string, object>
+        {
+            ["Language"] = "pt-BR",
+            ["DownloadCovers"] = false,
+            ["DownloadIcons"] = false,
+            ["CheckUpdates"] = false,
+            ["CloseToTray"] = false,
+            ["Hotkey"] = "",
+            ["DisabledSources"] = Enum.GetValues<AppSource>().Except(_sources).Select(s => s.ToString()),
+        };
+        if (Theme is not null)
+        {
+            settings["Appearance"] = new { MainTheme = Theme };
+        }
+
+        File.WriteAllText(file, JsonSerializer.Serialize(settings));
     }
 
     /// <summary>Fecha pela janela, como o usuário, e espera o processo sair.</summary>
@@ -91,9 +117,14 @@ public sealed class AppSession : IDisposable
             .FirstOrDefault(e => e.IsEnabled),
         automationId);
 
-    public void Until(Func<bool> condition, string what)
+    /// <summary>Um item de um menu aberto, que é uma janela à parte.</summary>
+    public AutomationElement FindInPopups(string name) => Wait(
+        () => _automation.GetDesktop().FindFirstDescendant(c => c.ByName(name).And(c.ByControlType(ControlType.MenuItem)).And(c.ByProcessId(_app!.ProcessId))),
+        name);
+
+    public void Until(Func<bool> condition, string what, TimeSpan? timeout = null)
     {
-        if (!Retry.WhileFalse(condition, Timeout, TimeSpan.FromMilliseconds(200), ignoreException: true).Success)
+        if (!Retry.WhileFalse(condition, timeout ?? Timeout, TimeSpan.FromMilliseconds(200), ignoreException: true).Success)
         {
             throw new TimeoutException($"Esperando {what}. {Details()}");
         }
