@@ -22,7 +22,7 @@ $date = ([datetime]$date).ToUniversalTime().ToString('yyyy-MM-dd')
 $folder = Join-Path $root "dist/winget/manifests/j/JohnG-404/LauncherAPP/$Version"
 New-Item $folder -ItemType Directory -Force | Out-Null
 Get-ChildItem (Join-Path $root 'winget') -Filter *.yaml | ForEach-Object {
-    $text = (Get-Content $_ -Raw -Encoding utf8).Replace('{{VERSION}}', $Version).Replace('{{SHA256}}', $hash).Replace('{{DATE}}', $date)
+    $text = (Get-Content $_ -Raw -Encoding utf8).Replace("`r`n", "`n").Replace('{{VERSION}}', $Version).Replace('{{SHA256}}', $hash).Replace('{{DATE}}', $date)
     [IO.File]::WriteAllText((Join-Path $folder $_.Name), $text)
 }
 $folder

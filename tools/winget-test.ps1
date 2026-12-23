@@ -15,6 +15,8 @@ $exe = "$env:LOCALAPPDATA\Programs\LauncherAPP\LauncherAPP.exe"
 Invoke-Winget --version
 Invoke-Winget settings --enable LocalManifestFiles
 Invoke-Winget validate --manifest $Manifest
+# Só informa: mostra se já há um pacote com este nome no WinGet.
+winget search LauncherAPP --accept-source-agreements --disable-interactivity | Out-Host
 Invoke-Winget install --manifest $Manifest --accept-package-agreements --accept-source-agreements --disable-interactivity
 if (-not (Test-Path $exe)) { throw "O app não foi instalado em $exe" }
 
