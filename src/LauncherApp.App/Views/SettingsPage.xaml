@@ -41,6 +41,7 @@
             <TextBlock Style="{StaticResource SectionTitle}" Text="{DynamicResource Settings_Language}" />
             <ComboBox
                 x:Name="LanguageBox"
+                AutomationProperties.Name="{DynamicResource Settings_Language}"
                 Width="260"
                 Margin="0,6,0,0"
                 HorizontalAlignment="Left"
@@ -99,6 +100,7 @@
                     <StackPanel Orientation="Horizontal">
                         <PasswordBox
                             x:Name="SteamGridKey"
+                            AutomationProperties.Name="{DynamicResource Settings_SteamGridKey}"
                             Width="320"
                             LostFocus="OnSteamGridKey" />
                         <ui:Button
@@ -138,6 +140,7 @@
                             Text="{DynamicResource Settings_Hotkey}" />
                         <TextBox
                             x:Name="HotkeyBox"
+                            AutomationProperties.Name="{DynamicResource Settings_Hotkey}"
                             Width="180"
                             KeyDown="OnHotkeyKey"
                             LostFocus="OnHotkeyCommit" />
@@ -216,6 +219,7 @@
                 <ui:Button
                     Margin="10,0,0,0"
                     Appearance="Transparent"
+                    AutomationProperties.Name="{DynamicResource Action_OpenFolder}"
                     Click="OnOpenDataFolder"
                     Icon="{ui:SymbolIcon FolderOpen24}"
                     ToolTip="{DynamicResource Action_OpenFolder}" />

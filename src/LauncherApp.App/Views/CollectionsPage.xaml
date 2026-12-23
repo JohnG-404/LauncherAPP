@@ -60,12 +60,14 @@
                                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                                         <ui:Button
                                             Appearance="Transparent"
+                                            AutomationProperties.Name="{DynamicResource Action_Rename}"
                                             Click="OnRename"
                                             Icon="{ui:SymbolIcon Rename24}"
                                             ToolTip="{DynamicResource Action_Rename}" />
                                         <ui:Button
                                             Margin="4,0,0,0"
                                             Appearance="Transparent"
+                                            AutomationProperties.Name="{DynamicResource Action_DeleteCollection}"
                                             Click="OnDelete"
                                             Icon="{ui:SymbolIcon Delete24}"
                                             ToolTip="{DynamicResource Action_DeleteCollection}" />
@@ -112,6 +114,7 @@
                                         <DataTemplate DataType="{x:Type vm:AppItemViewModel}">
                                             <Button
                                                 Margin="0,0,14,18"
+                                                AutomationProperties.Name="{Binding Name}"
                                                 Click="OnCoverClick"
                                                 ContextMenuOpening="OnCoverContextMenu"
                                                 Style="{StaticResource BareButton}"
