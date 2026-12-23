@@ -2,9 +2,9 @@
 
 Todos os jogos e aplicativos do seu computador em uma estante só, venham de onde vierem.
 
-![Estante do LauncherAPP com o Bloco de Notas em destaque e a fileira de favoritos](docs/imagens/estante.png)
+![Estante do LauncherAPP com um jogo na vitrine e a prateleira de favoritos](docs/imagens/estante.png)
 
-*As capturas desta página usam só programas que vêm com o Windows.*
+*Os jogos das capturas são inventados.*
 
 ## Baixar
 
@@ -40,15 +40,23 @@ então o Windows pode mostrar um aviso do SmartScreen. Baixe sempre por esta pá
 - **Atualização automática**, com [conferência do arquivo baixado](docs/atualizacao.md).
 - **Português e inglês.**
 
+## Tela principal
+
+Escolha em Personalizar: Prateleira, como na imagem do alto, Palco ou Painel.
+
+| Palco | Painel |
+| --- | --- |
+| ![Tela Palco, com a arte do jogo na janela inteira](docs/imagens/palco.png) | ![Tela Painel, com os detalhes à direita](docs/imagens/painel.png) |
+
 ## Temas
 
 São sete: Sem tema, Claro, Locadora, Fliperama, Terminal, Nave e Caderno. Dá para trocar a cor de destaque, misturar temas em
 partes diferentes da janela, usar suas próprias imagens ou os papéis de parede do Wallpaper Engine.
 [Saiba mais sobre os temas](docs/temas.md).
 
-| Fliperama | Caderno |
+| Locadora | Caderno |
 | --- | --- |
-| ![Estante no tema Fliperama](docs/imagens/tema-fliperama.png) | ![Estante no tema Caderno](docs/imagens/tema-caderno.png) |
+| ![Estante no tema Locadora](docs/imagens/tema-locadora.png) | ![Estante no tema Caderno](docs/imagens/tema-caderno.png) |
 
 | Personalizar | Meu tema |
 | --- | --- |
