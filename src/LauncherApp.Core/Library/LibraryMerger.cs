@@ -128,11 +128,19 @@ public static partial class LibraryMerger
 
     private static AppEntry Enrich(AppEntry kept, AppEntry duplicate)
     {
-        var keptIconOk = kept.IconSource is not null;
+        var icon = kept.IconSource ?? duplicate.IconSource ?? duplicate.ExePath;
+        if (kept.ExePath is not null || kept.LaunchUri is not null)
+        {
+            return kept with { IconSource = icon };
+        }
+
+        // O comando inteiro: um atalho pode abrir o programa por outro, com argumentos (Update.exe --processStart X.exe).
         return kept with
         {
-            IconSource = keptIconOk ? kept.IconSource : duplicate.IconSource ?? duplicate.ExePath,
-            ExePath = kept.ExePath ?? (kept.LaunchUri is null ? duplicate.ExePath : null),
+            IconSource = icon,
+            ExePath = duplicate.ExePath,
+            LaunchUri = duplicate.LaunchUri,
+            WorkingDirectory = kept.WorkingDirectory ?? duplicate.WorkingDirectory,
         };
     }
 

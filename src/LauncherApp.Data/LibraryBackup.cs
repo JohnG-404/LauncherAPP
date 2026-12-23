@@ -46,7 +46,8 @@ public sealed class LibraryBackup(string dataDir)
     private sealed record Manifest(int Format, string AppVersion, DateTimeOffset CreatedAt, string DataDir);
 
     /// <summary>Grava o backup. O arquivo só aparece no destino quando está completo.</summary>
-    public void Create(string zipPath, string appVersion, DateTimeOffset now)
+    /// <param name="images">False deixa as imagens de fora (backup automático, que fica junto delas).</param>
+    public void Create(string zipPath, string appVersion, DateTimeOffset now, bool images = true)
     {
         var temp = Directory.CreateTempSubdirectory("launcherapp-backup-").FullName;
         var partial = zipPath + ".tmp";
@@ -64,14 +65,14 @@ public sealed class LibraryBackup(string dataDir)
                 db.Execute("DELETE FROM play_sessions"); // só valem para o que está rodando agora
             }
 
-            var images = new LibraryRepository(database).GetImagePaths().ToList();
+            var used = new LibraryRepository(database).GetImagePaths().ToList();
             var settings = ReadObject(Path.Combine(dataDir, SettingsName));
             if (settings is not null)
             {
                 settings.Remove(KeyProperty);
                 MapStrings(settings, text =>
                 {
-                    images.Add(text);
+                    used.Add(text);
                     return text;
                 });
             }
@@ -86,7 +87,7 @@ public sealed class LibraryBackup(string dataDir)
                     WriteText(zip, SettingsName, settings.ToJsonString());
                 }
 
-                var names = images.Select(i => Inside(i, dataDir)).OfType<string>().Select(r => r.Replace('\\', '/')).Where(IsImage);
+                var names = (images ? used : []).Select(i => Inside(i, dataDir)).OfType<string>().Select(r => r.Replace('\\', '/')).Where(IsImage);
                 foreach (var name in names.Distinct(StringComparer.OrdinalIgnoreCase))
                 {
                     var file = Path.Combine([dataDir, .. name.Split('/')]);
@@ -123,7 +124,8 @@ public sealed class LibraryBackup(string dataDir)
 
     /// <summary>Prepara a restauração, que acontece na próxima abertura. Até lá nada muda.</summary>
     /// <exception cref="BackupException">Não é um backup que esta versão possa restaurar.</exception>
-    public void Stage(string zipPath)
+    /// <param name="libraryOnly">Só a biblioteca: as preferências atuais ficam.</param>
+    public void Stage(string zipPath, bool libraryOnly = false)
     {
         var partial = PendingDir(dataDir) + ".partial";
         DeleteDir(partial);
@@ -134,7 +136,7 @@ public sealed class LibraryBackup(string dataDir)
             RelocateDatabase(Path.Combine(partial, DatabaseName), from);
 
             var settingsFile = Path.Combine(partial, SettingsName);
-            if (ReadObject(settingsFile) is { } settings)
+            if (!libraryOnly && ReadObject(settingsFile) is { } settings)
             {
                 MapStrings(settings, text => Relocate(text, from));
 

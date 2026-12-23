@@ -27,7 +27,7 @@ public sealed record AppEntry
     /// <summary>Pasta "Iniciar em" do atalho de onde o item veio; null usa a do executável.</summary>
     public string? WorkingDirectory { get; init; }
 
-    /// <summary>Como abrir quando não é um exe direto (ex.: steam://rungameid/570).</summary>
+    /// <summary>Como abrir quando não é um exe direto: um link (steam://rungameid/570) ou a linha de comando completa.</summary>
     public string? LaunchUri { get; init; }
 
     public string? UninstallCommand { get; init; }
@@ -44,6 +44,9 @@ public sealed record AppEntry
     public long? SizeBytes { get; init; }
 
     public DateTimeOffset? InstalledAt { get; init; }
+
+    /// <summary>Último uso segundo a origem (a Steam guarda); null quando ela não diz.</summary>
+    public DateTimeOffset? LastUsed { get; init; }
 
     /// <summary>Chave única na biblioteca: origem + id na origem.</summary>
     public string Key => AppKeys.For(Source, SourceId);

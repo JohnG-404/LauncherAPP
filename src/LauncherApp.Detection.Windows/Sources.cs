@@ -18,19 +18,24 @@ public sealed class RegistryAppSource : IAppSource
 
     public Task<IReadOnlyList<AppEntry>> ScanAsync(CancellationToken cancellationToken = default)
     {
-        var entries = RegistryReader.ReadUninstallEntries()
+        var found = RegistryReader.ReadUninstallEntries()
             .Where(r => LauncherGames.Classify(r) is null) // jogos de launchers têm origem própria
             .Select(UninstallEntryMapper.Map)
             .OfType<AppEntry>()
-            .Select(FillExecutable)
             .ToList();
+        var entries = UninstallEntryMapper.FillInstallPaths(found).Select(FillExecutable).ToList();
         return Task.FromResult(UninstallEntryMapper.LinkAdobeLauncher(entries));
     }
 
-    /// <summary>Sem ícone no registro: procura o executável na pasta de instalação (e em "bin").</summary>
+    /// <summary>
+    /// Sem ícone ou sem programa no registro (o ícone do Docker Desktop é o do instalador): procura o executável na pasta de
+    /// instalação (e em "bin").
+    /// </summary>
     internal static AppEntry FillExecutable(AppEntry entry)
     {
-        if ((entry.IconSource is not null && File.Exists(entry.IconSource)) || entry.InstallPath is not { } dir)
+        var hasIcon = entry.IconSource is not null && File.Exists(entry.IconSource);
+        var opens = entry.ExePath is not null || entry.LaunchUri is not null || ExeGuesser.IsComponentName(entry.Name);
+        if ((hasIcon && opens) || entry.InstallPath is not { } dir)
         {
             return entry;
         }
@@ -50,7 +55,7 @@ public sealed class RegistryAppSource : IAppSource
             }
 
             return ExeGuesser.Pick(exes, entry.Name) is not { } pick ? entry
-                : entry with { IconSource = pick.Path, ExePath = entry.ExePath ?? (pick.NameMatches ? pick.Path : null) };
+                : entry with { IconSource = hasIcon ? entry.IconSource : pick.Path, ExePath = entry.ExePath ?? (pick.NameMatches && !opens ? pick.Path : null) };
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

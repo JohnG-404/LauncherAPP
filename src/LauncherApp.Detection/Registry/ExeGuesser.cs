@@ -1,10 +1,12 @@
+using System.Text.RegularExpressions;
+
 namespace LauncherApp.Detection.Registry;
 
 /// <summary>
 /// Acha o executável principal na pasta de um programa cujo registro não diz qual é
 /// (sem DisplayIcon, comum em instaladores MSI). Serve para o ícone e, quando o nome bate, para abrir.
 /// </summary>
-public static class ExeGuesser
+public static partial class ExeGuesser
 {
     private static readonly string[] NotMain =
     [
@@ -45,6 +47,13 @@ public static class ExeGuesser
         var stem = Normalize(Stem(exePath));
         return IsMain(exePath) || (stem.Length >= 5 && Normalize(displayName).Contains(stem, StringComparison.Ordinal));
     }
+
+    /// <summary>O nome já diz que é um driver ou uma biblioteca: um .exe qualquer na pasta não é um programa para abrir.</summary>
+    public static bool IsComponentName(string displayName) => ComponentName().IsMatch(displayName);
+
+    /// <summary>"Driver de vídeo", "Driver 17 for SQL Server", "Graphics Driver"; mas "Driver Booster" é um programa.</summary>
+    [GeneratedRegex(@"\b(drivers? (de|do|da|for|\d)|(graphics|audio|display|chipset|network|usb|printer|bluetooth|wi-?fi|lan) drivers?|odbc|physx|redistributable)\b", RegexOptions.IgnoreCase)]
+    private static partial Regex ComponentName();
 
     /// <summary>Nome do arquivo sem extensão, aceitando "\" e "/" (os testes rodam fora do Windows).</summary>
     private static string Stem(string path)

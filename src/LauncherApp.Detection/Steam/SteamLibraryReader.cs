@@ -110,6 +110,59 @@ public static class SteamLibraryReader
         return libraries.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
     }
 
+    /// <summary>Antes disto a data é um marcador: a Steam grava 86400 quando não sabe quando foi.</summary>
+    private const long FirstRealDate = 1_000_000_000;
+
+    /// <summary>A última vez que cada jogo foi aberto pela Steam, em qualquer conta usada neste PC.</summary>
+    private static Dictionary<string, DateTimeOffset> ReadLastUsed(string steamPath)
+    {
+        var result = new Dictionary<string, DateTimeOffset>(StringComparer.Ordinal);
+        try
+        {
+            var userData = Path.Combine(steamPath, "userdata");
+            if (!Directory.Exists(userData))
+            {
+                return result;
+            }
+
+            foreach (var account in Directory.EnumerateDirectories(userData))
+            {
+                foreach (var (id, at) in ReadAccount(Path.Combine(account, "config", "localconfig.vdf")))
+                {
+                    if (!result.TryGetValue(id, out var other) || at > other)
+                    {
+                        result[id] = at;
+                    }
+                }
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // sem as datas, os jogos continuam na lista
+        }
+
+        return result;
+    }
+
+    private static List<(string Id, DateTimeOffset At)> ReadAccount(string file)
+    {
+        try
+        {
+            var apps = File.Exists(file)
+                ? VdfParser.Parse(File.ReadAllText(file)).Node("UserLocalConfigStore")?.Node("Software")?.Node("Valve")?.Node("Steam")?.Node("apps")
+                : null;
+            return (apps?.Children ?? [])
+                .Select(a => (a.Key, Time: long.TryParse((a.Value as VdfNode)?.Value("LastPlayed"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var unix) ? unix : 0))
+                .Where(a => a.Time is >= FirstRealDate and < 253_402_300_800)
+                .Select(a => (a.Key, DateTimeOffset.FromUnixTimeSeconds(a.Time)))
+                .ToList();
+        }
+        catch (Exception ex) when (ex is FormatException or IOException or UnauthorizedAccessException)
+        {
+            return []; // a Steam pode estar gravando o arquivo bem agora
+        }
+    }
+
     /// <summary>Lê todas as bibliotecas a partir da pasta da Steam.</summary>
     public static IReadOnlyList<AppEntry> ReadInstalledGames(string steamPath)
     {
@@ -140,6 +193,7 @@ public static class SteamLibraryReader
             }
         }
 
-        return games;
+        var used = ReadLastUsed(steamPath);
+        return games.Select(g => used.TryGetValue(g.SourceId, out var at) ? g with { LastUsed = at } : g).ToList();
     }
 }
