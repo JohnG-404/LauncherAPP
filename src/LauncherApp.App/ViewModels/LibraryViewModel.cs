@@ -14,7 +14,11 @@ public enum KindFilter
     Apps,
 }
 
-public sealed record SourceOption(AppSource? Source, string Label);
+public sealed record SourceOption(AppSource? Source, string Label)
+{
+    /// <summary>É o que o leitor de tela lê na lista.</summary>
+    public override string ToString() => Label;
+}
 
 /// <summary>
 /// A estante (layout v2): vitrine com o item selecionado e estantes de capas,
