@@ -6,6 +6,12 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- Nomes do catálogo de logos; as imagens são baixadas só quando um card precisa. -->
+    <EmbeddedResource Include="Art\Data\logos.txt" LogicalName="logos.txt" />
+    <EmbeddedResource Include="Art\Data\aliases.txt" LogicalName="aliases.txt" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\LauncherApp.Core\LauncherApp.Core.csproj" />
   </ItemGroup>
 

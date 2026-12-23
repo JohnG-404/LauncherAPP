@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.IO;
 using System.Net.Http;
 using System.Net.Http.Headers;
@@ -8,30 +9,37 @@ using LauncherApp.Core.Models;
 using LauncherApp.Data;
 using LauncherApp.Detection.Art;
 using LauncherApp.Detection.Covers;
+using LauncherApp.Detection.Icons;
 using LauncherApp.Detection.Windows;
 
 namespace LauncherApp.App.Services;
 
 /// <summary>
 /// Busca na internet o ícone de um app quando o local é ruim, e arte extra para capas de jogos.
-/// Fontes: SteamGridDB (com chave, só jogos), Wikidata/Wikipedia (ícone ou logo pelo Wikimedia Commons),
-/// o site oficial do app e, por último, o logo do fabricante. Saem do PC o nome do app, o do fabricante ou o AppID da Steam.
-/// Cada busca fica guardada na tabela web_art: acerto é reaproveitado; erro só é tentado de novo depois de 30 dias.
+/// Fontes: o catálogo de logos (<see cref="LogoCatalog"/>), SteamGridDB (com chave, só jogos), Wikidata/Wikipedia
+/// (ícone ou logo pelo Wikimedia Commons), o site oficial do app e, por último, o logo da família ou do fabricante.
+/// Símbolo ganha de nome escrito, que no card vira uma tira fina. Saem do PC o nome do app, o do fabricante ou o AppID da Steam.
+/// Cada busca fica guardada na tabela web_art: acerto é reaproveitado; "nada encontrado" vale 30 dias; falha de rede não é guardada.
 /// </summary>
 public sealed class WebArtService(LibraryRepository repository)
 {
     public const string IconKind = "icon";
     private const long MaxImageBytes = 10 * 1024 * 1024;
     private const long MaxPageBytes = 1024 * 1024;
-    private static readonly TimeSpan RetryAfter = TimeSpan.FromDays(30);
     private static readonly HttpClient Http = CreateClient();
+
+    /// <summary>Uma busca por nome de cada vez: vários drivers da NVIDIA pedem a mesma logo ao mesmo tempo.</summary>
+    private readonly ConcurrentDictionary<string, SemaphoreSlim> _searching = new(StringComparer.Ordinal);
+
+    private sealed record Found(string Path, string Source, string Url, bool Wide);
 
     public static string ArtDir => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LauncherAPP", "webart");
 
     /// <summary>Caminho do ícone (PNG 256 px no padrão do card), ou null se nenhuma fonte tinha um bom.</summary>
+    /// <param name="grade">Nota do ícone do PC. Um ícone pequeno mas próprio do app não é trocado pelo logo do fabricante.</param>
     /// <param name="force">Ignora o que está guardado e procura de novo (menu "Buscar ícone na internet").</param>
-    public async Task<string?> FindIconAsync(LibraryItem item, AppSettings settings, bool force, CancellationToken ct = default)
+    public async Task<string?> FindIconAsync(LibraryItem item, AppSettings settings, IconGrade grade, bool force = false, CancellationToken ct = default)
     {
         var name = ArtNames.Clean(item.DisplayName);
         if (ArtNames.Key(name).Length < 2)
@@ -39,18 +47,27 @@ public sealed class WebArtService(LibraryRepository repository)
             return null;
         }
 
-        var isGame = item.Kind == AppKind.Game;
-        var found = await Cached(ArtNames.Key(name), force, () => SearchProductIconAsync(name, item.Entry.Publisher, isGame, settings, ct));
-        if (found is not null)
+        var publisherName = item.Entry.Publisher;
+        var gridKey = item.Kind == AppKind.Game ? settings.SteamGridDbKey?.Trim() : null;
+        var hasGridKey = !string.IsNullOrEmpty(gridKey);
+        var hint = item.Kind == AppKind.Game ? "video game" : "software";
+        var found = await Cached(ArtNames.Key(name), force, hasGridKey, run => SearchProductIconAsync(name, publisherName, hint, gridKey, run), ct);
+        if (found is not null || grade == IconGrade.LowRes)
         {
             return found;
         }
 
-        // Sem ícone do produto: o logo do fabricante (ex.: os vários drivers da NVIDIA).
+        // Sem ícone do produto: a logo da família (ex.: SQL Server, os vários drivers da NVIDIA) ou do fabricante.
+        if (LogoCatalog.FindFamily(name, publisherName) is { } family
+            && await Cached("family:" + family, force, false, run => CatalogIconAsync(family, run), ct) is { } familyIcon)
+        {
+            return familyIcon;
+        }
+
         if (ArtNames.Publisher(item.Entry.Publisher) is { } publisher && ArtNames.Key(publisher) is { Length: >= 2 } pubKey
             && !ArtNames.Key(name).Equals(pubKey, StringComparison.Ordinal))
         {
-            return await Cached("publisher:" + pubKey, force, () => SearchWikiIconAsync(publisher, null, "company", ct));
+            return await Cached("publisher:" + pubKey, force, false, run => SearchWikiIconAsync(publisher, null, "company", run), ct);
         }
 
         return null;
@@ -60,7 +77,7 @@ public sealed class WebArtService(LibraryRepository repository)
     /// Arte para a capa de um jogo que não tem a vertical: Steam (pelo nome), Wikipedia (imagem da página).
     /// Imagem vertical vira a capa; horizontal é montada numa capa 600x900.
     /// </summary>
-    public async Task<string?> FindGameCoverAsync(LibraryItem item, string target, CancellationToken ct = default)
+    public async Task<string?> FindGameCoverAsync(LibraryItem item, string target, ArtRun run)
     {
         var entry = item.Entry;
         var name = ArtNames.Clean(item.DisplayName);
@@ -68,35 +85,35 @@ public sealed class WebArtService(LibraryRepository repository)
         // Jogo da Steam sem a capa no CDN (os novos têm um código no endereço): arte do disco ou o header da loja.
         if (entry.Source == AppSource.Steam)
         {
-            if (await SteamComposedCoverAsync(entry.SourceId, target, ct) is { } steam)
+            if (await SteamComposedCoverAsync(entry.SourceId, target, run) is { } steam)
             {
                 return steam;
             }
         }
-        else if (name.Length >= 2 && await GetStringAsync(WebArtSources.SteamStoreSearch(name), null, ct) is { } search
+        else if (name.Length >= 2 && await GetStringAsync(WebArtSources.SteamStoreSearch(name), null, run) is { } search
             && WebArtSources.ParseSteamStoreSearch(search, name) is { } appId)
         {
             foreach (var url in CoverSources.SteamCdn(appId))
             {
-                if (await GetBytesAsync(url, MaxImageBytes, ct) is { } bytes && ArtImages.Measure(bytes) is var (w, h) && ArtImages.IsPortrait(w, h))
+                if (await GetBytesAsync(url, MaxImageBytes, run) is { } bytes && ArtImages.Measure(bytes) is var (w, h) && ArtImages.IsPortrait(w, h))
                 {
-                    return await SaveAsync(bytes, target, ct);
+                    return await SaveAsync(bytes, target, run.Token);
                 }
             }
 
-            if (await SteamComposedCoverAsync(appId, target, ct) is { } steam)
+            if (await SteamComposedCoverAsync(appId, target, run) is { } steam)
             {
                 return steam;
             }
         }
 
         // Wikipedia: a imagem principal da página de um jogo costuma ser a capa.
-        if (name.Length >= 2 && await FindWikiPageAsync(name, null, "video game", ct) is { ImageUrl: { } image } page
-            && await GetBytesAsync(image, MaxImageBytes, ct) is { } art)
+        if (name.Length >= 2 && await FindWikiPageAsync(name, null, "video game", run) is { ImageUrl: { } image } page
+            && await GetBytesAsync(image, MaxImageBytes, run) is { } art)
         {
             if (ArtImages.IsPortrait(page.ImageWidth, page.ImageHeight))
             {
-                return await SaveAsync(art, target, ct);
+                return await SaveAsync(art, target, run.Token);
             }
 
             if (ArtImages.ComposeCover(art, null, target))
@@ -108,14 +125,14 @@ public sealed class WebArtService(LibraryRepository repository)
         return null;
     }
 
-    private async Task<string?> SteamComposedCoverAsync(string appId, string target, CancellationToken ct)
+    private async Task<string?> SteamComposedCoverAsync(string appId, string target, ArtRun run)
     {
         if (SteamLocator.FindSteamPath() is { } steamPath && CoverSources.FindSteamCachedArt(steamPath, appId) is { Art: { } artFile } local)
         {
             try
             {
-                var art = await File.ReadAllBytesAsync(artFile, ct);
-                var logo = local.Logo is null ? null : await File.ReadAllBytesAsync(local.Logo, ct);
+                var art = await File.ReadAllBytesAsync(artFile, run.Token);
+                var logo = local.Logo is null ? null : await File.ReadAllBytesAsync(local.Logo, run.Token);
                 if (ArtImages.ComposeCover(art, logo, target))
                 {
                     return target;
@@ -127,9 +144,9 @@ public sealed class WebArtService(LibraryRepository repository)
             }
         }
 
-        if (await GetStringAsync(WebArtSources.SteamAppDetails(appId), null, ct) is { } details
+        if (await GetStringAsync(WebArtSources.SteamAppDetails(appId), null, run) is { } details
             && WebArtSources.ParseSteamHeader(details, appId) is { } header
-            && await GetBytesAsync(header, MaxImageBytes, ct) is { } headerBytes
+            && await GetBytesAsync(header, MaxImageBytes, run) is { } headerBytes
             && ArtImages.ComposeCover(headerBytes, null, target))
         {
             return target;
@@ -138,56 +155,91 @@ public sealed class WebArtService(LibraryRepository repository)
         return null;
     }
 
-    /// <summary>Usa a busca guardada no banco ou faz uma nova e guarda o resultado (inclusive "nada encontrado").</summary>
-    private async Task<string?> Cached(string query, bool force, Func<Task<(string? Path, string? Source, string? Url)>> search)
+    /// <summary>
+    /// Usa a busca guardada no banco ou faz uma nova e guarda o resultado, inclusive "nada encontrado".
+    /// Se alguma fonte não respondeu, o "nada encontrado" não é guardado.
+    /// </summary>
+    private async Task<string?> Cached(string query, bool force, bool withGridKey, Func<ArtRun, Task<Found?>> search, CancellationToken ct)
     {
-        if (!force && await Task.Run(() => repository.GetWebArt(query, IconKind)) is { } cached)
+        var turn = _searching.GetOrAdd(query, _ => new SemaphoreSlim(1));
+        await turn.WaitAsync(ct);
+        try
         {
-            if (cached.Path is { } path && File.Exists(path))
+            if (!force && await Task.Run(() => repository.GetWebArt(query, IconKind), ct) is { } cached)
             {
-                return path;
+                if (cached.Path is { } path && File.Exists(path))
+                {
+                    return path;
+                }
+
+                if (cached.Path is null && ArtMiss.StillValid(cached, withGridKey, DateTimeOffset.Now))
+                {
+                    return null;
+                }
             }
 
-            if (cached.Path is null && DateTimeOffset.Now - cached.FetchedAt < RetryAfter)
+            var run = new ArtRun(ct);
+            var found = await search(run);
+            if (found is not null || !run.Incomplete)
             {
-                return null;
+                var source = found?.Source ?? (withGridKey ? ArtMiss.WithSteamGridDb : null);
+                await Task.Run(() => repository.SaveWebArt(new WebArtRecord(query, IconKind, found?.Path, source, found?.Url, DateTimeOffset.Now)), ct);
+            }
+
+            return found?.Path;
+        }
+        finally
+        {
+            turn.Release();
+        }
+    }
+
+    /// <summary>O primeiro símbolo entre as fontes; se só houver nome escrito, o primeiro deles.</summary>
+    private static async Task<Found?> SearchProductIconAsync(string name, string? publisher, string hint, string? gridKey, ArtRun run)
+    {
+        Found? wide = null;
+        if (LogoCatalog.FindProduct(name, publisher) is { } slug)
+        {
+            if (await CatalogIconAsync(slug, run) is { } logo)
+            {
+                if (!logo.Wide)
+                {
+                    return logo;
+                }
+
+                wide = logo;
             }
         }
 
-        var (found, source, url) = await search();
-        await Task.Run(() => repository.SaveWebArt(new WebArtRecord(query, IconKind, found, source, url, DateTimeOffset.Now)));
-        return found;
-    }
-
-    private async Task<(string? Path, string? Source, string? Url)> SearchProductIconAsync(string name, string? publisher, bool isGame, AppSettings settings, CancellationToken ct)
-    {
         // SteamGridDB conhece bem jogos; para programas a busca por nome traz jogos errados.
-        if (isGame && !string.IsNullOrWhiteSpace(settings.SteamGridDbKey))
+        if (!string.IsNullOrEmpty(gridKey)
+            && await GetStringAsync(CoverSources.SteamGridSearch(name), gridKey, run) is { } search
+            && CoverSources.ParseSteamGridSearch(search) is { } gameId
+            && await GetStringAsync(WebArtSources.SteamGridIcons(gameId), gridKey, run) is { } icons
+            && CoverSources.ParseSteamGridGrids(icons) is { } url
+            && await DownloadIconAsync(url, "sgdb:" + name, "steamgriddb", run) is { } grid)
         {
-            var key = settings.SteamGridDbKey.Trim();
-            if (await GetStringAsync(CoverSources.SteamGridSearch(name), key, ct) is { } search
-                && CoverSources.ParseSteamGridSearch(search) is { } gameId
-                && await GetStringAsync(WebArtSources.SteamGridIcons(gameId), key, ct) is { } icons
-                && CoverSources.ParseSteamGridGrids(icons) is { } url
-                && await DownloadIconAsync(url, "sgdb:" + name, ct) is { } file)
-            {
-                return (file, "steamgriddb", url);
-            }
+            return grid;
         }
 
-        return await SearchWikiIconAsync(name, publisher, isGame ? "video game" : "software", ct);
+        var wiki = await SearchWikiIconAsync(name, publisher, hint, run);
+        return wiki is { Wide: false } ? wiki : wide ?? wiki;
     }
+
+    private static Task<Found?> CatalogIconAsync(string slug, ArtRun run) =>
+        DownloadIconAsync(LogoCatalog.Url(slug), "catalog:" + slug, "dashboard-icons", run);
 
     /// <summary>Wikipedia acha o item do Wikidata; dele vêm o ícone, o logo e o site oficial.</summary>
-    private async Task<(string? Path, string? Source, string? Url)> SearchWikiIconAsync(string name, string? publisher, string hint, CancellationToken ct)
+    private static async Task<Found?> SearchWikiIconAsync(string name, string? publisher, string hint, ArtRun run)
     {
-        if (await FindWikiPageAsync(name, publisher, hint, ct) is not { WikidataId: { } id }
-            || await GetStringAsync(WebArtSources.WikidataEntity(id), null, ct) is not { } json
+        if (await FindWikiPageAsync(name, publisher, hint, run) is not { WikidataId: { } id }
+            || await GetStringAsync(WebArtSources.WikidataEntity(id), null, run) is not { } json
             || WebArtSources.ParseWikidata(json, id) is not { } art)
         {
-            return (null, null, null);
+            return null;
         }
 
+        Found? wide = null;
         foreach (var file in new[] { art.IconFile, art.LogoFile })
         {
             if (file is null || file.EndsWith(".gif", StringComparison.OrdinalIgnoreCase))
@@ -196,32 +248,37 @@ public sealed class WebArtService(LibraryRepository repository)
             }
 
             var url = WebArtSources.CommonsFile(file, 512);
-            if (await DownloadIconAsync(url, "commons:" + file, ct) is { } path)
+            if (await DownloadIconAsync(url, "commons:" + file, "wikimedia", run) is { } logo)
             {
-                return (path, "wikimedia", url);
+                if (!logo.Wide)
+                {
+                    return logo;
+                }
+
+                wide ??= logo;
             }
         }
 
         if (art.Website is { } site && Uri.TryCreate(site, UriKind.Absolute, out var siteUri)
-            && await FindSiteIconAsync(siteUri, ct) is { } siteIcon)
+            && await FindSiteIconAsync(siteUri, run) is { } siteIcon)
         {
             return siteIcon;
         }
 
-        return (null, null, null);
+        return wide;
     }
 
     /// <summary>Primeira página da busca cujo título é o próprio app (no máximo três tentativas).</summary>
-    private static async Task<WikiPage?> FindWikiPageAsync(string name, string? publisher, string hint, CancellationToken ct)
+    private static async Task<WikiPage?> FindWikiPageAsync(string name, string? publisher, string hint, ArtRun run)
     {
-        if (await GetStringAsync(WebArtSources.WikipediaSearch(name, hint), null, ct) is not { } search)
+        if (await GetStringAsync(WebArtSources.WikipediaSearch(name, hint), null, run) is not { } search)
         {
             return null;
         }
 
         foreach (var title in WebArtSources.ParseWikipediaSearch(search).Where(t => ArtNames.TitleMatches(t, name, publisher)).Take(3))
         {
-            if (await GetStringAsync(WebArtSources.WikipediaPage(title), null, ct) is { } json
+            if (await GetStringAsync(WebArtSources.WikipediaPage(title), null, run) is { } json
                 && WebArtSources.ParseWikipediaPage(json) is { } page)
             {
                 return page;
@@ -232,10 +289,12 @@ public sealed class WebArtService(LibraryRepository repository)
     }
 
     /// <summary>Ícone grande do site oficial (apple-touch-icon, ícones com tamanho declarado).</summary>
-    private static async Task<(string? Path, string? Source, string? Url)?> FindSiteIconAsync(Uri site, CancellationToken ct)
+    private static async Task<Found?> FindSiteIconAsync(Uri site, ArtRun parent)
     {
+        // Site fora do ar não conta como falha de rede: muitos endereços antigos não existem mais.
+        var run = new ArtRun(parent.Token);
         var candidates = new List<Uri>();
-        if (await GetBytesAsync(site.ToString(), MaxPageBytes, ct, requireImage: false) is { } html)
+        if (await GetBytesAsync(site.ToString(), MaxPageBytes, run, requireImage: false) is { } html)
         {
             candidates.AddRange(WebArtSources.ParseSiteIcons(Encoding.UTF8.GetString(html), site)
                 .Where(i => i.Size is 0 or >= 128)
@@ -245,24 +304,26 @@ public sealed class WebArtService(LibraryRepository repository)
         candidates.Add(new Uri(site, "/apple-touch-icon.png"));
         foreach (var url in candidates.Distinct().Take(4))
         {
-            if (await DownloadIconAsync(url.ToString(), "site:" + url, ct) is { } path)
+            if (await DownloadIconAsync(url.ToString(), "site:" + url, "site", run) is { Wide: false } icon)
             {
-                return (path, "site", url.ToString());
+                return icon;
             }
         }
 
         return null;
     }
 
-    private static async Task<string?> DownloadIconAsync(string url, string id, CancellationToken ct)
+    private static async Task<Found?> DownloadIconAsync(string url, string id, string source, ArtRun run)
     {
-        if (await GetBytesAsync(url, MaxImageBytes, ct) is not { } bytes)
+        if (await GetBytesAsync(url, MaxImageBytes, run) is not { } bytes)
         {
             return null;
         }
 
         var target = Path.Combine(ArtDir, Hash(id) + ".png");
-        return await Task.Run(() => ArtImages.SaveCardIcon(bytes, target), ct) ? target : null;
+        return await Task.Run(() => ArtImages.SaveCardIcon(bytes, target), run.Token) is { } aspect
+            ? new Found(target, source, url, aspect > IconFraming.WideRatio)
+            : null;
     }
 
     private static async Task<string?> SaveAsync(byte[] bytes, string target, CancellationToken ct)
@@ -279,14 +340,16 @@ public sealed class WebArtService(LibraryRepository repository)
         }
     }
 
-    internal static async Task<byte[]?> GetBytesAsync(string url, long maxBytes, CancellationToken ct, bool requireImage = true)
+    internal static async Task<byte[]?> GetBytesAsync(string url, long maxBytes, ArtRun run, bool requireImage = true, bool allowWebp = false)
     {
+        var ct = run.Token;
         try
         {
             using var response = await Http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct);
+            run.Check(response);
             var type = response.Content.Headers.ContentType?.MediaType ?? "";
             if (!response.IsSuccessStatusCode || response.Content.Headers.ContentLength > maxBytes
-                || (requireImage ? !type.StartsWith("image/", StringComparison.OrdinalIgnoreCase) || type.Contains("svg", StringComparison.OrdinalIgnoreCase) || type.Contains("webp", StringComparison.OrdinalIgnoreCase)
+                || (requireImage ? !type.StartsWith("image/", StringComparison.OrdinalIgnoreCase) || type.Contains("svg", StringComparison.OrdinalIgnoreCase) || (!allowWebp && type.Contains("webp", StringComparison.OrdinalIgnoreCase))
                     : !type.Contains("html", StringComparison.OrdinalIgnoreCase)))
             {
                 return null;
@@ -309,12 +372,14 @@ public sealed class WebArtService(LibraryRepository repository)
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException or InvalidOperationException or UriFormatException)
         {
+            run.Failed(ex);
             return null;
         }
     }
 
-    internal static async Task<string?> GetStringAsync(string url, string? bearer, CancellationToken ct)
+    internal static async Task<string?> GetStringAsync(string url, string? bearer, ArtRun run)
     {
+        var ct = run.Token;
         try
         {
             using var request = new HttpRequestMessage(HttpMethod.Get, url);
@@ -324,10 +389,12 @@ public sealed class WebArtService(LibraryRepository repository)
             }
 
             using var response = await Http.SendAsync(request, ct);
+            run.Check(response);
             return response.IsSuccessStatusCode ? await response.Content.ReadAsStringAsync(ct) : null;
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or InvalidOperationException or UriFormatException)
         {
+            run.Failed(ex);
             return null;
         }
     }

@@ -9,6 +9,7 @@ O LauncherAPP não tem conta, anúncios nem telemetria. Este documento descreve 
 | GitHub (`api.github.com`, `github.com`) | Procurar e baixar atualizações | A versão do app | Ao abrir, se a opção estiver ligada, ou em "Procurar agora". O download só ocorre depois do seu sim |
 | Steam (`store.steampowered.com` e servidores de imagem da Steam) | Capas de jogos | O número do jogo na Steam ou o nome do jogo, inclusive de jogos de outros launchers | Com "Baixar capas da internet" ligado, quando não há capa no computador |
 | SteamGridDB (`www.steamgriddb.com`) | Capas e ícones de jogos | O nome do jogo e a sua chave | Só se você informar uma chave |
+| Catálogo de logos Dashboard Icons (`cdn.jsdelivr.net`) | Ícones de aplicativos | O nome da logo, como `discord`. A lista de nomes vem dentro do app, então só há acesso quando a logo existe no catálogo | Com a busca de ícones ligada, quando o ícone do computador falta ou é ruim |
 | Wikipedia, Wikidata e Wikimedia Commons | Ícones de aplicativos e imagens de jogos | O nome do aplicativo, do jogo ou do fabricante | Com a busca de ícones ou de capas ligada, quando a imagem local falta ou é ruim |
 | Site oficial do aplicativo ou do fabricante | Ícone | Nada além da visita ao site | Quando as fontes acima não têm um ícone |
 

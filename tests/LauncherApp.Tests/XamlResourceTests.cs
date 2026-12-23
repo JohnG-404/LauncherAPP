@@ -24,6 +24,6 @@ public class XamlResourceTests
         Assert.Empty(empty);
     }
 
-    private static string AppFolder([CallerFilePath] string thisFile = "") =>
+    internal static string AppFolder([CallerFilePath] string thisFile = "") =>
         Path.GetFullPath(Path.Combine(Path.GetDirectoryName(thisFile)!, "..", "..", "src", "LauncherApp.App"));
 }

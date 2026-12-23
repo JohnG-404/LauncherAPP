@@ -15,8 +15,14 @@ namespace LauncherApp.Detection.Windows;
 public sealed class IconCache(string cacheDir)
 {
     /// <summary>Muda quando o formato do cache muda; ícones antigos são extraídos de novo.</summary>
-    private const string Suffix = "-v2.png";
+    private const string Suffix = "-v3.png";
     private const int Size = 256;
+
+    /// <summary>
+    /// Ícone que só existe até este tamanho é pedido no tamanho dele. Pedindo 256 px, o Windows devolve o
+    /// desenho minúsculo no meio de uma moldura.
+    /// </summary>
+    private const int SmallIcon = 48;
 
     public static string DefaultDir => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LauncherAPP", "icons");
@@ -33,6 +39,7 @@ public sealed class IconCache(string cacheDir)
             return null;
         }
 
+        iconSource = CleanPath(iconSource);
         Directory.CreateDirectory(cacheDir);
         var target = Path.Combine(cacheDir, Hash(iconSource) + Suffix);
         if (File.Exists(target) && !IconFreshness.IsStale(iconSource, target))
@@ -43,7 +50,7 @@ public sealed class IconCache(string cacheDir)
         try
         {
             var ext = Path.GetExtension(iconSource).ToLowerInvariant();
-            var image = ext is ".png" or ".jpg" or ".jpeg" ? LoadFile(iconSource) : ShellImage.Get(iconSource, Size);
+            var image = ext is ".png" or ".jpg" or ".jpeg" ? LoadFile(iconSource) : ShellImage.Get(iconSource, IconGrader.NativeSize(iconSource) is > 0 and <= SmallIcon ? SmallIcon : Size);
             if (image is null)
             {
                 return null;
@@ -55,12 +62,29 @@ public sealed class IconCache(string cacheDir)
                 return null;
             }
 
-            Save(framed.Value, target);
+            // Placa quadrada cheia ganha cantos arredondados, como os ícones baixados.
+            Save(IconFraming.IsOpaqueSquare(framed.Value) ? IconFraming.RoundCorners(framed.Value, 0.18) : framed.Value, target);
             return target;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or ExternalException or InvalidCastException)
         {
             return null;
+        }
+    }
+
+    /// <summary>
+    /// Caminho no formato do Windows. A API que lê ícones recusa barra "/" e barra invertida repetida, que alguns
+    /// launchers gravam (Riot, Ubisoft, Overwolf), embora File.Exists aceite as duas formas.
+    /// </summary>
+    internal static string CleanPath(string path)
+    {
+        try
+        {
+            return Path.GetFullPath(path);
+        }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
+        {
+            return path;
         }
     }
 

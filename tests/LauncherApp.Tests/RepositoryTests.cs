@@ -118,6 +118,9 @@ public class RepositoryTests
                 ALTER TABLE app_prefs DROP COLUMN play_seconds;
                 ALTER TABLE app_prefs DROP COLUMN last_played;
                 ALTER TABLE app_prefs DROP COLUMN web_icon;
+                ALTER TABLE app_prefs DROP COLUMN web_icon_by_user;
+                ALTER TABLE app_prefs DROP COLUMN icon_rules;
+                ALTER TABLE app_prefs DROP COLUMN cover_removed;
                 DROP TABLE web_art;
                 PRAGMA user_version = 1;
                 """;
@@ -188,7 +191,7 @@ public class RepositoryTests
         repo.SetFavorite("steam:1", true);
 
         // Volta o banco para como ele era na v2.
-        Execute(path, "ALTER TABLE app_prefs DROP COLUMN web_icon; DROP TABLE web_art; PRAGMA user_version = 2;");
+        Execute(path, V3 + "ALTER TABLE app_prefs DROP COLUMN web_icon; DROP TABLE web_art; PRAGMA user_version = 2;");
 
         repo.Initialize();
         repo.Initialize();
@@ -217,6 +220,75 @@ public class RepositoryTests
         cmd.CommandText = "PRAGMA user_version";
         Assert.Equal(2L, (long)cmd.ExecuteScalar()!);
         Assert.Single(repo.GetAll());
+    }
+
+    /// <summary>Tira o que a v4 acrescentou.</summary>
+    private const string V3 = "ALTER TABLE app_prefs DROP COLUMN web_icon_by_user; ALTER TABLE app_prefs DROP COLUMN icon_rules; ALTER TABLE app_prefs DROP COLUMN cover_removed; ";
+
+    [Fact]
+    public void Upgrade_to_v4_rechecks_icons_but_keeps_the_current_one()
+    {
+        using var temp = new TempDir();
+        var path = Path.Combine(temp.Path, "library.db");
+        var repo = new LibraryRepository(path);
+        repo.Initialize();
+        repo.ApplyScan([Game("1", "A")], Now);
+        repo.SetWebIcon("steam:1", "web/a.png");
+        repo.SaveWebArt(new WebArtRecord("a", "icon", null, null, null, Now));
+        Execute(path, V3 + "PRAGMA user_version = 3;");
+
+        repo.Initialize();
+
+        var item = repo.GetAll().Single();
+        Assert.Equal("web/a.png", item.DisplayIcon);
+        Assert.True(item.NeedsIconCheck);
+        Assert.Null(repo.GetWebArt("a", "icon"));
+    }
+
+    [Fact]
+    public void Icon_check_runs_once_and_never_overrides_the_user()
+    {
+        using var temp = new TempDir();
+        var repo = new LibraryRepository(Path.Combine(temp.Path, "library.db"));
+        repo.Initialize();
+        repo.ApplyScan([Game("1", "A")], Now);
+        Assert.True(repo.GetAll().Single().NeedsIconCheck);
+
+        repo.SetWebIcon("steam:1", "");
+        Assert.False(repo.GetAll().Single().NeedsIconCheck);
+
+        repo.ResetIconCheck("steam:1");
+        Assert.True(repo.GetAll().Single().NeedsIconCheck);
+
+        repo.SetWebIcon("steam:1", "", byUser: true);
+        repo.ResetIconCheck("steam:1");
+        Assert.False(repo.GetAll().Single().NeedsIconCheck);
+    }
+
+    [Fact]
+    public void Cover_removed_by_the_user_is_remembered_until_another_is_set()
+    {
+        using var temp = new TempDir();
+        var repo = new LibraryRepository(Path.Combine(temp.Path, "library.db"));
+        repo.Initialize();
+        repo.ApplyScan([Game("1", "A")], Now);
+
+        repo.SetCover("steam:1", "", removedByUser: true);
+        Assert.True(repo.GetAll().Single().CoverRemovedByUser);
+
+        repo.SetCover("steam:1", "covers/1.jpg");
+        Assert.False(repo.GetAll().Single().CoverRemovedByUser);
+    }
+
+    [Fact]
+    public void Miss_expires_after_30_days_or_when_a_key_is_added()
+    {
+        var plain = new WebArtRecord("a", "cover", null, null, null, Now);
+        var withKey = plain with { Source = ArtMiss.WithSteamGridDb };
+        Assert.True(ArtMiss.StillValid(plain, hasSteamGridKey: false, Now.AddDays(29)));
+        Assert.False(ArtMiss.StillValid(plain, hasSteamGridKey: false, Now.AddDays(31)));
+        Assert.False(ArtMiss.StillValid(plain, hasSteamGridKey: true, Now.AddDays(1)));
+        Assert.True(ArtMiss.StillValid(withKey, hasSteamGridKey: true, Now.AddDays(1)));
     }
 
     private static void Execute(string path, string sql)
