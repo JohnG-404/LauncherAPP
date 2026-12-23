@@ -21,7 +21,12 @@ function Assert-Opens($what) {
     $running = Get-Process LauncherAPP -ErrorAction Ignore
     $log = "$env:LOCALAPPDATA\LauncherAPP\crash.log"
     if (Test-Path $log) { Get-Content $log; throw "$what`: o app abriu com erro" }
-    if (-not $running) { throw "$what`: o app não abriu" }
+    if (-not $running) {
+        # O .NET não chega a gravar o crash.log quando ele mesmo não abre; o motivo fica no log do Windows.
+        Get-WinEvent -FilterHashtable @{ LogName = 'Application'; ProviderName = '.NET Runtime', 'Application Error'; StartTime = (Get-Date).AddMinutes(-2) } -ErrorAction Ignore |
+            ForEach-Object { "$($_.TimeCreated.ToString('HH:mm:ss.fff')) $($_.Message)" }
+        throw "$what`: o app não abriu"
+    }
     "$what`: abriu a versão $((Get-Item "$app\LauncherAPP.exe").VersionInfo.ProductVersion)"
 }
 
