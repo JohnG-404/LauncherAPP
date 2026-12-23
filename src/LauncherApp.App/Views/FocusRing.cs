@@ -43,6 +43,14 @@ public sealed class FocusRing : Adorner
         {
             _current = new FocusRing(element, layer);
             layer.Add(_current);
+
+            // Rola um pouco além do elemento, para o contorno não sair cortado. A biblioteca já cuida dos cards dela.
+            if (element.DataContext is not ViewModels.AppItemViewModel)
+            {
+                var area = new Rect(element.RenderSize);
+                area.Inflate(Gap * 3, Gap * 3);
+                element.BringIntoView(area);
+            }
         }
     }
 

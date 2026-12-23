@@ -10,10 +10,16 @@ on:
 
 permissions:
   contents: write
+  actions: read
 
 jobs:
   installer:
     runs-on: windows-latest
+    env:
+      # Só assina numa tag e depois que a conta do SignPath estiver configurada (docs/assinatura.md).
+      SIGN: ${{ github.ref_type == 'tag' && vars.SIGNPATH_ORGANIZATION_ID != '' }}
+    outputs:
+      version: ${{ steps.version.outputs.value }}
     steps:
       - uses: actions/checkout@v4
 
@@ -36,6 +42,34 @@ jobs:
         run: >
           dotnet publish src/LauncherApp.App -c Release -r win-x64 --self-contained
           -p:DebugType=none -p:Version=${{ steps.version.outputs.value }} -o publish
+
+      - name: Separar o app para assinar
+        if: env.SIGN == 'true'
+        id: unsigned-app
+        uses: actions/upload-artifact@v4
+        with:
+          name: sem-assinatura-app
+          path: |
+            publish/LauncherAPP.exe
+            publish/LauncherAPP.dll
+            publish/LauncherApp.*.dll
+          if-no-files-found: error
+
+      - name: Assinar o app
+        if: env.SIGN == 'true'
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: LauncherAPP
+          signing-policy-slug: release-signing
+          artifact-configuration-slug: app
+          github-artifact-id: ${{ steps.unsigned-app.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 7200
+          output-artifact-directory: publish
+          parameters: |
+            version: "${{ steps.version.outputs.value }}"
 
       - name: Instalar Inno Setup
         run: choco install innosetup --no-progress -y
@@ -60,13 +94,51 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           Get-ChildItem dist | ForEach-Object { "{0}  {1:n1} MB" -f $_.Name, ($_.Length / 1MB) }
 
-      # Instala por cima da última versão publicada, como quem já usa o app, e depois aplica a atualização pequena.
+      # Instala do zero, como o WinGet; por cima da última versão publicada, como quem já usa o app, e depois aplica a atualização pequena.
       - name: Testar os instaladores
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-        run: ./tools/test-installers.ps1
+        run: |
+          ./tools/test-installer.ps1 -Setup dist/LauncherAPP-${{ steps.version.outputs.value }}-setup.exe
+          ./tools/test-installers.ps1
 
+      - name: Separar o instalador para assinar
+        if: env.SIGN == 'true'
+        id: unsigned-setup
+        uses: actions/upload-artifact@v4
+        with:
+          name: sem-assinatura-instalador
+          path: |
+            dist/*.exe
+          if-no-files-found: error
+
+      - name: Assinar o instalador
+        if: env.SIGN == 'true'
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: LauncherAPP
+          signing-policy-slug: release-signing
+          artifact-configuration-slug: instalador
+          github-artifact-id: ${{ steps.unsigned-setup.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 7200
+          output-artifact-directory: dist
+          parameters: |
+            version: "${{ steps.version.outputs.value }}"
+
+      # Com a assinatura ligada, nada sem uma assinatura válida é publicado.
+      - name: Conferir as assinaturas
+        if: env.SIGN == 'true'
+        shell: pwsh
+        run: |
+          $files = @(Get-Item publish/app/LauncherAPP.exe) + @(Get-ChildItem publish/app/LauncherApp.*.dll) + @(Get-ChildItem dist/*.exe)
+          $bad = $files | Get-AuthenticodeSignature | Where-Object Status -ne 'Valid'
+          if ($bad) { $bad | Format-List Path, Status, StatusMessage; exit 1 }
+
+      # Depois de assinar, porque a assinatura muda o arquivo.
       # O app só instala uma atualização se o SHA-256 do arquivo baixado bater com este.
       - name: SHA-256 dos instaladores
         shell: pwsh
@@ -92,3 +164,12 @@ jobs:
             dist/*.exe
             dist/*.sha256
           generate_release_notes: true
+
+  winget:
+    if: github.ref_type == 'tag'
+    needs: installer
+    permissions:
+      contents: read
+    uses: ./.github/workflows/winget.yml
+    with:
+      version: ${{ needs.installer.outputs.version }}

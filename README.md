@@ -13,7 +13,8 @@ Todos os jogos e aplicativos do seu computador em uma estante só, venham de ond
 
 A instalação vale só para o seu usuário e não pede administrador. O instalador ainda não tem assinatura digital,
 então o Windows pode mostrar um aviso do SmartScreen. Baixe sempre por esta página.
-[Como conferir o arquivo baixado](docs/atualizacao.md#conferir-o-instalador-à-mão).
+[Como conferir o arquivo baixado](docs/atualizacao.md#conferir-o-instalador-à-mão) e
+[Code signing policy](docs/assinatura.md).
 
 ## Requisitos
 
@@ -132,6 +133,8 @@ como `v1.3.4`. Só a tag publica uma release, com o instalador completo, o de at
 - [Controle de videogame](docs/controle.md)
 - [Atualização automática](docs/atualizacao.md)
 - [Privacidade](docs/privacidade.md)
+- [Code signing policy (assinatura de código)](docs/assinatura.md)
+- [WinGet](docs/winget.md)
 - [Notas da versão 1.7.0](docs/notas/v1.7.0.md)
 - [Notas da versão 1.6.0](docs/notas/v1.6.0.md)
 - [Notas da versão 1.5.0](docs/notas/v1.5.0.md)

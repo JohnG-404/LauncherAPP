@@ -23,6 +23,10 @@ AppName=LauncherAPP
 AppVersion={#AppVersion}
 AppVerName=LauncherAPP {#AppVersion}
 AppPublisher=LauncherAPP
+; A assinatura digital só é aceita se estes dados baterem com os do LauncherAPP.exe (veja .signpath\).
+VersionInfoVersion={#AppVersion}
+VersionInfoProductName=LauncherAPP
+VersionInfoProductTextVersion={#AppVersion}
 DefaultDirName={localappdata}\Programs\LauncherAPP
 DefaultGroupName=LauncherAPP
 DisableProgramGroupPage=yes
@@ -47,18 +51,31 @@ UninstallDisplayName=LauncherAPP
 CloseApplications=yes
 
 [Languages]
+#ifdef UpdateId
 Name: "ptbr"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"
 Name: "en"; MessagesFile: "compiler:Default.isl"
+#else
+Name: "ptbr"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"; InfoBeforeFile: "privacidade.pt-BR.txt"
+Name: "en"; MessagesFile: "compiler:Default.isl"; InfoBeforeFile: "privacidade.en.txt"
+#endif
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
+#ifndef UpdateId
+; Só na primeira instalação: depois disso vale o que estiver em Configurações.
+Name: "onlineimages"; Description: "{cm:OnlineImages}"; GroupDescription: "{cm:InternetAccess}"; Check: IsFirstInstall
+Name: "checkupdates"; Description: "{cm:CheckUpdates}"; GroupDescription: "{cm:InternetAccess}"; Check: IsFirstInstall
+#endif
 
 [Files]
 #ifndef UpdateId
 Source: "{#PublishDir}\base\*"; DestDir: "{app}"; Excludes: "base.id"; Flags: ignoreversion recursesubdirs
 #endif
-Source: "{#PublishDir}\app\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs
-#ifndef UpdateId
+Source: "{#PublishDir}\app\*"; DestDir: "{app}"; Excludes: "\LauncherAPP.exe"; Flags: ignoreversion recursesubdirs
+#ifdef UpdateId
+Source: "{#PublishDir}\app\LauncherAPP.exe"; DestDir: "{app}"; Flags: ignoreversion
+#else
+Source: "{#PublishDir}\app\LauncherAPP.exe"; DestDir: "{app}"; Flags: ignoreversion; AfterInstall: SaveInternetChoices
 ; Por último: uma instalação interrompida fica sem ele, e a próxima atualização baixa tudo de novo.
 Source: "{#PublishDir}\base\base.id"; DestDir: "{app}"; Flags: ignoreversion
 
@@ -72,14 +89,21 @@ Name: "{userdesktop}\LauncherAPP"; Filename: "{app}\LauncherAPP.exe"; Tasks: des
 
 [Run]
 Filename: "{app}\LauncherAPP.exe"; Description: "{cm:LaunchProgram,LauncherAPP}"; Flags: nowait postinstall skipifsilent
-; Atualização automática: o app roda este instalador com /SILENT; ao terminar, abre o app de novo.
-Filename: "{app}\LauncherAPP.exe"; Flags: nowait runasoriginaluser; Check: WizardSilent
+; Atualização automática: o app roda este instalador com /SILENT /RESTARTAPPLICATIONS; ao terminar, abre o app de novo.
+; Outras instalações silenciosas, como a do WinGet, não abrem o app.
+Filename: "{app}\LauncherAPP.exe"; Flags: nowait runasoriginaluser; Check: IsAppUpdate
 
 [Registry]
 ; "Iniciar com o Windows" é gravado pelo app; o desinstalador apaga.
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueName: "LauncherAPP"; ValueType: none; Flags: uninsdeletevalue dontcreatekey
 
 [CustomMessages]
+ptbr.InternetAccess=Acesso à internet (pode ser mudado em Configurações):
+en.InternetAccess=Internet access (can be changed in Settings):
+ptbr.OnlineImages=Buscar capas e ícones na internet
+en.OnlineImages=Find covers and icons online
+ptbr.CheckUpdates=Procurar atualizações
+en.CheckUpdates=Check for updates
 ptbr.CloseBeforeUninstall=O LauncherAPP está aberto, talvez só no ícone da bandeja, perto do relógio.%n%nClique no ícone com o botão direito, escolha Sair e depois clique em OK para continuar.
 en.CloseBeforeUninstall=LauncherAPP is open, maybe only as an icon in the notification area, near the clock.%n%nRight-click the icon, choose Exit and then click OK to continue.
 
@@ -99,7 +123,47 @@ begin
   if not LoadStringFromFile(ExpandConstant('{app}\base.id'), Id) or (Trim(String(Id)) <> '{#UpdateId}') then
     Result := CustomMessage('NeedsFullSetup');
 end;
+#else
+function SettingsFile: String;
+begin
+  Result := ExpandConstant('{localappdata}\LauncherAPP\settings.json');
+end;
+
+function IsFirstInstall: Boolean;
+begin
+  Result := not FileExists(SettingsFile);
+end;
+
+function JsonBool(Value: Boolean): String;
+begin
+  if Value then Result := 'true' else Result := 'false';
+end;
+
+// Grava o que foi desmarcado antes de o app abrir pela primeira vez. O que não está no arquivo fica no padrão do app.
+procedure SaveInternetChoices;
+var
+  Images, Updates: Boolean;
+begin
+  if not IsFirstInstall then Exit;
+  Images := WizardIsTaskSelected('onlineimages');
+  Updates := WizardIsTaskSelected('checkupdates');
+  if Images and Updates then Exit;
+  ForceDirectories(ExtractFileDir(SettingsFile));
+  SaveStringToFile(SettingsFile, '{"DownloadCovers": ' + JsonBool(Images) + ', "DownloadIcons": ' + JsonBool(Images)
+    + ', "CheckUpdates": ' + JsonBool(Updates) + '}', False);
+end;
 #endif
+
+function IsAppUpdate: Boolean;
+var
+  I: Integer;
+begin
+  Result := False;
+  if WizardSilent then
+    for I := 1 to ParamCount do
+      if CompareText(ParamStr(I), '/RESTARTAPPLICATIONS') = 0 then
+        Result := True;
+end;
 
 // Só o desinstalador confere se o app está aberto. O instalador não usa AppMutex: a atualização automática roda este
 // instalador com o app ainda fechando, e com AppMutex ela seria cancelada; lá quem fecha o app é CloseApplications.

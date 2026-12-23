@@ -9,7 +9,7 @@ andamento, confere o arquivo, atualiza e abre de novo. A consulta pode ser desli
 Quase todo o instalador é o .NET, que muda pouco. Por isso cada release traz dois arquivos:
 
 - `LauncherAPP-x.y.z-setup.exe`, o instalador completo. É o que você baixa para instalar.
-- `LauncherAPP-x.y.z-update-<código>.exe`, só com os arquivos do LauncherAPP, com cerca de 5 MB. O código identifica o .NET
+- `LauncherAPP-x.y.z-update-<código>.exe`, só com os arquivos do LauncherAPP, com cerca de 6 MB. O código identifica o .NET
   que ele espera encontrar.
 
 O app baixa o pequeno quando o código é o mesmo do .NET instalado (arquivo `base.id`, na pasta do app). Se for outro, ou se

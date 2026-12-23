@@ -149,6 +149,12 @@ public partial class MainWindow
             WindowStyle = WindowStyle.None;
             ResizeMode = ResizeMode.NoResize;
             WindowState = WindowState.Maximized;
+
+            // O WPF-UI recua o conteúdo de toda janela maximizada; em tela cheia isso vira uma moldura em volta.
+            if (FindFrame(this) is { } frame)
+            {
+                frame.Padding = default;
+            }
         }
         else
         {
@@ -165,6 +171,20 @@ public partial class MainWindow
         ApplyLayout();
         BuildHints();
         GamepadNavigator.WhenReady(FocusContent);
+    }
+
+    private static Wpf.Ui.Controls.ClientAreaBorder? FindFrame(DependencyObject parent)
+    {
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
+        {
+            var child = VisualTreeHelper.GetChild(parent, i);
+            if ((child as Wpf.Ui.Controls.ClientAreaBorder ?? FindFrame(child)) is { } frame)
+            {
+                return frame;
+            }
+        }
+
+        return null;
     }
 
     /// <summary>Na primeira vez que um controle aparece, conta que o modo existe. Depois não repete.</summary>

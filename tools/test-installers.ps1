@@ -25,7 +25,14 @@ function Assert-Opens($what) {
     "$what`: abriu a versão $((Get-Item "$app\LauncherAPP.exe").VersionInfo.ProductVersion)"
 }
 
-function Stop-App { Get-Process LauncherAPP -ErrorAction Ignore | Stop-Process -Force -PassThru | Wait-Process }
+# O Windows ainda segura os arquivos por um instante depois que o processo some.
+function Stop-App {
+    for ($i = 0; $i -lt 40; $i++) {
+        Get-Process LauncherAPP -ErrorAction Ignore | Stop-Process -Force
+        try { [IO.File]::Open("$app\LauncherAPP.dll", 'Open', 'ReadWrite', 'None').Dispose(); return } catch { Start-Sleep -Milliseconds 500 }
+    }
+    throw 'O app não soltou os arquivos'
+}
 
 New-Item -ItemType Directory -Force anterior | Out-Null
 gh release download --repo $env:GITHUB_REPOSITORY --pattern '*-setup.exe' --dir anterior

@@ -3,7 +3,7 @@
   python tools/split_publish.py publish
 
 publish/base  o .NET e o Windows SDK (cerca de 50 MB no instalador), iguais enquanto a versão do .NET não mudar
-publish/app   o LauncherAPP e as bibliotecas dele (cerca de 5 MB)
+publish/app   o LauncherAPP e as bibliotecas dele (cerca de 6 MB)
 
 Em publish/base fica também o base.id, um código do conteúdo exato dela. O app só baixa a atualização pequena quando o
 código da instalação é o mesmo da versão nova; se não for, baixa o instalador completo. Mostra o código no final.
