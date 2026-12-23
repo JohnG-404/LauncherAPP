@@ -1,0 +1,23 @@
+name: Capturas (temporário)
+on:
+  pull_request:
+jobs:
+  snap:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: Set-DisplayResolution -Width 1600 -Height 1200 -Force
+        shell: pwsh
+        continue-on-error: true
+      - run: dotnet build LauncherAPP.sln -c Release
+      - run: dotnet test tests/LauncherApp.UiTests -c Release --no-build --filter TempSnapshots --logger "console;verbosity=detailed"
+        env:
+          SNAP_DIR: ${{ github.workspace }}\snaps
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: snaps
+          path: snaps
