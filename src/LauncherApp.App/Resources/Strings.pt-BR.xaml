@@ -374,4 +374,5 @@
     <sys:String x:Key="Settings_FolderRemoveNamed">Tirar da lista: {0}</sys:String>
     <sys:String x:Key="Settings_FolderRefused">Escolha uma pasta só de jogos. Um disco inteiro ou a pasta do Windows encheria a biblioteca de outras coisas.</sys:String>
     <sys:String x:Key="Notice_NoUninstallerFolder">{0} é portátil e não tem desinstalador. Para tirá-lo do computador, apague a pasta dele.</sys:String>
+    <sys:String x:Key="Settings_CollectionShelves">Mostrar cada coleção como uma estante na Biblioteca</sys:String>
 </ResourceDictionary>

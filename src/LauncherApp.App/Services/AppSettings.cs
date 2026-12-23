@@ -45,6 +45,9 @@ public sealed record AppSettings
     public WindowSettings? Window { get; init; }
 
     public LibraryViewSettings LibraryView { get; init; } = new();
+
+    /// <summary>Cada coleção aparece também como uma estante na Biblioteca.</summary>
+    public bool CollectionShelves { get; init; } = true;
 }
 
 /// <summary>Posição e tamanho da janela fora do modo maximizado, e se ela estava maximizada.</summary>

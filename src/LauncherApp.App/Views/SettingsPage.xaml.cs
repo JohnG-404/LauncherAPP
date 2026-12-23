@@ -31,6 +31,7 @@ public partial class SettingsPage : Page
         DownloadCovers.IsChecked = settings.DownloadCovers;
         DownloadIcons.IsChecked = settings.DownloadIcons;
         SteamGridKey.Password = settings.SteamGridDbKey ?? "";
+        CollectionShelves.IsChecked = settings.CollectionShelves;
         CloseToTray.IsChecked = settings.CloseToTray;
         StartWithWindows.IsChecked = StartupRegistration.IsEnabled();
         HotkeyBox.Text = settings.Hotkey;
@@ -197,6 +198,7 @@ public partial class SettingsPage : Page
         {
             DownloadCovers = DownloadCovers.IsChecked == true,
             DownloadIcons = DownloadIcons.IsChecked == true,
+            CollectionShelves = CollectionShelves.IsChecked == true,
             CloseToTray = CloseToTray.IsChecked == true,
             StartWithWindows = StartWithWindows.IsChecked == true,
             CheckUpdates = CheckUpdates.IsChecked == true,
