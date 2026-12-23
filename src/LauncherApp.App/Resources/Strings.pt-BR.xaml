@@ -90,7 +90,7 @@
     <sys:String x:Key="Manual_NoCollection">Nenhuma</sys:String>
     <sys:String x:Key="Manual_Add">Adicionar</sys:String>
     <sys:String x:Key="Notice_Added">{0} foi adicionado à biblioteca.</sys:String>
-    <sys:String x:Key="Notice_Hidden">{0} foi escondido. Para mostrar de novo, vá em Configurações &gt; Itens escondidos.</sys:String>
+    <sys:String x:Key="Notice_Hidden">{0} foi escondido. Ele fica em Configurações &gt; Itens escondidos.</sys:String>
     <sys:String x:Key="Notice_UninstallFailed">Não foi possível desinstalar {0}: {1}</sys:String>
     <sys:String x:Key="Notice_UninstallInLauncher">Desinstale {0} pelo {1}. A biblioteca se atualiza quando você voltar.</sys:String>
     <sys:String x:Key="Notice_NoUninstaller">{0} não tem desinstalador registrado. Use Configurações do Windows &gt; Aplicativos.</sys:String>
@@ -196,7 +196,7 @@
     <sys:String x:Key="ThemeDesc_terminal">Monitor de fósforo âmbar, tudo numa cor só.</sys:String>
     <sys:String x:Key="ThemeDesc_nave">Painel de nave: cantos cortados e mira no selecionado.</sys:String>
     <sys:String x:Key="ThemeDesc_caderno">O tema claro: folha pautada e polaroides com fita.</sys:String>
-    <sys:String x:Key="Shelf_Recent">Jogados recentemente</sys:String>
+    <sys:String x:Key="Shelf_Recent">Usados recentemente</sys:String>
     <sys:String x:Key="Play_Time">{0} jogados</sys:String>
     <sys:String x:Key="Play_Last">Jogado pela última vez em {0}</sys:String>
     <sys:String x:Key="Prop_PlayTime">Tempo de uso</sys:String>
@@ -243,7 +243,7 @@
     <sys:String x:Key="Settings_Hotkey">Atalho para mostrar o app</sys:String>
     <sys:String x:Key="Settings_HotkeyHint">Funciona de qualquer lugar. Ex.: Ctrl+Alt+L. Deixe vazio para desligar.</sys:String>
     <sys:String x:Key="Settings_HotkeyInvalid">Use Ctrl, Alt ou Win com uma tecla. Ex.: Ctrl+Alt+L.</sys:String>
-    <sys:String x:Key="Settings_CheckUpdates">Procurar atualizações ao abrir</sys:String>
+    <sys:String x:Key="Settings_CheckUpdates">Procurar atualizações ao abrir e uma vez por dia</sys:String>
     <sys:String x:Key="Settings_CheckNow">Procurar agora</sys:String>
     <sys:String x:Key="Update_Checking">Procurando...</sys:String>
     <sys:String x:Key="Update_UpToDate">Você está na versão mais nova ({0}).</sys:String>
@@ -357,4 +357,13 @@
     <sys:String x:Key="Token_MenuBg">Fundo do menu (botão direito)</sys:String>
     <sys:String x:Key="Token_MenuInk">Texto do menu</sys:String>
     <sys:String x:Key="Token_MenuBorder">Borda do menu</sys:String>
+    <sys:String x:Key="Action_Undo">Desfazer</sys:String>
+    <sys:String x:Key="Update_See">Ver</sys:String>
+    <sys:String x:Key="Update_Progress">Baixando a atualização: {0} de {1} MB</sys:String>
+    <sys:String x:Key="Sort_Current">Ordem: {0}</sys:String>
+    <sys:String x:Key="Sort_Name">Nome</sys:String>
+    <sys:String x:Key="Sort_LastPlayed">Último uso</sys:String>
+    <sys:String x:Key="Sort_PlayTime">Tempo de jogo</sys:String>
+    <sys:String x:Key="Sort_InstalledAt">Data de instalação</sys:String>
+    <sys:String x:Key="Sort_Size">Tamanho</sys:String>
 </ResourceDictionary>

@@ -90,7 +90,7 @@
     <sys:String x:Key="Manual_NoCollection">None</sys:String>
     <sys:String x:Key="Manual_Add">Add</sys:String>
     <sys:String x:Key="Notice_Added">{0} was added to your library.</sys:String>
-    <sys:String x:Key="Notice_Hidden">{0} is now hidden. To show it again, go to Settings &gt; Hidden items.</sys:String>
+    <sys:String x:Key="Notice_Hidden">{0} is now hidden. You can find it in Settings &gt; Hidden items.</sys:String>
     <sys:String x:Key="Notice_UninstallFailed">Couldn't uninstall {0}: {1}</sys:String>
     <sys:String x:Key="Notice_UninstallInLauncher">Uninstall {0} from {1}. The library updates when you come back.</sys:String>
     <sys:String x:Key="Notice_NoUninstaller">{0} has no registered uninstaller. Use Windows Settings &gt; Apps.</sys:String>
@@ -196,7 +196,7 @@
     <sys:String x:Key="ThemeDesc_terminal">Amber phosphor monitor, all in one color.</sys:String>
     <sys:String x:Key="ThemeDesc_nave">Ship console: cut corners and a target on the selection.</sys:String>
     <sys:String x:Key="ThemeDesc_caderno">The light theme: ruled paper and taped polaroids.</sys:String>
-    <sys:String x:Key="Shelf_Recent">Recently played</sys:String>
+    <sys:String x:Key="Shelf_Recent">Recently used</sys:String>
     <sys:String x:Key="Play_Time">{0} played</sys:String>
     <sys:String x:Key="Play_Last">Last played on {0}</sys:String>
     <sys:String x:Key="Prop_PlayTime">Play time</sys:String>
@@ -243,7 +243,7 @@
     <sys:String x:Key="Settings_Hotkey">Shortcut to show the app</sys:String>
     <sys:String x:Key="Settings_HotkeyHint">Works from anywhere. E.g. Ctrl+Alt+L. Leave empty to turn off.</sys:String>
     <sys:String x:Key="Settings_HotkeyInvalid">Use Ctrl, Alt or Win with a key. E.g. Ctrl+Alt+L.</sys:String>
-    <sys:String x:Key="Settings_CheckUpdates">Check for updates on start</sys:String>
+    <sys:String x:Key="Settings_CheckUpdates">Check for updates on startup and once a day</sys:String>
     <sys:String x:Key="Settings_CheckNow">Check now</sys:String>
     <sys:String x:Key="Update_Checking">Checking...</sys:String>
     <sys:String x:Key="Update_UpToDate">You have the latest version ({0}).</sys:String>
@@ -357,4 +357,13 @@
     <sys:String x:Key="Token_MenuBg">Menu background (right click)</sys:String>
     <sys:String x:Key="Token_MenuInk">Menu text</sys:String>
     <sys:String x:Key="Token_MenuBorder">Menu border</sys:String>
+    <sys:String x:Key="Action_Undo">Undo</sys:String>
+    <sys:String x:Key="Update_See">View</sys:String>
+    <sys:String x:Key="Update_Progress">Downloading the update: {0} of {1} MB</sys:String>
+    <sys:String x:Key="Sort_Current">Sort: {0}</sys:String>
+    <sys:String x:Key="Sort_Name">Name</sys:String>
+    <sys:String x:Key="Sort_LastPlayed">Last used</sys:String>
+    <sys:String x:Key="Sort_PlayTime">Play time</sys:String>
+    <sys:String x:Key="Sort_InstalledAt">Install date</sys:String>
+    <sys:String x:Key="Sort_Size">Size</sys:String>
 </ResourceDictionary>

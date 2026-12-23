@@ -33,7 +33,7 @@ public sealed record AppSettings
     /// <summary>Atalho global que mostra a janela, como "Ctrl+Alt+L". Vazio desliga.</summary>
     public string Hotkey { get; init; } = "Ctrl+Alt+L";
 
-    /// <summary>Procura versão nova no GitHub ao abrir.</summary>
+    /// <summary>Procura versão nova no GitHub ao abrir e, com o app aberto, uma vez por dia.</summary>
     public bool CheckUpdates { get; init; } = true;
 
     /// <summary>Onde a janela estava ao fechar; null na primeira vez (abre no centro).</summary>
@@ -45,7 +45,7 @@ public sealed record AppSettings
 /// <summary>Posição e tamanho da janela fora do modo maximizado, e se ela estava maximizada.</summary>
 public sealed record WindowSettings(LauncherApp.Core.Windowing.WindowBounds Bounds, bool Maximized);
 
-/// <summary>Como a biblioteca estava: capas ou lista, e os filtros. A busca não é guardada.</summary>
+/// <summary>Como a biblioteca estava: capas ou lista, a ordem e os filtros. A busca não é guardada.</summary>
 public sealed record LibraryViewSettings
 {
     public bool IsGrid { get; init; } = true;
@@ -54,6 +54,8 @@ public sealed record LibraryViewSettings
 
     /// <summary>Null mostra todas as origens.</summary>
     public LauncherApp.Core.Models.AppSource? Source { get; init; }
+
+    public LauncherApp.Core.Library.LibrarySort Sort { get; init; } = LauncherApp.Core.Library.LibrarySort.Name;
 }
 
 /// <summary>Aparência: tema principal, tema por região, cor de destaque, imagens próprias e Wallpaper Engine.</summary>

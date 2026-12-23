@@ -11,8 +11,29 @@ using LauncherApp.Core.Text;
 
 namespace LauncherApp.App.ViewModels;
 
-/// <summary>Um item da biblioteca pronto para a tela: textos, cores, capa e ícone.</summary>
-public sealed class AppItemViewModel(LibraryItem item) : ObservableObject
+/// <summary>Quando os arquivos do ícone e da capa mudaram: um arquivo refeito com o mesmo nome precisa ser lido de novo.</summary>
+public readonly record struct ArtStamp(long Icon, long Cover)
+{
+    public static ArtStamp Of(LibraryItem item) => new(Ticks(item.DisplayIcon), Ticks(item.CoverPath));
+
+    private static long Ticks(string? path)
+    {
+        try
+        {
+            return string.IsNullOrEmpty(path) ? 0 : File.GetLastWriteTimeUtc(path).Ticks;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            return 0;
+        }
+    }
+}
+
+/// <summary>
+/// Um item da biblioteca pronto para a tela: textos, cores, capa e ícone. É o mesmo objeto enquanto o item existir;
+/// uma recarga só avisa a tela quando algo dele mudou.
+/// </summary>
+public sealed class AppItemViewModel(LibraryItem item, ArtStamp art = default) : ObservableObject
 {
     private static readonly Color[] CoverPalette =
     [
@@ -26,8 +47,9 @@ public sealed class AppItemViewModel(LibraryItem item) : ObservableObject
     private ImageSource? _icon;
     private bool _iconLoaded;
     private bool _isSelected;
+    private ArtStamp _art = art;
 
-    public LibraryItem Item { get; } = item;
+    public LibraryItem Item { get; private set; } = item;
 
     public string Key => Item.Entry.Key;
 
@@ -55,7 +77,7 @@ public sealed class AppItemViewModel(LibraryItem item) : ObservableObject
         set => SetProperty(ref _isSelected, value);
     }
 
-    public string Initials { get; } = MakeInitials(item.DisplayName);
+    public string Initials => MakeInitials(Name);
 
     private Color? _coverColor;
 
@@ -149,6 +171,7 @@ public sealed class AppItemViewModel(LibraryItem item) : ObservableObject
         }
     }
 
+    private const int CoverWidth = 400;
     private ImageSource? _cover;
     private bool _coverLoaded;
 
@@ -160,10 +183,69 @@ public sealed class AppItemViewModel(LibraryItem item) : ObservableObject
             if (!_coverLoaded)
             {
                 _coverLoaded = true;
-                _cover = LoadIcon(Item.CoverPath, 400);
+                _cover = LoadIcon(Item.CoverPath, CoverWidth);
             }
 
             return _cover;
+        }
+    }
+
+    /// <summary>Troca os dados pelos da recarga. Sem mudança, nada acontece: o card nem é redesenhado.</summary>
+    public void Update(LibraryItem item, ArtStamp art)
+    {
+        if (item == Item && art == _art)
+        {
+            return;
+        }
+
+        var (old, oldArt) = (Item, _art);
+        Item = item;
+        _art = art;
+        if (old.DisplayIcon != item.DisplayIcon || oldArt.Icon != art.Icon)
+        {
+            _icon = null;
+            _iconLoaded = false;
+        }
+
+        if (old.CoverPath != item.CoverPath || oldArt.Cover != art.Cover)
+        {
+            _cover = null;
+            _coverLoaded = false;
+        }
+
+        // Vêm do ícone ou, sem ele, do nome.
+        _coverColor = null;
+        _iconBackColor = null;
+        OnPropertyChanged(string.Empty); // todas as propriedades
+    }
+
+    /// <summary>
+    /// Lê do disco, fora da thread da interface, as imagens que a tela ainda não pediu: ao rolar, elas já estão prontas.
+    /// </summary>
+    public async Task WarmArtAsync()
+    {
+        var (current, stamp, icon, cover) = (Item, _art, !_iconLoaded, !_coverLoaded);
+        if (!icon && !cover)
+        {
+            return;
+        }
+
+        var (newIcon, newCover) = await Task.Run(() => (icon ? LoadIcon(current.DisplayIcon) : null, cover ? LoadIcon(current.CoverPath, CoverWidth) : null));
+        if (current != Item || stamp != _art)
+        {
+            return; // mudou enquanto lia
+        }
+
+        if (!_iconLoaded)
+        {
+            _icon = newIcon;
+            _iconLoaded = true;
+        }
+
+        if (!_coverLoaded)
+        {
+            _cover = newCover;
+            _coverLoaded = true;
         }
     }
 

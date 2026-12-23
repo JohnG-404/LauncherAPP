@@ -189,6 +189,9 @@ public sealed class MediaService
         }
     }
 
+    /// <summary>Um jogo aberto pelo app está rodando.</summary>
+    public bool IsGameRunning => _runningGames.Count > 0;
+
     public void SetMinimized(bool minimized)
     {
         if (_minimized != minimized)

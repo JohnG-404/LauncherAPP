@@ -21,9 +21,16 @@ public sealed class LibraryStore : ObservableObject
     private readonly IconCache _icons = new(IconCache.DefaultDir);
     private readonly WebArtService _webArt;
     private readonly CoverService _covers;
-    private readonly DispatcherTimer _noticeTimer = new() { Interval = TimeSpan.FromSeconds(6) };
+    private static readonly TimeSpan NoticeTime = TimeSpan.FromSeconds(6);
+
+    /// <summary>Um aviso com botão dá tempo de ler e clicar.</summary>
+    private static readonly TimeSpan NoticeTimeWithAction = TimeSpan.FromSeconds(12);
+
+    private readonly DispatcherTimer _noticeTimer = new();
     private readonly SemaphoreSlim _reloadGate = new(1);
     private readonly HashSet<string> _uninstalled = new(StringComparer.Ordinal);
+    private Dictionary<string, AppItemViewModel> _byKey = new(StringComparer.Ordinal);
+    private int _warming;
     private Task _scan = Task.CompletedTask;
     private bool _scanAgain;
     private bool _fillingArt;
@@ -33,6 +40,10 @@ public sealed class LibraryStore : ObservableObject
     private DateTimeOffset? _lastScan;
     private string? _lastError;
     private string? _notice;
+    private string? _noticeActionLabel;
+    private Action? _noticeAction;
+    private string? _downloadText;
+    private int _downloadPercent;
 
     private LibraryStore()
     {
@@ -40,9 +51,14 @@ public sealed class LibraryStore : ObservableObject
         _covers = new CoverService(_webArt, _repository);
         _noticeTimer.Tick += (_, _) =>
         {
-            _noticeTimer.Stop();
-            Notice = null;
+            ClearNotice();
         };
+        NoticeCommand = new CommunityToolkit.Mvvm.Input.RelayCommand(() =>
+        {
+            var action = _noticeAction;
+            ClearNotice();
+            action?.Invoke();
+        });
     }
 
     public static LibraryStore Instance { get; } = new();
@@ -92,16 +108,57 @@ public sealed class LibraryStore : ObservableObject
         private set => SetProperty(ref _notice, value);
     }
 
+    /// <summary>Texto do botão do aviso ("Desfazer"); null = aviso sem botão.</summary>
+    public string? NoticeActionLabel
+    {
+        get => _noticeActionLabel;
+        private set => SetProperty(ref _noticeActionLabel, value);
+    }
+
+    public System.Windows.Input.ICommand NoticeCommand { get; }
+
+    /// <summary>Andamento do download da atualização, à parte dos avisos: fica até terminar.</summary>
+    public string? DownloadText
+    {
+        get => _downloadText;
+        private set => SetProperty(ref _downloadText, value);
+    }
+
+    public int DownloadPercent
+    {
+        get => _downloadPercent;
+        private set => SetProperty(ref _downloadPercent, value);
+    }
+
     /// <summary>Uma desinstalação foi entregue a um launcher; reescaneia quando a janela voltar ao foco.</summary>
     public bool PendingRescan { get; set; }
 
     public IReadOnlyList<SourceScanReport> LastReports { get; private set; } = [];
 
-    public void ShowNotice(string text)
+    /// <param name="actionLabel">Texto do botão ao lado do aviso, com <paramref name="action"/>.</param>
+    public void ShowNotice(string text, string? actionLabel = null, Action? action = null)
     {
         Notice = text;
+        NoticeActionLabel = actionLabel;
+        _noticeAction = action;
         _noticeTimer.Stop();
+        _noticeTimer.Interval = action is null ? NoticeTime : NoticeTimeWithAction;
         _noticeTimer.Start();
+    }
+
+    /// <summary>Mostra o andamento do download; null tira da tela.</summary>
+    public void ShowDownload(string? text, int percent = 0)
+    {
+        DownloadText = text;
+        DownloadPercent = percent;
+    }
+
+    private void ClearNotice()
+    {
+        _noticeTimer.Stop();
+        Notice = null;
+        NoticeActionLabel = null;
+        _noticeAction = null;
     }
 
     /// <summary>Chamado uma vez quando a janela abre.</summary>
@@ -255,6 +312,13 @@ public sealed class LibraryStore : ObservableObject
     public Task RecordPlayAsync(string key, DateTimeOffset startedAt, TimeSpan duration) =>
         System.Windows.Application.Current.Dispatcher.InvokeAsync(() => Change(() => _repository.RecordPlay(key, startedAt, duration))).Task.Unwrap();
 
+    /// <summary>Um item foi aberto: entra em Recentes na hora, sem esperar o fim da sessão.</summary>
+    public Task MarkOpenedAsync(string key)
+    {
+        var now = DateTimeOffset.Now;
+        return Change(() => _repository.RecordPlay(key, now, TimeSpan.Zero));
+    }
+
     public Task SetHiddenAsync(string key, bool hidden) => Change(() => _repository.SetHidden(key, hidden));
 
     public Task AddManualAsync(AppEntry entry, string? launchArgs, long? collectionId) => Change(() =>
@@ -315,7 +379,7 @@ public sealed class LibraryStore : ObservableObject
         await _reloadGate.WaitAsync();
         try
         {
-            var (items, collections) = await Task.Run(() => (_repository.GetAll(), _repository.GetCollections()));
+            var (items, collections) = await Task.Run(() => (_repository.GetAll().Select(i => (i, ArtStamp.Of(i))).ToList(), _repository.GetCollections()));
             Show(items, collections);
         }
         finally
@@ -324,25 +388,59 @@ public sealed class LibraryStore : ObservableObject
         }
     }
 
-    private void Show(IReadOnlyList<LibraryItem> items, IReadOnlyList<Collection> collections)
+    /// <summary>Leva a leitura do banco para a tela. Quem já estava continua com o mesmo objeto; só o que mudou é redesenhado.</summary>
+    private void Show(IReadOnlyList<(LibraryItem Item, ArtStamp Art)> items, IReadOnlyList<Collection> collections)
     {
-        Items.Clear();
-        HiddenItems.Clear();
         var byKey = new Dictionary<string, AppItemViewModel>(StringComparer.Ordinal);
-        foreach (var item in items)
+        var visible = new List<AppItemViewModel>();
+        var hidden = new List<AppItemViewModel>();
+        foreach (var (item, art) in items)
         {
-            var vm = new AppItemViewModel(item);
+            if (_byKey.TryGetValue(item.Entry.Key, out var vm))
+            {
+                vm.Update(item, art);
+            }
+            else
+            {
+                vm = new AppItemViewModel(item, art);
+            }
+
             byKey[vm.Key] = vm;
-            (item.Hidden ? HiddenItems : Items).Add(vm);
+            (item.Hidden ? hidden : visible).Add(vm);
         }
 
-        Collections.Clear();
-        foreach (var c in collections)
+        _byKey = byKey;
+        CollectionSync.Apply(Items, visible);
+        CollectionSync.Apply(HiddenItems, hidden);
+
+        var known = Collections.ToDictionary(c => c.Id);
+        CollectionSync.Apply(Collections, collections.Select(c =>
         {
-            Collections.Add(new CollectionViewModel(c, c.AppKeys.Select(k => byKey.GetValueOrDefault(k)).OfType<AppItemViewModel>().Where(i => !i.Item.Hidden).ToList()));
-        }
+            var vm = known.GetValueOrDefault(c.Id) ?? new CollectionViewModel(c.Id);
+            vm.Update(c.Name, c.AppKeys.Select(k => byKey.GetValueOrDefault(k)).OfType<AppItemViewModel>().Where(i => !i.Item.Hidden).ToList());
+            return vm;
+        }).ToList());
 
         Reloaded?.Invoke(this, EventArgs.Empty);
+        if (App.Settings.Current.LibraryView.IsGrid)
+        {
+            _ = WarmArtAsync();
+        }
+    }
+
+    /// <summary>Lê aos poucos as imagens das capas que ainda não apareceram, para a rolagem não esperar o disco.</summary>
+    private async Task WarmArtAsync()
+    {
+        var turn = ++_warming; // uma recarga nova recomeça com a lista atual
+        foreach (var item in Items.ToList())
+        {
+            if (turn != _warming)
+            {
+                return;
+            }
+
+            await item.WarmArtAsync();
+        }
     }
 
     /// <summary>Gera os ícones que faltam ou que vieram de uma versão antiga do extrator (32 px).</summary>

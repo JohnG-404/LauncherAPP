@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LauncherApp.App.Services;
+using LauncherApp.Core.Library;
 using LauncherApp.Core.Models;
 
 namespace LauncherApp.App.ViewModels;
@@ -27,7 +28,11 @@ public sealed class LibraryViewModel : ObservableObject
     private SourceOption? _selectedSource;
     private bool _isGrid = true;
     private IReadOnlyList<SourceOption> _sourceOptions = [];
-    private IReadOnlyList<AppItemViewModel> _listItems = [];
+    private LibrarySort _sort = LibrarySort.Name;
+    private int _columns = 6;
+    private IReadOnlyList<(string Id, string Title, IReadOnlyList<AppItemViewModel> Items)> _shelves = [];
+    private Dictionary<(string Shelf, int Row), object> _rowsByPlace = [];
+    private readonly HeroRow _hero;
     private AppItemViewModel? _selected;
 
     /// <summary>O item que o usuário escolheu. A busca pode mostrar outro na vitrine, mas não troca esta escolha.</summary>
@@ -36,11 +41,17 @@ public sealed class LibraryViewModel : ObservableObject
 
     public LibraryViewModel()
     {
+        _hero = new HeroRow(this);
         var view = App.Settings.Current.LibraryView;
         _isGrid = view.IsGrid;
         _kind = view.Kind;
+        _sort = view.Sort;
         BuildSourceOptions(view.Source);
-        _store.Reloaded += (_, _) => Rebuild();
+        _store.Reloaded += (_, _) =>
+        {
+            BuildSourceOptions(_selectedSource?.Source);
+            Rebuild();
+        };
         _store.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName is nameof(LibraryStore.IsScanning) or nameof(LibraryStore.LastScan) or nameof(LibraryStore.LastError))
@@ -61,7 +72,37 @@ public sealed class LibraryViewModel : ObservableObject
         Rebuild();
     }
 
-    public ObservableCollection<ShelfViewModel> Shelves { get; } = [];
+    /// <summary>As linhas da estante: vitrine, títulos (<see cref="ShelfHeaderRow"/>) e fileiras de capas (<see cref="CoverRow"/>).</summary>
+    public ObservableCollection<object> Rows { get; } = [];
+
+    /// <summary>Quantas capas cabem numa fileira; a tela informa quando a largura muda.</summary>
+    public int Columns
+    {
+        get => _columns;
+        set
+        {
+            if (SetProperty(ref _columns, value))
+            {
+                RebuildRows();
+            }
+        }
+    }
+
+    public LibrarySort Sort
+    {
+        get => _sort;
+        set
+        {
+            if (SetProperty(ref _sort, value))
+            {
+                OnPropertyChanged(nameof(SortText));
+                SaveView();
+                Rebuild();
+            }
+        }
+    }
+
+    public string SortText => LocalizationService.Format("Sort_Current", LocalizationService.Get("Sort_" + Sort));
 
     public IAsyncRelayCommand RescanCommand { get; }
 
@@ -142,12 +183,8 @@ public sealed class LibraryViewModel : ObservableObject
 
     public bool IsList => !IsGrid;
 
-    /// <summary>Itens filtrados, em ordem alfabética (modo lista).</summary>
-    public IReadOnlyList<AppItemViewModel> ListItems
-    {
-        get => _listItems;
-        private set => SetProperty(ref _listItems, value);
-    }
+    /// <summary>Itens filtrados, na ordem escolhida (modo lista).</summary>
+    public ObservableCollection<AppItemViewModel> ListItems { get; } = [];
 
     /// <summary>O item da vitrine.</summary>
     public AppItemViewModel? Selected
@@ -210,7 +247,7 @@ public sealed class LibraryViewModel : ObservableObject
     private void SaveView()
     {
         var settings = App.Settings.Current;
-        App.Settings.TrySave(settings with { LibraryView = new LibraryViewSettings { IsGrid = _isGrid, Kind = _kind, Source = _selectedSource?.Source } });
+        App.Settings.TrySave(settings with { LibraryView = new LibraryViewSettings { IsGrid = _isGrid, Kind = _kind, Source = _selectedSource?.Source, Sort = _sort } });
     }
 
     private bool Matches(AppItemViewModel item)
@@ -242,38 +279,39 @@ public sealed class LibraryViewModel : ObservableObject
 
     private void RebuildShelves()
     {
-        var filtered = _store.Items.Where(Matches)
-            .OrderBy(i => i.Name, StringComparer.CurrentCultureIgnoreCase)
-            .ToList();
-        ListItems = filtered;
+        var filtered = LibraryOrder.Apply(_store.Items.Where(Matches), i => i.Item, Sort).ToList();
+        CollectionSync.Apply(ListItems, filtered);
 
-        Shelves.Clear();
+        var shelves = new List<(string Id, string Title, IReadOnlyList<AppItemViewModel> Items)>();
         var recent = filtered.Where(i => i.Item.LastPlayed is not null)
             .OrderByDescending(i => i.Item.LastPlayed)
             .Take(8)
             .ToList();
         if (recent.Count > 0)
         {
-            Shelves.Add(new ShelfViewModel(LocalizationService.Get("Shelf_Recent"), recent));
+            shelves.Add(("recent", LocalizationService.Get("Shelf_Recent"), recent));
         }
 
         var favorites = filtered.Where(i => i.IsFavorite).ToList();
         if (favorites.Count > 0)
         {
-            Shelves.Add(new ShelfViewModel(LocalizationService.Get("Shelf_Favorites"), favorites));
+            shelves.Add(("favorites", LocalizationService.Get("Shelf_Favorites"), favorites));
         }
 
         var games = filtered.Where(i => i.IsGame).ToList();
         if (games.Count > 0)
         {
-            Shelves.Add(new ShelfViewModel(LocalizationService.Get("Nav_Games"), games));
+            shelves.Add(("games", LocalizationService.Get("Nav_Games"), games));
         }
 
         var apps = filtered.Where(i => !i.IsGame).ToList();
         if (apps.Count > 0)
         {
-            Shelves.Add(new ShelfViewModel(LocalizationService.Get("Nav_Apps"), apps));
+            shelves.Add(("apps", LocalizationService.Get("Nav_Apps"), apps));
         }
+
+        _shelves = shelves;
+        RebuildRows();
 
         Selected = filtered.FirstOrDefault(i => i.Key == _chosenKey)
             ?? recent.FirstOrDefault()
@@ -291,10 +329,51 @@ public sealed class LibraryViewModel : ObservableObject
         OnPropertyChanged(nameof(IsEmpty));
     }
 
+    /// <summary>
+    /// Divide as estantes em fileiras. Cada linha continua o mesmo objeto enquanto estiver no mesmo lugar, e só as
+    /// capas que mudaram são redesenhadas.
+    /// </summary>
+    private void RebuildRows()
+    {
+        var rows = new List<object> { _hero };
+        var byPlace = new Dictionary<(string Shelf, int Row), object>();
+        foreach (var (id, title, items) in _shelves)
+        {
+            var header = Row<ShelfHeaderRow>(id, -1);
+            header.Title = title;
+            header.Count = items.Count;
+            for (var i = 0; i * Columns < items.Count; i++)
+            {
+                CollectionSync.Apply(Row<CoverRow>(id, i).Items, items.Skip(i * Columns).Take(Columns).ToList());
+            }
+        }
+
+        _rowsByPlace = byPlace;
+        CollectionSync.Apply(Rows, rows);
+
+        T Row<T>(string shelf, int index)
+            where T : class, new()
+        {
+            var row = _rowsByPlace.GetValueOrDefault((shelf, index)) as T ?? new T();
+            byPlace[(shelf, index)] = row;
+            rows.Add(row);
+            return row;
+        }
+    }
+
+    /// <summary>Só as origens que têm itens, com a contagem. A escolhida fica, mesmo vazia, para o filtro não mudar sozinho.</summary>
     private void BuildSourceOptions(AppSource? selected)
     {
+        var counts = _store.Items.CountBy(i => i.Source).ToDictionary();
         var options = new List<SourceOption> { new(null, LocalizationService.Get("Filter_AllSources")) };
-        options.AddRange(Enum.GetValues<AppSource>().Select(s => new SourceOption(s, LocalizationService.Get("Source_" + s))));
+        options.AddRange(Enum.GetValues<AppSource>()
+            .Where(s => counts.ContainsKey(s) || s == selected)
+            .Select(s => new SourceOption(s, $"{LocalizationService.Get("Source_" + s)} ({counts.GetValueOrDefault(s)})")));
+        if (options.SequenceEqual(SourceOptions))
+        {
+            return;
+        }
+
         SourceOptions = options;
         _selectedSource = options.FirstOrDefault(o => o.Source == selected) ?? options[0];
         OnPropertyChanged(nameof(SelectedSource));
@@ -310,5 +389,6 @@ public sealed class LibraryViewModel : ObservableObject
 
         Rebuild();
         OnPropertyChanged(nameof(StatusText));
+        OnPropertyChanged(nameof(SortText));
     }
 }

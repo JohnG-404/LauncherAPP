@@ -295,7 +295,7 @@ public partial class CustomizePage : Page
     {
         var items = LibraryStore.Instance.Items
             .OrderByDescending(i => i.IsGame)
-            .ThenByDescending(i => i.Icon is not null)
+            .ThenByDescending(i => i.Item.DisplayIcon is not null)
             .Take(3)
             .Select(i => new AppItemViewModel(i.Item))
             .ToList();
