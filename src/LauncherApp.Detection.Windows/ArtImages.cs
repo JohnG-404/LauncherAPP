@@ -126,6 +126,39 @@ public static class ArtImages
         }
     }
 
+    /// <summary>Corta o meio de uma arte larga numa capa 600x900. Serve para artes com o logo no centro.</summary>
+    /// <returns>false se a arte não abriu ou é pequena demais.</returns>
+    public static bool CropCover(byte[] art, string target)
+    {
+        try
+        {
+            using var source = Decode(art);
+            if (source is null || source.Height < CoverHeight / 2 || source.Width < CoverWidth / 2)
+            {
+                return false;
+            }
+
+            using var canvas = new Bitmap(CoverWidth, CoverHeight, PixelFormat.Format24bppRgb);
+            using (var g = Graphics.FromImage(canvas))
+            {
+                g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                g.PixelOffsetMode = PixelOffsetMode.HighQuality;
+                g.Clear(Color.FromArgb(255, 18, 18, 22));
+                g.DrawImage(source, CoverRect(source.Width, source.Height, CoverWidth, CoverHeight));
+            }
+
+            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+            var temp = target + ".tmp";
+            canvas.Save(temp, ImageFormat.Jpeg);
+            File.Move(temp, target, overwrite: true);
+            return true;
+        }
+        catch (Exception ex) when (ex is ArgumentException or ExternalException or IOException or UnauthorizedAccessException or OutOfMemoryException)
+        {
+            return false;
+        }
+    }
+
     /// <summary>Largura e altura de uma imagem, ou (0, 0) se não abriu.</summary>
     public static (int Width, int Height) Measure(byte[] data)
     {

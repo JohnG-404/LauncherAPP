@@ -8,6 +8,8 @@ O LauncherAPP não tem conta, anúncios nem telemetria. Este documento descreve 
 | --- | --- | --- | --- |
 | GitHub (`api.github.com`, `github.com`) | Procurar e baixar atualizações | A versão do app | Ao abrir e, com o app aberto, no máximo uma vez por hora, se a opção estiver ligada, ou em "Procurar agora". O download só ocorre depois do seu sim |
 | Steam (`store.steampowered.com` e servidores de imagem da Steam) | Capas de jogos | O número do jogo na Steam ou o nome do jogo, inclusive de jogos de outros launchers | Com "Baixar capas da internet" ligado, quando não há capa no computador |
+| Microsoft Store (`displaycatalog.mp.microsoft.com` e `store-images.s-microsoft.com`) | Capas de jogos | O código do pacote, para jogos instalados pela Microsoft Store, ou o nome do jogo | Com "Baixar capas da internet" ligado, quando não há capa no computador nem na Steam |
+| Blizzard e Riot Games (`blz-contentstack-images.akamaized.net` e `www.riotgames.com`) | Capas do Battle.net e do Riot Client | Nada além do pedido da imagem | Com "Baixar capas da internet" ligado, quando um desses launchers está em Jogos sem capa |
 | SteamGridDB (`www.steamgriddb.com`) | Capas e ícones de jogos | O nome do jogo e a sua chave | Só se você informar uma chave |
 | Catálogo de logos Dashboard Icons (`cdn.jsdelivr.net`) | Ícones de aplicativos | O nome da logo, como `discord`. A lista de nomes vem dentro do app, então só há acesso quando a logo existe no catálogo | Com a busca de ícones ligada, quando o ícone do computador falta ou é ruim |
 | Wikipedia, Wikidata e Wikimedia Commons | Ícones de aplicativos e imagens de jogos | O nome do aplicativo, do jogo ou do fabricante | Com a busca de ícones ou de capas ligada, quando a imagem local falta ou é ruim |
