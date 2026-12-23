@@ -14,7 +14,14 @@ function Invoke-Winget {
 $exe = "$env:LOCALAPPDATA\Programs\LauncherAPP\LauncherAPP.exe"
 Invoke-Winget --version
 Invoke-Winget settings --enable LocalManifestFiles
-Invoke-Winget validate --manifest $Manifest
+
+# O winget 1.11 destas máquinas estranha o endereço do esquema 1.12, que é o pedido pelo repositório do WinGet.
+# Só esse aviso é aceito; qualquer outro, ou um erro, para o teste.
+$report = winget validate --manifest $Manifest
+$report | Out-Host
+$others = $report | Where-Object { $_ -match 'Manifest (Warning|Error)' -and $_ -notmatch 'schema header URL does not match' }
+if ($others -or $LASTEXITCODE -notin 0, -1978335192) { throw 'O manifesto tem problemas.' }
+
 # Só informa: mostra se já há um pacote com este nome no WinGet.
 winget search LauncherAPP --accept-source-agreements --disable-interactivity | Out-Host
 Invoke-Winget install --manifest $Manifest --accept-package-agreements --accept-source-agreements --disable-interactivity
