@@ -116,6 +116,7 @@ como `v1.3.4`. Só a tag publica uma release, com o instalador e o arquivo `.sha
 - [Temas, Meu tema e Wallpaper Engine](docs/temas.md)
 - [Atualização automática](docs/atualizacao.md)
 - [Privacidade](docs/privacidade.md)
+- [Notas da versão 1.3.7](docs/notas/v1.3.7.md)
 - [Notas da versão 1.3.6](docs/notas/v1.3.6.md)
 - [Notas da versão 1.3.5](docs/notas/v1.3.5.md)
 - [Notas da versão 1.3.4](docs/notas/v1.3.4.md)

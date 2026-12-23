@@ -30,11 +30,11 @@
         <Grid
             x:Name="Ring"
             Width="138"
-            Height="204"
+            Height="245"
             ToolTip="{Binding Tooltip}">
             <Path
                 x:Name="Frame"
-                Data="M0.5,0.5 L121.5,0.5 L137.5,16.5 L137.5,203.5 L16.5,203.5 L0.5,187.5 Z"
+                Data="M0.5,0.5 L121.5,0.5 L137.5,16.5 L137.5,244.5 L16.5,244.5 L0.5,228.5 Z"
                 Fill="{DynamicResource Theme.CoverBody}"
                 Stroke="{DynamicResource Theme.CoverLabel}"
                 StrokeThickness="1" />
@@ -42,7 +42,7 @@
                 Margin="7,7,7,42"
                 Background="{Binding CoverBrush}">
                 <Border.Clip>
-                    <PathGeometry Figures="M0,0 L114,0 L124,10 L124,155 L0,155 Z" />
+                    <PathGeometry Figures="M0,0 L114,0 L124,10 L124,196 L0,196 Z" />
                 </Border.Clip>
                 <Grid>
                     <Rectangle>

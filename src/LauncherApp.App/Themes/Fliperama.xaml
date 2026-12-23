@@ -29,7 +29,7 @@
         <Border
             x:Name="Ring"
             Width="138"
-            Height="204"
+            Height="249"
             Padding="3"
             BorderBrush="Transparent"
             BorderThickness="4"
@@ -84,7 +84,7 @@
                             Foreground="White"
                             LineHeight="12"
                             LineStackingStrategy="BlockLineHeight"
-                            MaxHeight="24"
+                            Height="24"
                             Text="{Binding Name}"
                             TextTrimming="CharacterEllipsis"
                             TextWrapping="Wrap">

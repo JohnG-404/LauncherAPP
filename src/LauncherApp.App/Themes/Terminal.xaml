@@ -29,7 +29,7 @@
         <Border
             x:Name="Ring"
             Width="138"
-            Height="204"
+            Height="243"
             Padding="9"
             Background="{DynamicResource Theme.CoverBody}"
             BorderBrush="{DynamicResource Theme.Stroke}"
@@ -52,7 +52,7 @@
                     DockPanel.Dock="Bottom"
                     FontSize="12"
                     FontWeight="SemiBold"
-                    MaxHeight="32"
+                    Height="32"
                     Text="{Binding Name}"
                     TextTrimming="CharacterEllipsis"
                     TextWrapping="Wrap" />
