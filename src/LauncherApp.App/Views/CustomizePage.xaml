@@ -127,6 +127,7 @@
                             Text="{DynamicResource Customize_ColorFor}" />
                         <ComboBox
                             x:Name="EachTheme"
+                            AutomationProperties.Name="{DynamicResource Customize_ColorFor}"
                             Width="200"
                             SelectionChanged="OnEachThemeChanged" />
                         <ui:Button
@@ -143,6 +144,7 @@
                             Text="{DynamicResource Customize_OtherColor}" />
                         <TextBox
                             x:Name="HexBox"
+                            AutomationProperties.Name="{DynamicResource Customize_OtherColor}"
                             Width="120"
                             MaxLength="7"
                             KeyDown="OnHexKey"
@@ -177,6 +179,7 @@
                             Text="{DynamicResource Details_Theme}" />
                         <ComboBox
                             x:Name="DetailTheme"
+                            AutomationProperties.Name="{DynamicResource Customize_ColorFor}"
                             Width="200"
                             Margin="0,0,8,8"
                             SelectionChanged="OnDetailThemeChanged" />
@@ -257,6 +260,7 @@
                                     Content="{DynamicResource We_Store}" />
                                 <ui:Button
                                     Margin="8,0,0,0"
+                                    AutomationProperties.Name="{DynamicResource We_Refresh}"
                                     Click="OnWeRefresh"
                                     Icon="{ui:SymbolIcon ArrowSync24}"
                                     ToolTip="{DynamicResource We_Refresh}" />

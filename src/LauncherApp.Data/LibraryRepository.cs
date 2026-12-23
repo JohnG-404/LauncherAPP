@@ -440,7 +440,9 @@ public sealed class LibraryRepository(string databasePath)
         db.Execute(
             """
             INSERT INTO app_prefs (app_key, play_seconds, last_played) VALUES (@Key, @Seconds, @At)
-            ON CONFLICT(app_key) DO UPDATE SET play_seconds = play_seconds + excluded.play_seconds, last_played = excluded.last_played
+            ON CONFLICT(app_key) DO UPDATE SET
+                play_seconds = play_seconds + excluded.play_seconds,
+                last_played = CASE WHEN julianday(last_played) > julianday(excluded.last_played) THEN last_played ELSE excluded.last_played END
             """,
             new { Key = key, Seconds = (long)Math.Max(0, duration.TotalSeconds), At = startedAt.ToString("O", CultureInfo.InvariantCulture) });
     }

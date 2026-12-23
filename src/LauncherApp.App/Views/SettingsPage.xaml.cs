@@ -73,6 +73,7 @@ public partial class SettingsPage : Page
                 : LocalizationService.Format("Status_Items", report.Count);
 
             var toggle = new ToggleSwitch { IsChecked = !disabled.Contains(source), Tag = source };
+            System.Windows.Automation.AutomationProperties.SetName(toggle, LocalizationService.Get("Source_" + source));
             toggle.Checked += OnSourceToggled;
             toggle.Unchecked += OnSourceToggled;
 

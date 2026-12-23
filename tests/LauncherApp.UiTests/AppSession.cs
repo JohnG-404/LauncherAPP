@@ -117,6 +117,11 @@ public sealed class AppSession : IDisposable
             .FirstOrDefault(e => e.IsEnabled),
         automationId);
 
+    /// <summary>Um item de um menu aberto, que é uma janela à parte.</summary>
+    public AutomationElement FindInPopups(string name) => Wait(
+        () => _automation.GetDesktop().FindFirstDescendant(c => c.ByName(name).And(c.ByControlType(ControlType.MenuItem)).And(c.ByProcessId(_app!.ProcessId))),
+        name);
+
     public void Until(Func<bool> condition, string what, TimeSpan? timeout = null)
     {
         if (!Retry.WhileFalse(condition, timeout ?? Timeout, TimeSpan.FromMilliseconds(200), ignoreException: true).Success)

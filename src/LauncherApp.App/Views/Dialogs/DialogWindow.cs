@@ -80,6 +80,7 @@ public sealed class DialogWindow : FluentWindow
     public static string? Prompt(string title, string label, string initial = "", bool allowEmpty = false)
     {
         var box = new Wpf.Ui.Controls.TextBox { Text = initial, Margin = new Thickness(0, 6, 0, 0) };
+        System.Windows.Automation.AutomationProperties.SetName(box, label);
         var caption = new TextBlock { Text = label };
         caption.SetResourceReference(TextBlock.ForegroundProperty, "Theme.Ink2");
         var body = new StackPanel { Children = { caption, box } };

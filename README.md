@@ -28,9 +28,12 @@ então o Windows pode mostrar um aviso do SmartScreen. Baixe sempre por esta pá
 - **Tudo a um clique:** abrir, abrir a pasta, abrir no launcher de origem e desinstalar.
 - **Desinstalação segura:** chama sempre o desinstalador oficial ou o launcher de origem, depois de uma confirmação que
   mostra o comando. O LauncherAPP nunca apaga pastas sozinho.
-- **Organização:** favoritos, coleções, busca (Ctrl+F), filtros e itens escondidos.
+- **Organização:** favoritos, coleções, busca (Ctrl+F), filtros, itens escondidos e ordem por nome, último uso, tempo de
+  jogo, data de instalação ou tamanho.
+- **Pelo teclado:** setas andam pelas capas, Enter abre, Delete esconde, Alt+Enter mostra as propriedades e F5 reescaneia.
+- **Sempre em dia:** percebe quando a Steam, a Epic ou a Microsoft Store instala ou remove algo, mesmo na bandeja.
 - **Cada item do seu jeito:** nome, ícone, capa, argumentos de inicialização e executar como administrador.
-- **Tempo de uso e recentes** dos jogos abertos pelo app.
+- **Recentes** com tudo que você abre pelo app, e tempo de uso dos jogos.
 - **Sempre à mão:** ícone na bandeja, atalho global (Ctrl+Alt+L) e opção de iniciar com o Windows.
 - **Atualização automática**, com [conferência do arquivo baixado](docs/atualizacao.md).
 - **Português e inglês.**

@@ -31,8 +31,25 @@
         </Viewbox>
     </ControlTemplate>
 
-    <!--  Botão sem moldura, para capas clicáveis (Enter/Espaço selecionam, como o clique)  -->
+    <!--  Contorno de quem chega pelo teclado: o padrão do Windows é preto e some nos temas escuros  -->
+    <Style x:Key="KeyboardFocus">
+        <Setter Property="Control.Template">
+            <Setter.Value>
+                <ControlTemplate>
+                    <Rectangle
+                        Margin="-3"
+                        RadiusX="14"
+                        RadiusY="14"
+                        Stroke="{DynamicResource Theme.Ink}"
+                        StrokeThickness="2" />
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!--  Botão sem moldura, para capas clicáveis  -->
     <Style x:Key="BareButton" TargetType="Button">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource KeyboardFocus}" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="Padding" Value="0" />

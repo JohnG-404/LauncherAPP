@@ -76,6 +76,11 @@ public static class AddManualDialog
             }
         };
 
+        System.Windows.Automation.AutomationProperties.SetName(nameBox, LocalizationService.Get("Col_Name"));
+        System.Windows.Automation.AutomationProperties.SetName(kindBox, LocalizationService.Get("Col_Kind"));
+        System.Windows.Automation.AutomationProperties.SetName(collectionBox, LocalizationService.Get("Manual_Collection"));
+        System.Windows.Automation.AutomationProperties.SetName(argsBox, LocalizationService.Get("Prop_Arguments"));
+
         var body = new StackPanel
         {
             Children =

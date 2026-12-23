@@ -60,7 +60,7 @@ public static class ItemActions
         }
         else
         {
-            menu.Items.Add(Entry(LocalizationService.Get("Action_Hide"), () => Hide(item)));
+            menu.Items.Add(Entry(LocalizationService.Get("Action_Hide"), () => _ = HideAsync(item)));
         }
 
         if (item.IsManual)
@@ -83,12 +83,12 @@ public static class ItemActions
         var store = LibraryStore.Instance;
         var sub = new MenuItem { Header = LocalizationService.Get("Action_CustomizeItem") };
         sub.Items.Add(Entry(LocalizationService.Get("Action_Rename"), () => Rename(item)));
-        sub.Items.Add(Entry(LocalizationService.Get("Action_ChangeIcon"), () => ChangeIcon(item)));
+        sub.Items.Add(Entry(LocalizationService.Get("Action_ChangeIcon"), () => _ = ChangeIconAsync(item)));
         sub.Items.Add(Entry(LocalizationService.Get("Action_ResetIcon"), () => _ = store.SetCustomIconAsync(item, null), item.Item.CustomIcon is not null));
         sub.Items.Add(Entry(LocalizationService.Get("Action_FindWebIcon"), () => _ = store.RefetchIconAsync(item)));
         sub.Items.Add(Entry(LocalizationService.Get("Action_ResetWebIcon"), () => _ = store.ResetWebIconAsync(item), !string.IsNullOrEmpty(item.Item.WebIcon)));
         sub.Items.Add(new Separator());
-        sub.Items.Add(Entry(LocalizationService.Get("Action_ChangeCover"), () => ChangeCover(item)));
+        sub.Items.Add(Entry(LocalizationService.Get("Action_ChangeCover"), () => _ = ChangeCoverAsync(item)));
         sub.Items.Add(Entry(LocalizationService.Get("Action_FindCover"), () => _ = store.RefetchCoverAsync(item)));
         sub.Items.Add(Entry(LocalizationService.Get("Action_RemoveCover"), () => _ = store.RemoveCoverAsync(item.Key), item.Cover is not null));
         sub.Items.Add(new Separator());
@@ -132,7 +132,7 @@ public static class ItemActions
         }
     }
 
-    private static void ChangeIcon(AppItemViewModel item)
+    private static async Task ChangeIconAsync(AppItemViewModel item)
     {
         var dialog = new Microsoft.Win32.OpenFileDialog
         {
@@ -144,17 +144,19 @@ public static class ItemActions
             return;
         }
 
-        var png = new LauncherApp.Detection.Windows.IconCache(LauncherApp.Detection.Windows.IconCache.DefaultDir).GetOrCreate(dialog.FileName);
+        // Fora da thread da interface: um .exe grande ou num disco lento prenderia a janela.
+        var file = dialog.FileName;
+        var png = await Task.Run(() => new LauncherApp.Detection.Windows.IconCache(LauncherApp.Detection.Windows.IconCache.DefaultDir).GetOrCreate(file));
         if (png is null)
         {
             LibraryStore.Instance.ShowNotice(LocalizationService.Get("Notice_IconFailed"));
             return;
         }
 
-        _ = LibraryStore.Instance.SetCustomIconAsync(item, png);
+        await LibraryStore.Instance.SetCustomIconAsync(item, png);
     }
 
-    private static void ChangeCover(AppItemViewModel item)
+    private static async Task ChangeCoverAsync(AppItemViewModel item)
     {
         var dialog = new Microsoft.Win32.OpenFileDialog
         {
@@ -168,7 +170,9 @@ public static class ItemActions
 
         try
         {
-            _ = LibraryStore.Instance.SetCoverAsync(item.Key, CoverService.Import(dialog.FileName, item.Key));
+            var (file, key) = (dialog.FileName, item.Key);
+            var cover = await Task.Run(() => CoverService.Import(file, key));
+            await LibraryStore.Instance.SetCoverAsync(key, cover);
         }
         catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException)
         {
@@ -215,10 +219,15 @@ public static class ItemActions
         }
     }
 
-    public static void Hide(AppItemViewModel item)
+    public static Task HideAsync(AppItemViewModel item)
     {
-        _ = LibraryStore.Instance.SetHiddenAsync(item.Key, true);
-        LibraryStore.Instance.ShowNotice(LocalizationService.Format("Notice_Hidden", item.Name));
+        var store = LibraryStore.Instance;
+        var key = item.Key;
+        store.ShowNotice(
+            LocalizationService.Format("Notice_Hidden", item.Name),
+            LocalizationService.Get("Action_Undo"),
+            () => _ = store.SetHiddenAsync(key, false));
+        return store.SetHiddenAsync(key, true);
     }
 
     public static void ShowProperties(AppItemViewModel item)
