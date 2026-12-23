@@ -34,6 +34,13 @@ if ($others) { throw 'O manifesto tem problemas.' }
 
 # Só informa: mostra se já há um pacote com este nome no WinGet.
 $null = Invoke-Winget 'search LauncherAPP --accept-source-agreements --disable-interactivity' 0, -1978335212
+
+# Num manifesto local, o Windows pergunta antes de abrir um .exe da internet sem assinatura, e aqui não há quem responda.
+# Vale só para esta máquina descartável do GitHub.
+$policy = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Policies\Associations'
+New-Item $policy -Force | Out-Null
+Set-ItemProperty $policy LowRiskFileTypes '.exe'
+
 $null = Invoke-Winget "install --manifest `"$Manifest`" --accept-package-agreements --accept-source-agreements --disable-interactivity"
 if (-not (Test-Path $exe)) { throw "O app não foi instalado em $exe" }
 
