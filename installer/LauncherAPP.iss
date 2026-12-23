@@ -165,9 +165,10 @@ begin
         Result := True;
 end;
 
-// Logo depois da cópia, outro programa (provavelmente o antivírus) pode estar com um dos arquivos novos do .NET aberto só para
-// ele, e o app fecha antes de começar. Aberto de verdade, ele cria o mutex; sem o mutex, tenta de novo. Se o app só
-// estiver demorando, a segunda cópia fecha sozinha.
+// Espera o app abrir antes de o instalador seguir. O passo seguinte, "restart applications" do Restart Manager, mexe nos
+// arquivos recém-copiados; se o app estiver começando nessa hora, o .NET não consegue ler os dele (0x80070020) e fecha.
+// No teste, isso aconteceu em 16 de 84 atualizações. Aberto, o app cria o mutex. Se não abrir, tenta de novo; se só estiver
+// demorando, a segunda cópia fecha sozinha.
 procedure MakeSureAppOpened;
 var
   Attempt, Wait, Code: Integer;
