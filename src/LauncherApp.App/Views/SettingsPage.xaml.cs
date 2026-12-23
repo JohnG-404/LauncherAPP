@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Controls;
 using LauncherApp.App.Services;
 using LauncherApp.App.ViewModels;
+using LauncherApp.Core.Library;
 using LauncherApp.Core.Models;
 using LauncherApp.Data;
 using Wpf.Ui.Controls;
@@ -30,6 +31,7 @@ public partial class SettingsPage : Page
         DownloadCovers.IsChecked = settings.DownloadCovers;
         DownloadIcons.IsChecked = settings.DownloadIcons;
         SteamGridKey.Password = settings.SteamGridDbKey ?? "";
+        CollectionShelves.IsChecked = settings.CollectionShelves;
         CloseToTray.IsChecked = settings.CloseToTray;
         StartWithWindows.IsChecked = StartupRegistration.IsEnabled();
         HotkeyBox.Text = settings.Hotkey;
@@ -57,6 +59,54 @@ public partial class SettingsPage : Page
             : _store.LastScan is { } at ? LocalizationService.Format("Status_LastScan", at.LocalDateTime.ToShortTimeString())
             : "";
         BuildSources();
+        BuildFolders();
+    }
+
+    private void BuildFolders()
+    {
+        FoldersPanel.Children.Clear();
+        foreach (var folder in App.Settings.Current.GameFolders)
+        {
+            var remove = new Wpf.Ui.Controls.Button { Content = LocalizationService.Get("Settings_FolderRemove"), Tag = folder };
+            System.Windows.Automation.AutomationProperties.SetName(remove, LocalizationService.Format("Settings_FolderRemoveNamed", folder));
+            remove.Click += OnRemoveFolder;
+            var path = new TextBlock { Text = folder, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, ToolTip = folder };
+            path.SetResourceReference(TextBlock.ForegroundProperty, "Theme.Ink");
+            var row = new DockPanel { Margin = new Thickness(0, 4, 0, 4) };
+            DockPanel.SetDock(remove, Dock.Right);
+            row.Children.Add(remove);
+            row.Children.Add(path);
+            FoldersPanel.Children.Add(row);
+        }
+    }
+
+    private void OnAddFolder(object sender, RoutedEventArgs e)
+    {
+        var dialog = new Microsoft.Win32.OpenFolderDialog { Title = LocalizationService.Get("Settings_FolderAdd") };
+        if (dialog.ShowDialog(Window.GetWindow(this)) != true)
+        {
+            return;
+        }
+
+        var folders = App.Settings.Current.GameFolders;
+        if (!PortableFolders.CanUse(dialog.FolderName, Environment.GetFolderPath(Environment.SpecialFolder.Windows)))
+        {
+            _store.ShowNotice(LocalizationService.Get("Settings_FolderRefused"));
+        }
+        else if (!folders.Contains(dialog.FolderName, StringComparer.OrdinalIgnoreCase))
+        {
+            _ = _store.SetGameFoldersAsync([.. folders, dialog.FolderName]);
+            BuildFolders();
+        }
+    }
+
+    private void OnRemoveFolder(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { Tag: string folder })
+        {
+            _ = _store.SetGameFoldersAsync(App.Settings.Current.GameFolders.Where(f => f != folder).ToList());
+            BuildFolders();
+        }
     }
 
     /// <summary>Uma chave por origem, com quantos itens ela achou no último escaneamento.</summary>
@@ -148,6 +198,7 @@ public partial class SettingsPage : Page
         {
             DownloadCovers = DownloadCovers.IsChecked == true,
             DownloadIcons = DownloadIcons.IsChecked == true,
+            CollectionShelves = CollectionShelves.IsChecked == true,
             CloseToTray = CloseToTray.IsChecked == true,
             StartWithWindows = StartWithWindows.IsChecked == true,
             CheckUpdates = CheckUpdates.IsChecked == true,

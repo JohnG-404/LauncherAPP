@@ -38,6 +38,9 @@ public sealed class AppSession : IDisposable
     /// <summary>Tema com que o app abre pela primeira vez; null deixa o padrão.</summary>
     public string? Theme { get; init; }
 
+    /// <summary>Outras preferências da primeira abertura, pelo nome no settings.json.</summary>
+    public Dictionary<string, object> Settings { get; } = [];
+
     public Window Main { get; private set; } = null!;
 
     public void Seed(params string[] names)
@@ -80,6 +83,11 @@ public sealed class AppSession : IDisposable
         if (Theme is not null)
         {
             settings["Appearance"] = new { MainTheme = Theme };
+        }
+
+        foreach (var (name, value) in Settings)
+        {
+            settings[name] = value;
         }
 
         File.WriteAllText(file, JsonSerializer.Serialize(settings));

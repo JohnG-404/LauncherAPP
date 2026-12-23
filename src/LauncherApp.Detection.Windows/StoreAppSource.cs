@@ -1,6 +1,7 @@
 using LauncherApp.Core.Models;
 using LauncherApp.Core.Sources;
 using LauncherApp.Detection.Icons;
+using LauncherApp.Detection.Store;
 using Windows.ApplicationModel;
 using Windows.Management.Deployment;
 
@@ -50,7 +51,7 @@ public sealed class StoreAppSource : IAppSource
                     Source = AppSource.MicrosoftStore,
                     SourceId = app.AppUserModelId,
                     Name = name.Trim(),
-                    Kind = AppKind.App,
+                    Kind = XboxGame.KindOf(installPath),
                     Publisher = Safe(() => package.PublisherDisplayName),
                     Version = $"{package.Id.Version.Major}.{package.Id.Version.Minor}.{package.Id.Version.Build}.{package.Id.Version.Revision}",
                     InstallPath = installPath,

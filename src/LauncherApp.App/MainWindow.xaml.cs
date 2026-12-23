@@ -219,7 +219,7 @@ public partial class MainWindow : FluentWindow
         Application.Current.Shutdown();
     }
 
-    private void ExitApp()
+    public void ExitApp()
     {
         _exiting = true;
         Close();

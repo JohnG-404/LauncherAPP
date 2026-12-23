@@ -7,7 +7,7 @@ namespace LauncherApp.Core.Library;
 /// <summary>
 /// Junta o que todos os detectores acharam numa lista sem duplicatas.
 /// Quando dois detectores apontam para o mesmo programa, fica o de origem mais específica:
-/// uma loja (Steam, Epic, GOG, Microsoft Store) ganha do registro, que ganha do Menu Iniciar.
+/// uma loja (Steam, Epic, GOG, Microsoft Store) ganha do registro, que ganha de uma pasta extra e do Menu Iniciar.
 /// </summary>
 public static partial class LibraryMerger
 {
@@ -24,7 +24,8 @@ public static partial class LibraryMerger
         AppSource.MicrosoftStore => 1,
         AppSource.Adobe => 2,
         AppSource.Registry => 2,
-        AppSource.StartMenu => 3,
+        AppSource.Folder => 3,
+        AppSource.StartMenu => 4,
         _ => 9,
     };
 
@@ -139,6 +140,18 @@ public static partial class LibraryMerger
             foreach (var (c, index) in claimedDirs)
             {
                 if (PathText.Depth(c) >= MinDepthToClaimChildren && PathText.IsSameOrInside(exe, c))
+                {
+                    return index;
+                }
+            }
+        }
+
+        // Uma pasta extra com o programa de algo já listado (instalado sem dizer a pasta) é o mesmo programa.
+        if (dir is not null && entry.Source == AppSource.Folder)
+        {
+            foreach (var (c, index) in claimedExes)
+            {
+                if (PathText.IsSameOrInside(c, dir))
                 {
                     return index;
                 }

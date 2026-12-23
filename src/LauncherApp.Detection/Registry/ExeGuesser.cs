@@ -16,9 +16,7 @@ public static class ExeGuesser
     public static (string Path, bool NameMatches)? Pick(IEnumerable<string> exePaths, string displayName)
     {
         var name = Normalize(displayName);
-        var candidates = exePaths
-            .Where(p => !NotMain.Any(n => Normalize(Stem(p)).Contains(n, StringComparison.Ordinal)))
-            .ToList();
+        var candidates = exePaths.Where(IsMain).ToList();
 
         var matching = candidates
             .Select(p => (Path: p, Stem: Normalize(Stem(p))))
@@ -32,6 +30,13 @@ public static class ExeGuesser
         }
 
         return candidates.Count == 1 ? (candidates[0], false) : null;
+    }
+
+    /// <summary>Falso para desinstaladores, atualizadores, relatórios de erro e outros que não são o programa.</summary>
+    public static bool IsMain(string exePath)
+    {
+        var stem = Normalize(Stem(exePath));
+        return !NotMain.Any(n => stem.Contains(n, StringComparison.Ordinal));
     }
 
     /// <summary>Nome do arquivo sem extensão, aceitando "\" e "/" (os testes rodam fora do Windows).</summary>
