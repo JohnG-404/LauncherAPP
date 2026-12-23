@@ -14,7 +14,8 @@ public enum KindFilter
     Apps,
 }
 
-public sealed record SourceOption(AppSource? Source, string Label)
+/// <param name="Components">A lista à parte dos componentes (drivers, bibliotecas), que ficam fora da principal.</param>
+public sealed record SourceOption(AppSource? Source, string Label, bool Components = false)
 {
     /// <summary>É o que o leitor de tela lê na lista.</summary>
     public override string ToString() => Label;
@@ -48,6 +49,10 @@ public sealed class LibraryViewModel : ObservableObject
     private bool _choseInSearch;
     private bool _rebuilding;
     private bool _collectionShelves = App.Settings.Current.CollectionShelves;
+    private bool _showRecents = App.Settings.Current.ShowRecents;
+
+    /// <summary>Itens das coleções cujo nome responde à busca.</summary>
+    private HashSet<AppItemViewModel> _foundByCollection = [];
 
     public LibraryViewModel()
     {
@@ -59,7 +64,7 @@ public sealed class LibraryViewModel : ObservableObject
         BuildSourceOptions(view.Source);
         _store.Reloaded += (_, _) =>
         {
-            BuildSourceOptions(_selectedSource?.Source);
+            BuildSourceOptions(_selectedSource?.Source, ShowsComponents);
             Rebuild();
         };
         _store.PropertyChanged += (_, e) =>
@@ -72,9 +77,10 @@ public sealed class LibraryViewModel : ObservableObject
         };
         App.Settings.Changed += (_, _) =>
         {
-            if (App.Settings.Current.CollectionShelves != _collectionShelves)
+            var (collections, recents) = (App.Settings.Current.CollectionShelves, App.Settings.Current.ShowRecents);
+            if ((collections, recents) != (_collectionShelves, _showRecents))
             {
-                _collectionShelves = !_collectionShelves;
+                (_collectionShelves, _showRecents) = (collections, recents);
                 Rebuild();
             }
         };
@@ -90,7 +96,7 @@ public sealed class LibraryViewModel : ObservableObject
         ShowGridCommand = new RelayCommand(() => IsGrid = true);
         ShowListCommand = new RelayCommand(() => IsGrid = false);
         SelectCommand = new RelayCommand<AppItemViewModel>(item => Selected = item);
-        OpenCommand = new RelayCommand<AppItemViewModel>(item => Do(item, ActionRunner.Open));
+        OpenCommand = new RelayCommand<AppItemViewModel>(item => Do(item, i => ActionRunner.Open(i)));
         OpenFolderCommand = new RelayCommand<AppItemViewModel>(item => Do(item, ActionRunner.OpenFolder));
         OpenOriginCommand = new RelayCommand<AppItemViewModel>(item => Do(item, ActionRunner.OpenInOrigin));
         Rebuild();
@@ -216,6 +222,11 @@ public sealed class LibraryViewModel : ObservableObject
             // Ao trocar o idioma a lista é refeita e o ComboBox manda null por um instante: não é escolha do usuário.
             if (value is not null && SetProperty(ref _selectedSource, value))
             {
+                if (value.Components)
+                {
+                    ChangeKind(KindFilter.All); // componente não é jogo nem aplicativo
+                }
+
                 SaveView();
                 Rebuild();
             }
@@ -311,13 +322,26 @@ public sealed class LibraryViewModel : ObservableObject
             return;
         }
 
+        if (ShowsComponents)
+        {
+            _selectedSource = SourceOptions[0];
+            OnPropertyChanged(nameof(SelectedSource));
+        }
+
+        ChangeKind(kind);
+        SaveView();
+        Rebuild();
+    }
+
+    private void ChangeKind(KindFilter kind)
+    {
         _kind = kind;
         OnPropertyChanged(nameof(IsAll));
         OnPropertyChanged(nameof(IsGames));
         OnPropertyChanged(nameof(IsApps));
-        SaveView();
-        Rebuild();
     }
+
+    private bool ShowsComponents => _selectedSource?.Components == true;
 
     private void SaveView()
     {
@@ -330,11 +354,11 @@ public sealed class LibraryViewModel : ObservableObject
         var kindOk = _kind switch
         {
             KindFilter.Games => item.IsGame,
-            KindFilter.Apps => !item.IsGame,
-            _ => true,
+            KindFilter.Apps => !item.IsGame && _store.IsMain(item),
+            _ => ShowsComponents ? item.IsComponent : IsSearching || _store.IsMain(item),
         };
         var sourceOk = SelectedSource?.Source is not { } source || item.Source == source;
-        var queryOk = string.IsNullOrWhiteSpace(SearchText) || item.Matches(SearchText.Trim());
+        var queryOk = string.IsNullOrWhiteSpace(SearchText) || item.Matches(SearchText.Trim()) || _foundByCollection.Contains(item);
         return kindOk && sourceOk && queryOk;
     }
 
@@ -354,14 +378,14 @@ public sealed class LibraryViewModel : ObservableObject
 
     private void RebuildShelves()
     {
+        _foundByCollection = IsSearching
+            ? _store.Collections.Where(c => Core.Text.SearchText.Contains(c.Name, SearchText.Trim())).SelectMany(c => c.Items).ToHashSet()
+            : [];
         var filtered = LibraryOrder.Apply(_store.Items.Where(Matches), i => i.Item, Sort).ToList();
         CollectionSync.Apply(ListItems, filtered);
 
         var shelves = new List<(string Id, string Title, IReadOnlyList<AppItemViewModel> Items)>();
-        var recent = filtered.Where(i => i.Item.LastPlayed is not null)
-            .OrderByDescending(i => i.Item.LastPlayed)
-            .Take(8)
-            .ToList();
+        var recent = _showRecents ? Recents.Of(filtered, i => i.Item, 8) : [];
         if (recent.Count > 0)
         {
             shelves.Add(("recent", LocalizationService.Get("Shelf_Recent"), recent));
@@ -393,14 +417,20 @@ public sealed class LibraryViewModel : ObservableObject
             shelves.Add(("games", LocalizationService.Get("Nav_Games"), games));
         }
 
-        var apps = filtered.Where(i => !i.IsGame).ToList();
+        var components = filtered.Where(i => ShowsComponents || !_store.IsMain(i)).ToList();
+        var apps = filtered.Where(i => !i.IsGame).Except(components).ToList();
         if (apps.Count > 0)
         {
             shelves.Add(("apps", LocalizationService.Get("Nav_Apps"), apps));
         }
 
+        if (components.Count > 0)
+        {
+            shelves.Add(("components", LocalizationService.Get("Shelf_Components"), components));
+        }
+
         _shelves = shelves;
-        CollectionSync.Apply(StageItems, [.. recent, .. games.Except(recent), .. apps.Except(recent)]);
+        CollectionSync.Apply(StageItems, [.. recent, .. games.Except(recent), .. apps.Except(recent), .. components.Except(recent)]);
         RebuildRows();
 
         Selected = (IsSearching && !_choseInSearch ? BestMatch(filtered) : filtered.FirstOrDefault(i => i.Key == _chosenKey))
@@ -410,7 +440,7 @@ public sealed class LibraryViewModel : ObservableObject
 
         // Sem escolha ainda (ou o escolhido saiu da biblioteca): com a lista inteira à mostra, o item da vitrine passa a
         // ser ele, para não ficar trocando a cada recarga.
-        if (filtered.Count == _store.Items.Count && _store.Items.All(i => i.Key != _chosenKey))
+        if (!IsSearching && _kind == KindFilter.All && SelectedSource is not { Source: not null } and not { Components: true } && _store.Items.All(i => i.Key != _chosenKey))
         {
             _chosenKey = Selected?.Key;
         }
@@ -444,7 +474,7 @@ public sealed class LibraryViewModel : ObservableObject
             var header = Row<ShelfHeaderRow>(id, -1);
             header.Title = title;
             header.Count = items.Count;
-            if (id == "apps" && (_layout == LibraryLayout.Painel || _appsAsText))
+            if (id is "apps" or "components" && (_layout == LibraryLayout.Painel || _appsAsText))
             {
                 Fill<AppListRow>(id, items);
             }
@@ -514,26 +544,31 @@ public sealed class LibraryViewModel : ObservableObject
     }
 
     /// <summary>Só as origens que têm itens, com a contagem. A escolhida fica, mesmo vazia, para o filtro não mudar sozinho.</summary>
-    private void BuildSourceOptions(AppSource? selected)
+    private void BuildSourceOptions(AppSource? selected, bool components = false)
     {
-        var counts = _store.Items.CountBy(i => i.Source).ToDictionary();
+        var counts = _store.Items.Where(_store.IsMain).CountBy(i => i.Source).ToDictionary();
         var options = new List<SourceOption> { new(null, LocalizationService.Get("Filter_AllSources")) };
         options.AddRange(Enum.GetValues<AppSource>()
             .Where(s => counts.ContainsKey(s) || s == selected)
             .Select(s => new SourceOption(s, $"{LocalizationService.Get("Source_" + s)} ({counts.GetValueOrDefault(s)})")));
+        if (_store.Items.Count(i => i.IsComponent) is > 0 and var count)
+        {
+            options.Add(new SourceOption(null, $"{LocalizationService.Get("Shelf_Components")} ({count})", Components: true));
+        }
+
         if (options.SequenceEqual(SourceOptions))
         {
             return;
         }
 
         SourceOptions = options;
-        _selectedSource = options.FirstOrDefault(o => o.Source == selected) ?? options[0];
+        _selectedSource = options.FirstOrDefault(o => o.Source == selected && o.Components == components) ?? options[0];
         OnPropertyChanged(nameof(SelectedSource));
     }
 
     private void OnLanguageChanged()
     {
-        BuildSourceOptions(_selectedSource?.Source);
+        BuildSourceOptions(_selectedSource?.Source, ShowsComponents);
         foreach (var item in _store.Items)
         {
             item.RefreshTexts();

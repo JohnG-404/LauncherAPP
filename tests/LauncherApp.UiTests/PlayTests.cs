@@ -2,6 +2,7 @@ using System.Diagnostics;
 using FlaUI.Core.AutomationElements;
 using FlaUI.Core.Input;
 using FlaUI.Core.WindowsAPI;
+using LauncherApp.Core.Actions;
 using LauncherApp.Core.Models;
 
 namespace LauncherApp.UiTests;
@@ -35,6 +36,35 @@ public class PlayTests
         app.Until(() => app.Library.GetAll().Single(i => i.DisplayName == "Beta").LastPlayed is not null, "a Beta abrir");
         Assert.Null(app.Library.GetAll().Single(i => i.DisplayName == "Alfa Beta").LastPlayed);
     }
+
+    /// <summary>Um atalho da área de trabalho, ou um item da barra de tarefas, com o app aberto e com ele fechado.</summary>
+    [UiFact]
+    public void A_shortcut_opens_its_item_without_showing_the_window()
+    {
+        using var app = new AppSession();
+        app.Library.Initialize();
+        foreach (var name in new[] { "Alfa", "Beta" })
+        {
+            app.Library.AddManual(
+                new AppEntry { Source = AppSource.Manual, SourceId = name, Name = name, ExePath = Path.Combine(Environment.SystemDirectory, "whoami.exe") }, null, DateTimeOffset.Now);
+        }
+
+        app.Start();
+        app.FindByName("Alfa");
+        app.RunSecondCopy(Shortcut(app, "Beta"));
+        app.Until(() => WasOpened(app, "Beta"), "o app aberto abrir a Beta");
+        Assert.False(WasOpened(app, "Alfa"));
+        app.CloseApp();
+
+        app.StartInBackground(Shortcut(app, "Alfa"));
+        app.Until(() => WasOpened(app, "Alfa"), "o app fechado abrir a Alfa");
+        Assert.False(app.HasWindow());
+        Assert.Equal(AppSession.NoCrash, app.CrashLog());
+    }
+
+    private static string Shortcut(AppSession app, string name) => OpenRequests.ArgumentFor(app.Library.GetAll().Single(i => i.DisplayName == name).Entry.Key);
+
+    private static bool WasOpened(AppSession app, string name) => app.Library.GetAll().Single(i => i.DisplayName == name).LastPlayed is not null;
 
     /// <summary>Um programa de verdade aberto por fora, de dentro da pasta do jogo, conta e aparece no histórico.</summary>
     [UiFact]

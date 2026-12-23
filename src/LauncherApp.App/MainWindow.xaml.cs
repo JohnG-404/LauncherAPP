@@ -107,7 +107,11 @@ public partial class MainWindow : FluentWindow
         {
             LibraryNav.IsChecked = true;
             _ = CheckUpdatesAsync(opening: true);
-            _updateTimer.Tick += (_, _) => _ = CheckUpdatesAsync(opening: false);
+            _updateTimer.Tick += (_, _) =>
+            {
+                _ = CheckUpdatesAsync(opening: false);
+                _ = LibraryStore.Instance.BackupAsync();
+            };
             _updateTimer.Start();
             StartGamepad();
             _watcher.Start(() => IsVisible && WindowState != WindowState.Minimized);
@@ -147,6 +151,37 @@ public partial class MainWindow : FluentWindow
         if (pending is { } update)
         {
             OfferUpdate(update);
+        }
+    }
+
+    /// <summary>Outra cópia do app foi aberta: por um atalho, abre o item dele; sozinha, traz esta janela.</summary>
+    public void HandleRequests()
+    {
+        var keys = SingleInstance.Requests.Take(DateTimeOffset.Now);
+        if (keys.Count == 0)
+        {
+            ShowFromBackground();
+        }
+
+        foreach (var key in keys)
+        {
+            _ = OpenRequestedAsync(key);
+        }
+    }
+
+    /// <summary>Abre o item de um atalho sem mostrar a janela; ela só aparece se algo deu errado.</summary>
+    public async Task OpenRequestedAsync(string key)
+    {
+        var store = LibraryStore.Instance;
+        await store.Loaded;
+        if (store.Find(key) is not { } item)
+        {
+            store.ShowError(LocalizationService.Get("Notice_ShortcutGone"));
+            ShowFromBackground();
+        }
+        else if (!ActionRunner.Open(item) && store.IsErrorNotice)
+        {
+            ShowFromBackground();
         }
     }
 

@@ -59,6 +59,9 @@ public sealed class AppItemViewModel(LibraryItem item, ArtStamp art = default) :
 
     public bool IsGame => Item.Kind == AppKind.Game;
 
+    /// <summary>Driver, biblioteca ou outro programa sem nada para abrir.</summary>
+    public bool IsComponent => Item.Kind == AppKind.Component;
+
     public bool IsFavorite => Item.Favorite;
 
     public bool IsManual => Source == AppSource.Manual;
@@ -152,10 +155,12 @@ public sealed class AppItemViewModel(LibraryItem item, ArtStamp art = default) :
 
     public string SourceLabel => LocalizationService.Get("Source_" + Source);
 
-    public string KindLabel => LocalizationService.Get(IsGame ? "Kind_Game" : "Kind_App");
+    public string KindLabel => LocalizationService.Get("Kind_" + Item.Kind);
 
     /// <summary>"Jogar" para jogos, "Abrir" para o resto.</summary>
     public string LaunchLabel => LocalizationService.Get(IsGame ? "Action_Play" : "Action_Open");
+
+    public bool CanOpen => LaunchPlan.Open(Item.Entry) is not null;
 
     public bool CanOpenOrigin => LaunchPlan.OpenInOrigin(Item.Entry) is not null;
 
@@ -367,8 +372,9 @@ public sealed class AppItemViewModel(LibraryItem item, ArtStamp art = default) :
         ? $"{(int)time.TotalHours} h {time.Minutes:D2} min"
         : $"{Math.Max(1, (int)time.TotalMinutes)} min";
 
+    /// <summary>Acha pelo nome (o mostrado e o original), pelas iniciais ("rdr2"), pelo fabricante e pela origem.</summary>
     public bool Matches(string query) =>
-        SearchText.Contains(Name, query) || SearchText.Contains(Publisher, query) || SearchText.Contains(SourceLabel, query);
+        SearchText.Contains(Name, query) || SearchText.Contains(Item.Entry.Name, query) || SearchText.IsAbbreviation(Name, query) || SearchText.Contains(Publisher, query) || SearchText.Contains(SourceLabel, query);
 
     /// <summary>Textos que dependem do idioma.</summary>
     public void RefreshTexts()

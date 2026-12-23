@@ -25,7 +25,7 @@ foreach (var group in result.Entries.GroupBy(e => e.Source).OrderBy(g => g.Key))
     Console.WriteLine($"== {group.Key} ({group.Count()})");
     foreach (var e in group.OrderBy(e => e.Name, StringComparer.CurrentCultureIgnoreCase))
     {
-        Console.WriteLine($"  [{(e.Kind == LauncherApp.Core.Models.AppKind.Game ? "jogo" : "app ")}] {e.Name}  ·  {e.InstallPath ?? e.LaunchUri ?? "-"}");
+        Console.WriteLine($"  [{e.Kind switch { LauncherApp.Core.Models.AppKind.Game => "jogo", LauncherApp.Core.Models.AppKind.Component => "comp", _ => "app " }}] {e.Name}  ·  {e.InstallPath ?? e.LaunchUri ?? "-"}");
     }
 
     Console.WriteLine();

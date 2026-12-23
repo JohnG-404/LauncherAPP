@@ -32,6 +32,7 @@ public partial class SettingsPage : Page
         DownloadIcons.IsChecked = settings.DownloadIcons;
         SteamGridKey.Password = settings.SteamGridDbKey ?? "";
         CollectionShelves.IsChecked = settings.CollectionShelves;
+        ShowRecents.IsChecked = settings.ShowRecents;
         CloseToTray.IsChecked = settings.CloseToTray;
         StartWithWindows.IsChecked = StartupRegistration.IsEnabled();
         TrackOutside.IsChecked = settings.TrackOutside;
@@ -202,6 +203,7 @@ public partial class SettingsPage : Page
             DownloadCovers = DownloadCovers.IsChecked == true,
             DownloadIcons = DownloadIcons.IsChecked == true,
             CollectionShelves = CollectionShelves.IsChecked == true,
+            ShowRecents = ShowRecents.IsChecked == true,
             CloseToTray = CloseToTray.IsChecked == true,
             StartWithWindows = StartWithWindows.IsChecked == true,
             TrackOutside = TrackOutside.IsChecked == true,

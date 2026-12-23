@@ -137,6 +137,47 @@ public class LibraryViewTests
         filter.Collapse();
     }
 
+    [UiFact]
+    public void Item_leaves_recents_from_its_menu_and_can_come_back()
+    {
+        using var app = new AppSession();
+        app.Seed("Alfa", "Beta");
+        app.Library.RecordPlay(app.Library.GetAll().Single(i => i.DisplayName == "Beta").Entry.Key, DateTimeOffset.Now.AddHours(-1), TimeSpan.Zero);
+        app.Start();
+        app.Until(() => Hero(app) == "Beta" && Cards(app).Count(c => c.Name == "Beta") == 2, "a Beta estar em Recentes");
+
+        app.FindByName("Mais ações").AsButton().Invoke();
+        app.FindInPopups("Tirar de Recentes").AsMenuItem().Invoke();
+        app.Until(() => Cards(app).Count(c => c.Name == "Beta") == 1, "a Beta sair de Recentes");
+
+        app.Find("NoticeButton").AsButton().Invoke();
+        app.Until(() => Cards(app).Count(c => c.Name == "Beta") == 2, "a Beta voltar");
+    }
+
+    [UiFact]
+    public void Components_stay_out_of_the_way_until_asked_for()
+    {
+        using var app = new AppSession();
+        app.Seed("Alfa");
+        app.Library.AddManual(new AppEntry { Source = AppSource.Manual, SourceId = "Beta", Name = "Beta", Kind = AppKind.Component }, null, DateTimeOffset.Now);
+        app.Start();
+        app.Until(() => Card(app, "Alfa") is not null, "o card Alfa");
+        Assert.Null(Card(app, "Beta"));
+
+        var search = app.Find("SearchBox").AsTextBox();
+        search.Text = "bet";
+        app.Until(() => Card(app, "Beta") is not null && Card(app, "Alfa") is null, "a busca achar o componente");
+        search.Text = "";
+        app.Until(() => Card(app, "Beta") is null, "o componente sair de novo");
+
+        var filter = app.Main.FindAllDescendants(c => c.ByControlType(ControlType.ComboBox)).Single().AsComboBox();
+        filter.Expand();
+        app.Until(() => filter.Items.Length == 3, "o filtro ter os componentes");
+        filter.Items[2].Select();
+        app.Until(() => Card(app, "Beta") is not null && Card(app, "Alfa") is null, "só os componentes aparecerem");
+        AppSession.Shot("componentes");
+    }
+
     private static List<AutomationElement> Cards(AppSession app) =>
         [.. app.Main.FindAllDescendants(c => c.ByControlType(ControlType.Button)).Where(b => b.Properties.Name.ValueOrDefault is { } n && IsSeeded(n))];
 

@@ -20,7 +20,7 @@ public static class ItemActions
         var menu = new ContextMenu();
         Enlarge(menu);
 
-        menu.Items.Add(Entry(item.LaunchLabel, () => ActionRunner.Open(item)));
+        menu.Items.Add(Entry(item.LaunchLabel, () => ActionRunner.Open(item), item.CanOpen));
         menu.Items.Add(Entry(LocalizationService.Get("Action_OpenFolder"), () => ActionRunner.OpenFolder(item), item.CanOpenFolder));
         menu.Items.Add(Entry(item.OriginLabel, () => ActionRunner.OpenInOrigin(item), item.CanOpenOrigin));
         menu.Items.Add(new Separator());
@@ -48,6 +48,11 @@ public static class ItemActions
         if (fromCollection is { } current)
         {
             menu.Items.Add(Entry(LocalizationService.Get("Action_RemoveFromCollection"), () => _ = store.RemoveFromCollectionAsync(current, item)));
+        }
+
+        if (item.Item.IsRecent && App.Settings.Current.ShowRecents)
+        {
+            menu.Items.Add(Entry(LocalizationService.Get("Action_RemoveRecent"), () => _ = RemoveFromRecentsAsync(item)));
         }
 
         menu.Items.Add(BuildCustomizeMenu(item));
@@ -121,10 +126,17 @@ public static class ItemActions
         sub.Items.Add(new Separator());
 
         // Trocar para o tipo que a detecção já deu volta ao automático.
-        var other = item.IsGame ? AppKind.App : AppKind.Game;
-        sub.Items.Add(Entry(
-            LocalizationService.Get(item.IsGame ? "Action_MarkAsApp" : "Action_MarkAsGame"),
-            () => _ = store.SetKindAsync(item, other == item.Item.Entry.Kind ? null : other)));
+        AppKind[] others = item.Item.Kind switch
+        {
+            AppKind.Game => [AppKind.App],
+            AppKind.App => [AppKind.Game, AppKind.Component],
+            _ => [AppKind.App, AppKind.Game],
+        };
+        foreach (var other in others)
+        {
+            sub.Items.Add(Entry(LocalizationService.Get("Action_MarkAs" + other), () => _ = store.SetKindAsync(item, other == item.Item.Entry.Kind ? null : other)));
+        }
+
         return sub;
     }
 
@@ -203,8 +215,13 @@ public static class ItemActions
             return;
         }
 
-        var icon = new[] { entry.IconSource, entry.ExePath }
-            .FirstOrDefault(f => f is not null && (f.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) || f.EndsWith(".ico", StringComparison.OrdinalIgnoreCase)) && System.IO.File.Exists(f));
+        // O atalho de um jogo passa pelo app, para contar o tempo. O de um aplicativo abre direto, sem depender dele.
+        if (item.IsGame && Environment.ProcessPath is { } app)
+        {
+            command = new ProcessCommand(app, OpenRequests.ArgumentFor(item.Key));
+        }
+
+        var icon = ShellIcons.For(item.Item);
         try
         {
             LauncherApp.Detection.Windows.DesktopShortcut.Create(item.Name, command.FileName, command.Arguments, icon, command.WorkingDirectory ?? entry.InstallPath);
@@ -243,6 +260,17 @@ public static class ItemActions
             LocalizationService.Get("Action_Undo"),
             () => _ = store.SetHiddenAsync(key, false));
         return store.SetHiddenAsync(key, true);
+    }
+
+    private static Task RemoveFromRecentsAsync(AppItemViewModel item)
+    {
+        var store = LibraryStore.Instance;
+        var (key, before) = (item.Key, item.Item.RemovedFromRecentsAt);
+        store.ShowNotice(
+            LocalizationService.Format("Notice_RecentRemoved", item.Name),
+            LocalizationService.Get("Action_Undo"),
+            () => _ = store.SetRemovedFromRecentsAsync(key, before));
+        return store.SetRemovedFromRecentsAsync(key, DateTimeOffset.Now);
     }
 
     public static void ShowProperties(AppItemViewModel item)

@@ -106,6 +106,44 @@ public class DataTests
     }
 
     [UiFact]
+    public void Damaged_library_is_restored_from_the_automatic_backup()
+    {
+        using var app = new AppSession();
+        app.Seed("Alfa", "Beta");
+        app.Library.SetFavorite(app.Library.GetAll()[0].Entry.Key, true);
+        app.Start();
+        app.FindByName("Alfa");
+        var backups = Path.Combine(app.DataDir, "backups");
+        app.Until(() => Directory.GetFiles(backups, "automatico-*.zip").Length == 1, "o backup automático");
+        app.CloseApp();
+
+        var file = Path.Combine(app.DataDir, "library.db");
+        File.Delete(file + "-wal");
+        File.Delete(file + "-shm");
+        File.WriteAllBytes(file, new byte[8192]);
+        app.Start();
+        AppSession.Shot("biblioteca-danificada");
+        app.FindInDialogs("DialogConfirm").AsButton().Invoke();
+        app.WaitForMainWindow();
+
+        app.FindByName("Beta");
+        Assert.True(app.Library.GetAll().Single(i => i.DisplayName == "Alfa").Favorite);
+        Assert.Single(Directory.GetFiles(app.DataDir, "library-danificada-*.db"));
+    }
+
+    [UiFact]
+    public void Damaged_library_without_a_backup_starts_over()
+    {
+        using var app = new AppSession();
+        File.WriteAllBytes(Path.Combine(app.DataDir, "library.db"), new byte[8192]);
+        app.Start();
+
+        app.Until(() => app.Find("NoticeClose").IsEnabled, "o aviso");
+        Assert.Single(Directory.GetFiles(app.DataDir, "library-danificada-*.db"));
+        Assert.Empty(app.Library.GetAll());
+    }
+
+    [UiFact]
     public void Cleanup_asks_and_deletes_only_unused_images()
     {
         using var app = new AppSession();

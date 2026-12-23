@@ -45,6 +45,12 @@ public partial class SettingsPage
     private async void OnRestore(object sender, RoutedEventArgs e)
     {
         var dialog = new OpenFileDialog { Filter = LocalizationService.Get("Backup_Filter") + "|*.zip" };
+        var automatic = AutoBackup.FolderIn(AppPaths.DataDir);
+        if (Directory.Exists(automatic))
+        {
+            dialog.InitialDirectory = automatic;
+        }
+
         if (dialog.ShowDialog(Window.GetWindow(this)) != true)
         {
             return;
@@ -62,7 +68,7 @@ public partial class SettingsPage
 
             await Task.Run(() =>
             {
-                var folder = Path.Combine(AppPaths.DataDir, "backups");
+                var folder = AutoBackup.FolderIn(AppPaths.DataDir);
                 Directory.CreateDirectory(folder);
                 CreateBackup(Path.Combine(folder, $"antes-de-restaurar-{DateTime.Now:yyyy-MM-dd-HHmmss}.zip"));
                 new LibraryBackup(AppPaths.DataDir).Stage(file);

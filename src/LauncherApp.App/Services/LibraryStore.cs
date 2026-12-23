@@ -32,6 +32,9 @@ public sealed class LibraryStore : ObservableObject
     private readonly SemaphoreSlim _reloadGate = new(1);
     private readonly HashSet<string> _uninstalled = new(StringComparer.Ordinal);
     private Dictionary<string, AppItemViewModel> _byKey = new(StringComparer.Ordinal);
+    private readonly TaskCompletionSource _loaded = new();
+    private HashSet<string> _inCollections = [];
+    private bool _backingUp;
     private int _warming;
     private Task _scan = Task.CompletedTask;
     private bool _scanAgain;
@@ -77,6 +80,22 @@ public sealed class LibraryStore : ObservableObject
 
     /// <summary>Andamento por origem durante o escaneamento (tela de primeira execução).</summary>
     public ObservableCollection<SourceProgressViewModel> Progress { get; } = [];
+
+    /// <summary>Termina quando a biblioteca guardada foi lida pela primeira vez, ou não pôde ser.</summary>
+    public Task Loaded => _loaded.Task;
+
+    /// <summary>O item desta chave, mesmo escondido.</summary>
+    public AppItemViewModel? Find(string key) => _byKey.GetValueOrDefault(key);
+
+    /// <summary>
+    /// Fica na lista principal. Um componente (driver, biblioteca) só fica se o usuário mostrou que o quer: favorito ou
+    /// numa coleção.
+    /// </summary>
+    public bool IsMain(AppItemViewModel item) => !item.IsComponent || item.IsFavorite || _inCollections.Contains(item.Key);
+
+    /// <summary>Os usados por último. Vazio se o usuário desligou os recentes.</summary>
+    public IReadOnlyList<AppItemViewModel> Recent(int count) =>
+        App.Settings.Current.ShowRecents ? Recents.Of(Items, i => i.Item, count) : [];
 
     /// <summary>Disparado depois de cada recarga, para as telas refazerem estantes e filtros.</summary>
     public event EventHandler? Reloaded;
@@ -230,6 +249,10 @@ public sealed class LibraryStore : ObservableObject
         {
             LastError = ex.Message;
         }
+        finally
+        {
+            _loaded.TrySetResult();
+        }
 
         await RescanAsync();
     }
@@ -283,6 +306,30 @@ public sealed class LibraryStore : ObservableObject
         }
 
         _ = FillArtAsync();
+        _ = BackupAsync();
+    }
+
+    /// <summary>O backup automático, se já é hora de fazer outro.</summary>
+    public async Task BackupAsync()
+    {
+        if (_backingUp || IsScanning)
+        {
+            return;
+        }
+
+        _backingUp = true;
+        try
+        {
+            await Task.Run(() => new AutoBackup(Core.AppPaths.DataDir).Run(Updater.Current.ToString(3), DateTimeOffset.Now));
+        }
+        catch (Exception ex) when (IsStorageError(ex) || ex is BackupException)
+        {
+            CrashLog.Write(ex, "Backup automático"); // sem espaço ou pasta protegida: tenta de novo na próxima hora
+        }
+        finally
+        {
+            _backingUp = false;
+        }
     }
 
     private async Task ScanOnceAsync()
@@ -425,6 +472,9 @@ public sealed class LibraryStore : ObservableObject
         return Change(() => _repository.RecordPlay(key, now, TimeSpan.Zero));
     }
 
+    /// <summary>Tira de Recentes até o próximo uso; null devolve.</summary>
+    public Task SetRemovedFromRecentsAsync(string key, DateTimeOffset? at) => Change(() => _repository.SetRemovedFromRecents(key, at));
+
     public Task SetHiddenAsync(string key, bool hidden) => Change(() => _repository.SetHidden(key, hidden));
 
     public Task AddManualAsync(AppEntry entry, string? launchArgs, long? collectionId) => Change(() =>
@@ -535,6 +585,7 @@ public sealed class LibraryStore : ObservableObject
         }
 
         _byKey = byKey;
+        _inCollections = collections.SelectMany(c => c.AppKeys).ToHashSet(StringComparer.Ordinal);
         CollectionSync.Apply(Items, visible);
         CollectionSync.Apply(HiddenItems, hidden);
 

@@ -16,12 +16,21 @@ public sealed class DialogWindow : FluentWindow
     private DialogWindow(string title, UIElement body, string? primaryText, string closeText, bool danger, Func<bool>? canConfirm)
     {
         Title = title;
-        Owner = Application.Current.MainWindow;
-        WindowStartupLocation = WindowStartupLocation.CenterOwner;
         SizeToContent = SizeToContent.Height;
         Width = 560 * Services.ControllerMode.Scale;
         ResizeMode = ResizeMode.NoResize;
-        ShowInTaskbar = false;
+        if (Application.Current.MainWindow is { } main && main != this)
+        {
+            Owner = main;
+            WindowStartupLocation = WindowStartupLocation.CenterOwner;
+            ShowInTaskbar = false;
+        }
+        else
+        {
+            // Na abertura ainda não há janela principal, e o WPF já trata esta como se fosse.
+            WindowStartupLocation = WindowStartupLocation.CenterScreen;
+        }
+
         ExtendsContentIntoTitleBar = true;
         WindowBackdropType = WindowBackdropType.None;
         KeyboardNavigation.SetDirectionalNavigation(this, KeyboardNavigationMode.Contained);
