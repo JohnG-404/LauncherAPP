@@ -434,6 +434,7 @@
     <sys:String x:Key="Hint_Filter">Filter</sys:String>
     <sys:String x:Key="Hint_Section">Switch page</sys:String>
     <sys:String x:Key="Hint_Search">Search</sys:String>
+    <sys:String x:Key="Keyboard_Hint">{0} erases · {1} finishes</sys:String>
     <sys:String x:Key="Keyboard_Title">Type</sys:String>
     <sys:String x:Key="Keyboard_Upper">Caps</sys:String>
     <sys:String x:Key="Keyboard_Space">Space</sys:String>

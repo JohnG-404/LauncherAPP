@@ -140,6 +140,7 @@ public partial class MainWindow
         if (!ControllerMode.IsOn)
         {
             SavePlacement();
+            LibraryStore.Instance.CloseNotice(TipText());
             var screen = System.Windows.Forms.Screen.FromHandle(new System.Windows.Interop.WindowInteropHelper(this).Handle);
             ControllerMode.Set(true, screen.Bounds.Height / VisualTreeHelper.GetDpi(this).DpiScaleY);
 
@@ -176,7 +177,7 @@ public partial class MainWindow
 
         App.Settings.TrySave(App.Settings.Current with { GamepadTipShown = true });
         LibraryStore.Instance.ShowNotice(
-            LocalizationService.Format("Notice_Gamepad", GlyphOf(GamepadButtons.Menu)),
+            TipText(),
             LocalizationService.Get("Controller_Enter"),
             () =>
             {
@@ -187,6 +188,8 @@ public partial class MainWindow
             },
             TimeSpan.FromSeconds(15));
     }
+
+    private static string TipText() => LocalizationService.Format("Notice_Gamepad", GlyphOf(GamepadButtons.Menu));
 
     /// <summary>A faixa de baixo do modo controle: o que cada botão faz na página atual.</summary>
     private void BuildHints()

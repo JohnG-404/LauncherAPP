@@ -4,10 +4,23 @@ Ao abrir e de hora em hora enquanto está aberto, inclusive na bandeja, o app co
 GitHub. Se houver uma versão nova, ele avisa e pergunta antes de baixar. Depois do seu sim, baixa o instalador mostrando o
 andamento, confere o arquivo, atualiza e abre de novo. A consulta pode ser desligada em Configurações.
 
+## O tamanho do download
+
+Quase todo o instalador é o .NET, que muda pouco. Por isso cada release traz dois arquivos:
+
+- `LauncherAPP-x.y.z-setup.exe`, o instalador completo. É o que você baixa para instalar.
+- `LauncherAPP-x.y.z-update-<código>.exe`, só com os arquivos do LauncherAPP, com cerca de 5 MB. O código identifica o .NET
+  que ele espera encontrar.
+
+O app baixa o pequeno quando o código é o mesmo do .NET instalado (arquivo `base.id`, na pasta do app). Se for outro, ou se
+o download falhar, ele baixa o completo. O pequeno se recusa a instalar em cima de um .NET diferente. Isso vale nas
+atualizações feitas a partir da 1.7.0.
+
 ## O que é conferido
 
 - O instalador e o arquivo `.sha256` precisam ser das releases de `JohnG-404/LauncherAPP`, por `https`.
 - O `.sha256` precisa ter o mesmo nome do instalador. Uma release sem ele não é oferecida.
+- As mesmas regras valem para os dois instaladores.
 - O SHA-256 do arquivo baixado precisa ser igual ao publicado. Se não for, o arquivo é apagado e nada é executado.
 
 ## O que isso protege

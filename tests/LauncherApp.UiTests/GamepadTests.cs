@@ -49,7 +49,7 @@ public class GamepadTests
         app.ConnectGamepad();
         app.Start();
         app.FindByName("Quem sou");
-        app.Main.SetForeground();
+        WaitForGamepad(app);
         app.Press("Down");
         app.Press("A");
         app.Until(() => app.Library.GetAll().Single().LastPlayed is not null, "o A abrir o item");
@@ -103,11 +103,10 @@ public class GamepadTests
     public void A_and_B_open_and_close_a_dialog()
     {
         using var app = Open(LibraryLayout.Prateleira);
-        app.Find("SettingsNav").Patterns.SelectionItem.Pattern.Select();
-        app.Find("CollectionsNav").Patterns.SelectionItem.Pattern.Select();
+        app.Press("RightShoulder");
+        app.Until(() => IsOn(app, "CollectionsNav"), "o RB abrir as coleções");
 
         // O primeiro controle da página é "Nova coleção": A abre a pergunta e B fecha.
-        app.Press("Down");
         app.Press("A");
         app.FindInDialogs("DialogConfirm");
         AppSession.Shot("controle-dialogo");
@@ -131,9 +130,7 @@ public class GamepadTests
         app.Press("A");
         app.Until(() => text.Name == "g|", "as direções andarem pelas letras");
         AppSession.Shot("modo-controle-teclado");
-        app.Press("Down", 3);
-        app.Press("Left", 3);
-        app.Press("A");
+        app.Press("Menu");
     }
 
     private static AppSession Open(LibraryLayout layout)
@@ -144,9 +141,15 @@ public class GamepadTests
         app.ConnectGamepad();
         app.Start();
         app.Until(() => Card(app, "Alfa") is not null, $"o card Alfa ({layout})");
+        WaitForGamepad(app);
+        return app;
+    }
+
+    /// <summary>Antes de o app achar o controle, um botão apertado não conta. O aviso da primeira vez mostra que ele achou.</summary>
+    private static void WaitForGamepad(AppSession app)
+    {
         app.Main.SetForeground();
         app.Until(() => app.Main.FindFirstDescendant(c => c.ByName("Modo controle").And(c.ByControlType(ControlType.Button))) is not null, "o aviso do controle");
-        return app;
     }
 
     private static Rectangle Screen(AppSession app) => app.Main.Automation.GetDesktop().BoundingRectangle;

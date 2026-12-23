@@ -6,7 +6,7 @@ using Button = Wpf.Ui.Controls.Button;
 
 namespace LauncherApp.App.Views.Dialogs;
 
-/// <summary>Teclado na tela, para escrever com o controle: as direções escolhem a letra, A escreve e X apaga.</summary>
+/// <summary>Teclado na tela, para escrever com o controle: as direções escolhem a letra, A escreve, X apaga e Menu conclui.</summary>
 public static class GamepadKeyboard
 {
     private static readonly string[] Rows = ["1234567890", "qwertyuiop", "asdfghjklç", "zxcvbnm.-_"];
@@ -46,7 +46,10 @@ public static class GamepadKeyboard
         actions.Children.Add(Key(LocalizationService.Get("Keyboard_Erase"), Erase));
         actions.Children.Add(Key(LocalizationService.Get("Keyboard_Clear"), () => Set("")));
 
-        var body = new StackPanel { Children = { frame, grid, actions } };
+        var sony = GamepadService.Instance.Kind == Core.Input.GamepadKind.PlayStation;
+        var hint = new TextBlock { Text = LocalizationService.Format("Keyboard_Hint", sony ? "□" : "X", sony ? "Options" : "☰"), Margin = new Thickness(3, 12, 0, 0) };
+        hint.SetResourceReference(TextBlock.ForegroundProperty, "Theme.Ink2");
+        var body = new StackPanel { Children = { frame, grid, actions, hint } };
         body.Loaded += (_, _) =>
         {
             // O X do controle chega aqui como Backspace, esteja o foco em qual tecla estiver.

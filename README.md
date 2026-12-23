@@ -32,6 +32,7 @@ então o Windows pode mostrar um aviso do SmartScreen. Baixe sempre por esta pá
 - **Organização:** favoritos, coleções que viram estantes, busca (Ctrl+F), filtros, itens escondidos e ordem por nome, último uso, tempo de
   jogo, data de instalação ou tamanho.
 - **Pelo teclado:** setas andam pelas capas, Enter abre, Delete esconde, Alt+Enter mostra as propriedades e F5 reescaneia.
+- **Com o controle:** Xbox ou PlayStation, na janela comum ou no [modo controle](docs/controle.md), em tela cheia (F11).
 - **Sempre em dia:** percebe quando a Steam, a Epic ou a Microsoft Store instala ou remove algo, mesmo na bandeja.
 - **Cada item do seu jeito:** nome, ícone, capa, argumentos de inicialização e executar como administrador.
 - **Recentes** com tudo que você abre pelo app, e tempo de uso dos jogos.
@@ -114,21 +115,25 @@ dotnet run --project tools/LauncherApp.ScanCli -- --json relatorio.json
 
 ### Gerar o instalador
 
-Precisa do [Inno Setup 6](https://jrsoftware.org/isinfo.php). O arquivo sai em `dist\`.
+Precisa do [Inno Setup 6](https://jrsoftware.org/isinfo.php) e do Python 3. O arquivo sai em `dist\`.
 
 ```powershell
-dotnet publish src/LauncherApp.App -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish
+dotnet publish src/LauncherApp.App -c Release -r win-x64 --self-contained -p:DebugType=none -o publish
+python tools\split_publish.py publish
 iscc installer\LauncherAPP.iss
 ```
 
 No GitHub, o workflow **Release** gera o instalador em cada pull request, ao ser rodado manualmente ou ao criar uma tag
-como `v1.3.4`. Só a tag publica uma release, com o instalador e o arquivo `.sha256`.
+como `v1.3.4`. Só a tag publica uma release, com o instalador completo, o de atualização e os arquivos `.sha256`.
 
 ### Mais documentação
 
 - [Temas, Meu tema e Wallpaper Engine](docs/temas.md)
+- [Controle de videogame](docs/controle.md)
 - [Atualização automática](docs/atualizacao.md)
 - [Privacidade](docs/privacidade.md)
+- [Notas da versão 1.7.0](docs/notas/v1.7.0.md)
+- [Notas da versão 1.6.0](docs/notas/v1.6.0.md)
 - [Notas da versão 1.5.0](docs/notas/v1.5.0.md)
 - [Notas da versão 1.4.0](docs/notas/v1.4.0.md)
 - [Notas da versão 1.3.7](docs/notas/v1.3.7.md)

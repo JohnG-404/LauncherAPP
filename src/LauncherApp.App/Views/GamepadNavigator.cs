@@ -96,6 +96,11 @@ public sealed class GamepadNavigator
         {
             _main.OnGamepadButton(press.Button, (focused as FrameworkElement)?.DataContext as AppItemViewModel, focused as FrameworkElement);
         }
+        else if (press.Button == GamepadButtons.Menu)
+        {
+            // Conclui sem precisar andar até o botão, como no teclado da tela.
+            Press(Descendants(window).OfType<Button>().FirstOrDefault(b => b is { IsDefault: true, IsVisible: true, IsEnabled: true }));
+        }
         else if (press.Button is GamepadButtons.B or GamepadButtons.X)
         {
             SendKey(press.Button == GamepadButtons.B ? Key.Escape : Key.Back); // X apaga uma letra no teclado da tela
@@ -185,11 +190,19 @@ public sealed class GamepadNavigator
                 toggle.SetCurrentValue(ToggleButton.IsCheckedProperty, toggle.IsChecked != true);
                 break;
             case Button { IsEnabled: true } button when !_main.IsLibraryItem(button):
-                (UIElementAutomationPeer.CreatePeerForElement(button)?.GetPattern(PatternInterface.Invoke) as IInvokeProvider)?.Invoke();
+                Press(button);
                 break;
             default:
                 SendKey(Key.Enter); // numa capa, Enter abre
                 break;
+        }
+    }
+
+    private static void Press(Button? button)
+    {
+        if (button is not null)
+        {
+            (UIElementAutomationPeer.CreatePeerForElement(button)?.GetPattern(PatternInterface.Invoke) as IInvokeProvider)?.Invoke();
         }
     }
 

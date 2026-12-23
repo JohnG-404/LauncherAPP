@@ -24,6 +24,7 @@ public sealed class DialogWindow : FluentWindow
         ShowInTaskbar = false;
         ExtendsContentIntoTitleBar = true;
         WindowBackdropType = WindowBackdropType.None;
+        KeyboardNavigation.SetDirectionalNavigation(this, KeyboardNavigationMode.Contained);
         SetResourceReference(BackgroundProperty, "Theme.SolidBg");
 
         var heading = new TextBlock { Text = title, FontSize = 20, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 16), TextWrapping = TextWrapping.Wrap };

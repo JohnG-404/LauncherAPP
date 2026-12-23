@@ -19,17 +19,17 @@ public sealed class GamepadService
     private static readonly TimeSpan Reading = TimeSpan.FromMilliseconds(16);
     private static readonly TimeSpan Searching = TimeSpan.FromSeconds(1);
 
-    private readonly DispatcherTimer _timer = new(DispatcherPriority.Input) { Interval = Searching };
-    private readonly Stopwatch _clock = Stopwatch.StartNew();
-    private readonly GamepadReader _reader = new();
+    private readonly Dispatcher _dispatcher = Application.Current.Dispatcher;
+    private readonly ManualResetEventSlim _reading = new();
     private readonly IGamepadSource[] _sources;
-    private bool _reading;
+    private volatile bool _restart;
+    private int _scrollPending;
+    private Thread? _thread;
 
     private GamepadService()
     {
         // Os testes de tela não têm um controle de verdade: eles escrevem os botões num arquivo da pasta de dados deles.
         _sources = Core.AppPaths.IsCustom ? [new FileGamepad()] : [new XInputGamepad(), new PlayStationGamepad()];
-        _timer.Tick += (_, _) => Read();
     }
 
     public static GamepadService Instance { get; } = new();
@@ -57,7 +57,6 @@ public sealed class GamepadService
         Application.Current.Activated += (_, _) => Update(active: true);
         Application.Current.Deactivated += (_, _) => Update(active: false);
         App.Settings.Changed += (_, _) => Update(IsActive);
-        Update(IsActive);
     }
 
     /// <summary>O usuário pegou no mouse ou no teclado.</summary>
@@ -74,63 +73,108 @@ public sealed class GamepadService
 
     private void Update(bool active)
     {
-        var read = active && App.Settings.Current.UseGamepad;
-        if (read == _reading)
+        var enabled = App.Settings.Current.UseGamepad;
+        if ((active && enabled) != _reading.IsSet)
         {
-            return;
+            if (_reading.IsSet)
+            {
+                _reading.Reset();
+            }
+            else
+            {
+                _restart = true;
+                _reading.Set();
+                if (_thread is null)
+                {
+                    _thread = new Thread(ReadLoop) { IsBackground = true, Name = "Controle" };
+                    _thread.Start();
+                }
+            }
         }
 
-        _reading = read;
-        if (read)
+        if (!enabled)
         {
-            _reader.Reset();
-            _timer.Start();
-        }
-        else
-        {
-            _timer.Stop();
-            if (!App.Settings.Current.UseGamepad)
-            {
-                SetInUse(false);
-                SetConnection(null);
-            }
+            SetInUse(false);
+            SetConnection(null);
         }
     }
 
-    private void Read()
+    /// <summary>Fora da thread da tela: um toque rápido não se perde enquanto ela está ocupada desenhando.</summary>
+    private void ReadLoop()
     {
-        var time = _clock.Elapsed;
-        GamepadState? state = null;
+        var clock = Stopwatch.StartNew();
+        var reader = new GamepadReader();
+        GamepadKind? last = null;
+        while (true)
+        {
+            _reading.Wait();
+            if (_restart)
+            {
+                _restart = false;
+                reader.Reset();
+                last = null; // a opção pode ter sido desligada e ligada: conta de novo que há um controle
+            }
+
+            var time = clock.Elapsed;
+            var state = ReadFirst(time);
+            if (state?.Kind != last)
+            {
+                last = state?.Kind;
+                var kind = last;
+                Post(() => SetConnection(kind));
+            }
+
+            if (state is not { } now)
+            {
+                reader.Reset();
+                Thread.Sleep(Searching);
+                continue;
+            }
+
+            foreach (var press in reader.Update(now.Buttons, time))
+            {
+                Post(() =>
+                {
+                    SetInUse(true);
+                    Pressed?.Invoke(press);
+                });
+            }
+
+            // Uma rolagem de cada vez: com a tela ocupada, elas não se acumulam para sair todas juntas depois.
+            if (now.Scroll != 0 && Interlocked.Exchange(ref _scrollPending, 1) == 0)
+            {
+                Post(() =>
+                {
+                    Interlocked.Exchange(ref _scrollPending, 0);
+                    Scrolled?.Invoke(now.Scroll);
+                });
+            }
+
+            Thread.Sleep(Reading);
+        }
+    }
+
+    /// <summary>Leva para a thread da tela, se a janela ainda estiver em uso quando chegar a vez.</summary>
+    private void Post(Action action) => _dispatcher.BeginInvoke(DispatcherPriority.Input, () =>
+    {
+        if (_reading.IsSet)
+        {
+            action();
+        }
+    });
+
+    /// <summary>Um controle por vez; o de Xbox vem antes.</summary>
+    private GamepadState? ReadFirst(TimeSpan time)
+    {
         foreach (var source in _sources)
         {
-            state = source.Read(time);
-            if (state is not null)
+            if (source.Read(time) is { } state)
             {
-                break; // um controle por vez; o de Xbox vem antes
+                return state;
             }
         }
 
-        SetConnection(state?.Kind);
-        if (state is not { } now)
-        {
-            _reader.Reset();
-            return;
-        }
-
-        // Fora deste tick: um botão pode abrir um diálogo, e o relógio só volta a contar quando o tick termina.
-        foreach (var press in _reader.Update(now.Buttons, time))
-        {
-            _timer.Dispatcher.BeginInvoke(DispatcherPriority.Input, () =>
-            {
-                SetInUse(true);
-                Pressed?.Invoke(press);
-            });
-        }
-
-        if (now.Scroll != 0)
-        {
-            Scrolled?.Invoke(now.Scroll);
-        }
+        return null;
     }
 
     private void SetConnection(GamepadKind? kind)
@@ -142,7 +186,6 @@ public sealed class GamepadService
 
         IsConnected = kind is not null;
         Kind = kind ?? Kind;
-        _timer.Interval = IsConnected ? Reading : Searching;
         ConnectionChanged?.Invoke(this, EventArgs.Empty);
     }
 
