@@ -1,0 +1,31 @@
+name: Repro (temporário)
+on:
+  push:
+    branches: ["claude/project-thread-xon7yw"]
+    paths: ["tools/repro-reabrir.ps1", ".github/workflows/repro.yml"]
+permissions:
+  contents: read
+jobs:
+  repro:
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        delay: [3, 0, 1]
+        copy: [a, b]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet publish src/LauncherApp.App -c Release -r win-x64 --self-contained -p:DebugType=none -o publish
+      - run: choco install innosetup --no-progress -y
+      - shell: pwsh
+        run: |
+          python tools/split_publish.py publish
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Qp /DAppVersion=1.8.0 installer\LauncherAPP.iss
+      - timeout-minutes: 25
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./tools/repro-reabrir.ps1 -Setup (Get-Item dist\*-setup.exe).FullName -Delay ${{ matrix.delay }}
