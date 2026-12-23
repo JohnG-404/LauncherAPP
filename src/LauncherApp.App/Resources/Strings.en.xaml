@@ -366,4 +366,12 @@
     <sys:String x:Key="Sort_PlayTime">Play time</sys:String>
     <sys:String x:Key="Sort_InstalledAt">Install date</sys:String>
     <sys:String x:Key="Sort_Size">Size</sys:String>
+    <sys:String x:Key="Source_Folder">Extra folders</sys:String>
+    <sys:String x:Key="Settings_Folders">Extra folders</sys:String>
+    <sys:String x:Key="Settings_FoldersHint">For portable games without an installer. Each subfolder with a program becomes a game. The app only reads these folders: it never deletes or changes anything in them.</sys:String>
+    <sys:String x:Key="Settings_FolderAdd">Add folder…</sys:String>
+    <sys:String x:Key="Settings_FolderRemove">Remove from list</sys:String>
+    <sys:String x:Key="Settings_FolderRemoveNamed">Remove from list: {0}</sys:String>
+    <sys:String x:Key="Settings_FolderRefused">Choose a folder that holds only games. A whole drive or the Windows folder would fill the library with other things.</sys:String>
+    <sys:String x:Key="Notice_NoUninstallerFolder">{0} is portable and has no uninstaller. To remove it from the computer, delete its folder.</sys:String>
 </ResourceDictionary>

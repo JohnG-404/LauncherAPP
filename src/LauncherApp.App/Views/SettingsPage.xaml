@@ -57,6 +57,21 @@
                 <StackPanel x:Name="SourcesPanel" />
             </Border>
 
+            <!--  Pastas extras: jogos portáteis  -->
+            <TextBlock Style="{StaticResource SectionTitle}" Text="{DynamicResource Settings_Folders}" />
+            <TextBlock Style="{StaticResource Hint}" Text="{DynamicResource Settings_FoldersHint}" />
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <StackPanel x:Name="FoldersPanel" />
+                    <ui:Button
+                        x:Name="AddFolderButton"
+                        Margin="0,4,0,4"
+                        Click="OnAddFolder"
+                        Content="{DynamicResource Settings_FolderAdd}"
+                        Icon="{ui:SymbolIcon FolderAdd24}" />
+                </StackPanel>
+            </Border>
+
             <!--  Biblioteca  -->
             <TextBlock Style="{StaticResource SectionTitle}" Text="{DynamicResource Settings_Library}" />
             <StackPanel Margin="0,6,0,0" Orientation="Horizontal">

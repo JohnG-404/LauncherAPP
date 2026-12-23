@@ -377,6 +377,7 @@ public static class SourceBrushes
         [AppSource.EA] = Make(0xFF, 0x5A, 0x5F),
         [AppSource.BattleNet] = Make(0x14, 0xB8, 0xF0),
         [AppSource.Riot] = Make(0xEB, 0x3C, 0x4B),
+        [AppSource.Folder] = Make(0x7F, 0xC9, 0x6B),
     };
 
     public static Brush For(AppSource source) => Brushes.TryGetValue(source, out var b) ? b : Brushes[AppSource.StartMenu];

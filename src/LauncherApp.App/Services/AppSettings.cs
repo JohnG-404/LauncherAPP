@@ -13,6 +13,9 @@ public sealed record AppSettings
     /// <summary>Origens que o usuário desligou em Configurações; não são escaneadas.</summary>
     public HashSet<LauncherApp.Core.Models.AppSource> DisabledSources { get; init; } = [];
 
+    /// <summary>Pastas com jogos portáteis: cada subpasta com um programa entra na biblioteca.</summary>
+    public List<string> GameFolders { get; init; } = [];
+
     /// <summary>Baixa capas verticais: da Steam pelo AppID e, com chave, do SteamGridDB pelo nome.</summary>
     public bool DownloadCovers { get; init; } = true;
 

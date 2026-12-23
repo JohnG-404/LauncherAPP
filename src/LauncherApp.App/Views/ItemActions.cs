@@ -260,6 +260,14 @@ public static class ItemActions
     public static async Task ConfirmUninstallAsync(AppItemViewModel item)
     {
         var entry = item.Item.Entry;
+        if (entry.Source == AppSource.Folder)
+        {
+            // Portátil: não há desinstalador, e o app não apaga pastas. Mostra onde ele está.
+            LibraryStore.Instance.ShowNotice(
+                LocalizationService.Format("Notice_NoUninstallerFolder", item.Name), LocalizationService.Get("Action_OpenFolder"), () => ActionRunner.OpenFolder(item));
+            return;
+        }
+
         var command = LaunchPlan.Uninstall(entry);
         string how = entry.UninstallCommand?.StartsWith("appx:", StringComparison.OrdinalIgnoreCase) == true
             ? LocalizationService.Get("Uninstall_ViaStore")

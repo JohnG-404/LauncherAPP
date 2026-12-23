@@ -5,7 +5,9 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using LauncherApp.App.ViewModels;
 using LauncherApp.Core.Library;
 using LauncherApp.Core.Models;
+using LauncherApp.Core.Sources;
 using LauncherApp.Data;
+using LauncherApp.Detection.Folders;
 using LauncherApp.Detection.Icons;
 using LauncherApp.Detection.Windows;
 
@@ -199,6 +201,18 @@ public sealed class LibraryStore : ObservableObject
     /// <summary>O usuário mandou desinstalar: quando não aparecer mais num escaneamento, o item sai na hora.</summary>
     public void ExpectRemoval(string key) => _uninstalled.Add(key);
 
+    /// <summary>Troca as pastas extras e escaneia. Os itens de uma pasta tirada da lista saem já.</summary>
+    public Task SetGameFoldersAsync(IReadOnlyList<string> folders)
+    {
+        foreach (var item in Items.Concat(HiddenItems).Where(i => i.Source == AppSource.Folder && !PortableFolders.IsInside(i.Item.Entry.ExePath, folders)))
+        {
+            ExpectRemoval(item.Key);
+        }
+
+        App.Settings.Save(App.Settings.Current with { GameFolders = [.. folders] });
+        return RescanAsync();
+    }
+
     private async Task ScanAsync()
     {
         try
@@ -224,7 +238,10 @@ public sealed class LibraryStore : ObservableObject
         try
         {
             var disabled = App.Settings.Current.DisabledSources;
-            var service = new ScanService(DefaultSources.Create().Where(s => !disabled.Contains(s.Source)));
+            var folders = App.Settings.Current.GameFolders;
+            var manual = Items.Concat(HiddenItems).Where(i => i.IsManual).Select(i => i.Item.Entry.ExePath).OfType<string>().ToList();
+            IAppSource[] sources = [.. DefaultSources.Create(), new FolderAppSource(folders, manual)];
+            var service = new ScanService(sources.Where(s => !disabled.Contains(s.Source)));
 
             Progress.Clear();
             foreach (var source in service.Sources)
@@ -237,7 +254,7 @@ public sealed class LibraryStore : ObservableObject
             var result = await service.ScanAsync(progress);
             LastReports = result.Sources;
             // Origem que falhou ou disco desconectado: os itens deles ficam, em vez de sumirem no próximo escaneamento.
-            var keep = UnseenPolicy.Create(result.Sources, Directory.Exists);
+            var keep = PortableFolders.KeepOnlyChosen(UnseenPolicy.Create(result.Sources, Directory.Exists), folders);
             var uninstalled = _uninstalled.ToHashSet(StringComparer.Ordinal);
             await Task.Run(() => _repository.ApplyScan(result.Entries, DateTimeOffset.Now, keep, uninstalled));
             LastScan = DateTimeOffset.Now;

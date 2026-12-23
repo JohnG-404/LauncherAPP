@@ -182,7 +182,7 @@ public sealed class LibraryRepository(string databasePath)
     /// se continuarem sumidos no escaneamento seguinte, saem da biblioteca.
     /// </summary>
     /// <param name="keepUnseen">
-    /// Itens que não apareceram mas não devem ser marcados nem removidos, pela origem e pela pasta de instalação
+    /// Itens que não apareceram mas não devem ser marcados nem removidos, pela origem e pela pasta de instalação (ou o programa, sem ela)
     /// (ex.: a origem falhou neste escaneamento, ou o disco do jogo está desconectado).
     /// </param>
     /// <param name="uninstalled">Itens que o usuário mandou desinstalar: se não apareceram, saem já neste escaneamento.</param>
@@ -194,7 +194,7 @@ public sealed class LibraryRepository(string databasePath)
 
         // Itens adicionados à mão não vêm de nenhum detector, então o escaneamento não mexe neles.
         var rows = db.Query<(string Key, string Source, string? InstallPath, long Missing)>(
-            "SELECT key, source, install_path, missing FROM apps WHERE source <> 'Manual'", transaction: tx).ToList();
+            "SELECT key, source, COALESCE(install_path, exe_path), missing FROM apps WHERE source <> 'Manual'", transaction: tx).ToList();
         var existing = rows.ToDictionary(r => r.Key, r => r.Missing, StringComparer.Ordinal);
         var stamp = now.ToString("O", CultureInfo.InvariantCulture);
         int added = 0, updated = 0;

@@ -366,4 +366,12 @@
     <sys:String x:Key="Sort_PlayTime">Tempo de jogo</sys:String>
     <sys:String x:Key="Sort_InstalledAt">Data de instalação</sys:String>
     <sys:String x:Key="Sort_Size">Tamanho</sys:String>
+    <sys:String x:Key="Source_Folder">Pastas extras</sys:String>
+    <sys:String x:Key="Settings_Folders">Pastas extras</sys:String>
+    <sys:String x:Key="Settings_FoldersHint">Para jogos portáteis, sem instalador. Cada subpasta com um programa entra como um jogo. O app só lê essas pastas: nunca apaga nem muda nada nelas.</sys:String>
+    <sys:String x:Key="Settings_FolderAdd">Adicionar pasta…</sys:String>
+    <sys:String x:Key="Settings_FolderRemove">Tirar da lista</sys:String>
+    <sys:String x:Key="Settings_FolderRemoveNamed">Tirar da lista: {0}</sys:String>
+    <sys:String x:Key="Settings_FolderRefused">Escolha uma pasta só de jogos. Um disco inteiro ou a pasta do Windows encheria a biblioteca de outras coisas.</sys:String>
+    <sys:String x:Key="Notice_NoUninstallerFolder">{0} é portátil e não tem desinstalador. Para tirá-lo do computador, apague a pasta dele.</sys:String>
 </ResourceDictionary>
