@@ -3,6 +3,7 @@ using System.Runtime.CompilerServices;
 using System.Text.Json;
 using FlaUI.Core;
 using FlaUI.Core.AutomationElements;
+using FlaUI.Core.Definitions;
 using FlaUI.Core.Tools;
 using FlaUI.UIA3;
 using LauncherApp.Core;
@@ -72,7 +73,18 @@ public sealed class AppSession : IDisposable
 
     public AutomationElement FindByName(string name) => Wait(() => Main.FindFirstDescendant(c => c.ByName(name)), name);
 
-    /// <summary>Uma janela do app que não é a principal: diálogo ou seletor de arquivos.</summary>
+    /// <summary>Escreve o caminho no seletor de arquivos do Windows e clica em Abrir.</summary>
+    public void PickFile(string path)
+    {
+        var picker = Wait(() => _automation.GetDesktop().FindFirstDescendant(c => c.ByClassName("#32770").And(c.ByProcessId(_app!.ProcessId))), "o seletor de arquivos");
+
+        // 1148 é o campo do nome e 1 é o botão Abrir, filho direto da janela (os arquivos da lista também têm números).
+        var edit = Wait(() => picker.FindFirstDescendant(c => c.ByAutomationId("1148").And(c.ByControlType(ControlType.Edit))), "o campo do nome");
+        edit.AsTextBox().Text = path;
+        Wait(() => picker.FindFirstChild("1"), "o botão Abrir").AsButton().Invoke();
+    }
+
+    /// <summary>Um controle de um diálogo do app, que é outra janela.</summary>
     public AutomationElement FindInDialogs(string automationId) => Wait(
         () => _automation.GetDesktop()
             .FindAllDescendants(c => c.ByAutomationId(automationId).And(c.ByProcessId(_app!.ProcessId)))
@@ -83,7 +95,7 @@ public sealed class AppSession : IDisposable
     {
         if (!Retry.WhileFalse(condition, Timeout, TimeSpan.FromMilliseconds(200), ignoreException: true).Success)
         {
-            throw new TimeoutException($"Esperando {what}. {CrashLog()}");
+            throw new TimeoutException($"Esperando {what}. {Details()}");
         }
     }
 
@@ -91,8 +103,9 @@ public sealed class AppSession : IDisposable
     {
         if (_app is { HasExited: false })
         {
-            _app.Kill();
-            _app.WaitWhileMainHandleIsMissing(TimeSpan.FromSeconds(1));
+            using var process = Process.GetProcessById(_app.ProcessId);
+            process.Kill();
+            process.WaitForExit(5000);
         }
 
         _app?.Dispose();
@@ -109,7 +122,22 @@ public sealed class AppSession : IDisposable
 
     private AutomationElement Wait(Func<AutomationElement?> find, string what) =>
         Retry.WhileNull(find, Timeout, TimeSpan.FromMilliseconds(200), ignoreException: true).Result
-            ?? throw new TimeoutException($"Não apareceu: {what}. {CrashLog()}");
+            ?? throw new TimeoutException($"Não apareceu: {what}. {Details()}");
+
+    /// <summary>O que estava na tela quando o teste desistiu, para entender a falha pelo log da CI.</summary>
+    private string Details()
+    {
+        try
+        {
+            var elements = _automation.GetDesktop().FindAllDescendants(c => c.ByProcessId(_app!.ProcessId)).Take(150)
+                .Select(e => $"{e.Properties.ControlType.ValueOrDefault} id='{e.Properties.AutomationId.ValueOrDefault}' nome='{e.Properties.Name.ValueOrDefault}'");
+            return CrashLog() + Environment.NewLine + string.Join(Environment.NewLine, elements);
+        }
+        catch (Exception ex)
+        {
+            return CrashLog() + " (sem a lista de elementos: " + ex.Message + ")";
+        }
+    }
 
     private string CrashLog()
     {

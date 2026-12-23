@@ -50,13 +50,7 @@ public class MainFlowTests
 
         app.Find("AddManualButton").AsButton().Invoke();
         app.FindInDialogs("ManualPick").AsButton().Invoke();
-
-        // Seletor de arquivos do Windows: 1148 é o campo do nome e 1 é o botão Abrir.
-        var fileName = app.FindInDialogs("1148");
-        var edit = fileName.ControlType == ControlType.Edit ? fileName : fileName.FindFirstDescendant(c => c.ByControlType(ControlType.Edit));
-        Assert.NotNull(edit);
-        edit.AsTextBox().Text = link;
-        app.FindInDialogs("1").AsButton().Invoke();
+        app.PickFile(link);
 
         var arguments = app.FindInDialogs("ManualArguments").AsTextBox();
         app.Until(() => arguments.Text == "/A teste", "os argumentos do atalho aparecerem");
