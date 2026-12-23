@@ -35,6 +35,25 @@ public sealed record AppSettings
 
     /// <summary>Procura versão nova no GitHub ao abrir.</summary>
     public bool CheckUpdates { get; init; } = true;
+
+    /// <summary>Onde a janela estava ao fechar; null na primeira vez (abre no centro).</summary>
+    public WindowSettings? Window { get; init; }
+
+    public LibraryViewSettings LibraryView { get; init; } = new();
+}
+
+/// <summary>Posição e tamanho da janela fora do modo maximizado, e se ela estava maximizada.</summary>
+public sealed record WindowSettings(LauncherApp.Core.Windowing.WindowBounds Bounds, bool Maximized);
+
+/// <summary>Como a biblioteca estava: capas ou lista, e os filtros. A busca não é guardada.</summary>
+public sealed record LibraryViewSettings
+{
+    public bool IsGrid { get; init; } = true;
+
+    public LauncherApp.App.ViewModels.KindFilter Kind { get; init; } = LauncherApp.App.ViewModels.KindFilter.All;
+
+    /// <summary>Null mostra todas as origens.</summary>
+    public LauncherApp.Core.Models.AppSource? Source { get; init; }
 }
 
 /// <summary>Aparência: tema principal, tema por região, cor de destaque, imagens próprias e Wallpaper Engine.</summary>
@@ -122,8 +141,7 @@ public sealed class SettingsStore
 {
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true, Converters = { new JsonStringEnumConverter() } };
 
-    private readonly string _path = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LauncherAPP", "settings.json");
+    private readonly string _path = Path.Combine(LauncherApp.Core.AppPaths.DataDir, "settings.json");
 
     public AppSettings Current { get; private set; } = new();
 
@@ -164,6 +182,24 @@ public sealed class SettingsStore
         }
 
         Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Grava o que é só comodidade (janela, filtros): se o disco não deixar, segue sem avisar.</summary>
+    public void TrySave(AppSettings settings)
+    {
+        if (settings == Current)
+        {
+            return;
+        }
+
+        try
+        {
+            Save(settings);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // fica valendo só enquanto o app está aberto
+        }
     }
 
     private string BackupPath => _path + ".bak";

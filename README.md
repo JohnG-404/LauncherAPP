@@ -73,6 +73,8 @@ SQLite (Microsoft.Data.Sqlite e Dapper) para a biblioteca local, xUnit para test
 | `src/LauncherApp.Data` | Biblioteca em SQLite (`%LocalAppData%\LauncherAPP\library.db`) |
 | `tools/LauncherApp.ScanCli` | Diagnóstico: mostra no terminal o que cada origem encontrou |
 | `tests/LauncherApp.Tests` | Testes automatizados |
+| `tests/LauncherApp.WindowsTests` | Testes que chamam a API do Windows |
+| `tests/LauncherApp.UiTests` | Testes de tela, com [FlaUI](https://github.com/FlaUI/FlaUI): abrem o app e clicam nele |
 
 Os textos da interface ficam em `src/LauncherApp.App/Resources/Strings.<idioma>.xaml`.
 
@@ -86,6 +88,9 @@ dotnet test
 ```
 
 Ou abra `LauncherAPP.sln` no Visual Studio 2022 (17.14+) ou 2026 e rode o projeto `LauncherApp.App`.
+
+Os testes de tela rodam sozinhos no GitHub. No computador eles são pulados, porque abrem janelas; para rodar, defina
+`LAUNCHERAPP_UI_TESTS=1`. Eles usam uma pasta de dados temporária (`LAUNCHERAPP_DATA_DIR`), nunca a sua biblioteca.
 
 Diagnóstico da detecção, sem abrir a janela:
 
@@ -111,6 +116,7 @@ como `v1.3.4`. Só a tag publica uma release, com o instalador e o arquivo `.sha
 - [Temas, Meu tema e Wallpaper Engine](docs/temas.md)
 - [Atualização automática](docs/atualizacao.md)
 - [Privacidade](docs/privacidade.md)
+- [Notas da versão 1.3.6](docs/notas/v1.3.6.md)
 - [Notas da versão 1.3.5](docs/notas/v1.3.5.md)
 - [Notas da versão 1.3.4](docs/notas/v1.3.4.md)
 

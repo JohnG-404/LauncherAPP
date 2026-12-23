@@ -7,6 +7,7 @@ using LauncherApp.App.Services;
 using LauncherApp.Core.Actions;
 using LauncherApp.Core.Library;
 using LauncherApp.Core.Models;
+using LauncherApp.Core.Text;
 
 namespace LauncherApp.App.ViewModels;
 
@@ -178,9 +179,7 @@ public sealed class AppItemViewModel(LibraryItem item) : ObservableObject
         : $"{Math.Max(1, (int)time.TotalMinutes)} min";
 
     public bool Matches(string query) =>
-        Name.Contains(query, StringComparison.CurrentCultureIgnoreCase)
-        || Publisher?.Contains(query, StringComparison.CurrentCultureIgnoreCase) == true
-        || SourceLabel.Contains(query, StringComparison.CurrentCultureIgnoreCase);
+        SearchText.Contains(Name, query) || SearchText.Contains(Publisher, query) || SearchText.Contains(SourceLabel, query);
 
     /// <summary>Textos que dependem do idioma.</summary>
     public void RefreshTexts()

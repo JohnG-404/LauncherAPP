@@ -29,11 +29,17 @@ public sealed class LibraryViewModel : ObservableObject
     private IReadOnlyList<SourceOption> _sourceOptions = [];
     private IReadOnlyList<AppItemViewModel> _listItems = [];
     private AppItemViewModel? _selected;
-    private string? _selectedKey;
+
+    /// <summary>O item que o usuário escolheu. A busca pode mostrar outro na vitrine, mas não troca esta escolha.</summary>
+    private string? _chosenKey;
+    private bool _rebuilding;
 
     public LibraryViewModel()
     {
-        BuildSourceOptions();
+        var view = App.Settings.Current.LibraryView;
+        _isGrid = view.IsGrid;
+        _kind = view.Kind;
+        BuildSourceOptions(view.Source);
         _store.Reloaded += (_, _) => Rebuild();
         _store.PropertyChanged += (_, e) =>
         {
@@ -112,8 +118,10 @@ public sealed class LibraryViewModel : ObservableObject
         get => _selectedSource;
         set
         {
-            if (SetProperty(ref _selectedSource, value))
+            // Ao trocar o idioma a lista é refeita e o ComboBox manda null por um instante: não é escolha do usuário.
+            if (value is not null && SetProperty(ref _selectedSource, value))
             {
+                SaveView();
                 Rebuild();
             }
         }
@@ -127,6 +135,7 @@ public sealed class LibraryViewModel : ObservableObject
             if (SetProperty(ref _isGrid, value))
             {
                 OnPropertyChanged(nameof(IsList));
+                SaveView();
             }
         }
     }
@@ -146,12 +155,17 @@ public sealed class LibraryViewModel : ObservableObject
         get => _selected;
         set
         {
+            // Durante Rebuild quem escolhe é o app; e a ListBox manda null quando a lista troca.
+            if (!_rebuilding && value is not null)
+            {
+                _chosenKey = value.Key;
+            }
+
             var old = _selected;
             if (SetProperty(ref _selected, value))
             {
                 old?.IsSelected = false;
                 value?.IsSelected = true;
-                _selectedKey = value?.Key ?? _selectedKey;
                 OnPropertyChanged(nameof(HasSelection));
             }
         }
@@ -173,6 +187,7 @@ public sealed class LibraryViewModel : ObservableObject
     {
         if ((item ?? Selected) is { } target)
         {
+            _chosenKey = target.Key; // usou o item: ele continua na vitrine depois de limpar a busca
             action(target);
         }
     }
@@ -188,7 +203,14 @@ public sealed class LibraryViewModel : ObservableObject
         OnPropertyChanged(nameof(IsAll));
         OnPropertyChanged(nameof(IsGames));
         OnPropertyChanged(nameof(IsApps));
+        SaveView();
         Rebuild();
+    }
+
+    private void SaveView()
+    {
+        var settings = App.Settings.Current;
+        App.Settings.TrySave(settings with { LibraryView = new LibraryViewSettings { IsGrid = _isGrid, Kind = _kind, Source = _selectedSource?.Source } });
     }
 
     private bool Matches(AppItemViewModel item)
@@ -206,6 +228,19 @@ public sealed class LibraryViewModel : ObservableObject
 
     /// <summary>Refaz as estantes: Recentes, Favoritos, Jogos e Aplicativos, já filtrados.</summary>
     private void Rebuild()
+    {
+        _rebuilding = true;
+        try
+        {
+            RebuildShelves();
+        }
+        finally
+        {
+            _rebuilding = false;
+        }
+    }
+
+    private void RebuildShelves()
     {
         var filtered = _store.Items.Where(Matches)
             .OrderBy(i => i.Name, StringComparer.CurrentCultureIgnoreCase)
@@ -240,28 +275,34 @@ public sealed class LibraryViewModel : ObservableObject
             Shelves.Add(new ShelfViewModel(LocalizationService.Get("Nav_Apps"), apps));
         }
 
-        Selected = filtered.FirstOrDefault(i => i.Key == _selectedKey)
+        Selected = filtered.FirstOrDefault(i => i.Key == _chosenKey)
             ?? recent.FirstOrDefault()
             ?? favorites.FirstOrDefault()
             ?? filtered.FirstOrDefault();
+
+        // Sem escolha ainda (ou o escolhido saiu da biblioteca): com a lista inteira à mostra, o item da vitrine passa a
+        // ser ele, para não ficar trocando a cada recarga.
+        if (filtered.Count == _store.Items.Count && _store.Items.All(i => i.Key != _chosenKey))
+        {
+            _chosenKey = Selected?.Key;
+        }
 
         OnPropertyChanged(nameof(CountText));
         OnPropertyChanged(nameof(IsEmpty));
     }
 
-    private void BuildSourceOptions()
+    private void BuildSourceOptions(AppSource? selected)
     {
-        var selected = _selectedSource?.Source;
         var options = new List<SourceOption> { new(null, LocalizationService.Get("Filter_AllSources")) };
         options.AddRange(Enum.GetValues<AppSource>().Select(s => new SourceOption(s, LocalizationService.Get("Source_" + s))));
         SourceOptions = options;
-        _selectedSource = options.First(o => o.Source == selected);
+        _selectedSource = options.FirstOrDefault(o => o.Source == selected) ?? options[0];
         OnPropertyChanged(nameof(SelectedSource));
     }
 
     private void OnLanguageChanged()
     {
-        BuildSourceOptions();
+        BuildSourceOptions(_selectedSource?.Source);
         foreach (var item in _store.Items)
         {
             item.RefreshTexts();

@@ -38,6 +38,7 @@ public sealed class DialogWindow : FluentWindow
         {
             var primary = new Button
             {
+                Name = "DialogConfirm",
                 Content = primaryText,
                 MinWidth = 110,
                 Margin = new Thickness(0, 0, 8, 0),

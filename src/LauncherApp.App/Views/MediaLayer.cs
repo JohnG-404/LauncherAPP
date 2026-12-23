@@ -207,7 +207,7 @@ public sealed class MediaLayer : Grid
             CreationProperties = new CoreWebView2CreationProperties
             {
                 UserDataFolder = System.IO.Path.Combine(
-                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LauncherAPP", "webview"),
+                    LauncherApp.Core.AppPaths.DataDir, "webview"),
             },
         };
         web.CoreWebView2InitializationCompleted += (_, e) =>

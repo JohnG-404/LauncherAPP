@@ -206,9 +206,7 @@ public partial class CustomizePage
     private void ApplyDetailFilter()
     {
         var query = DetailSearch.Text?.Trim() ?? string.Empty;
-        var compare = CultureInfo.CurrentCulture.CompareInfo;
-        bool Matches(string text) => query.Length == 0
-            || compare.IndexOf(text, query, CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace) >= 0;
+        bool Matches(string text) => query.Length == 0 || LauncherApp.Core.Text.SearchText.Contains(text, query);
 
         foreach (var (group, header) in _groupHeaders)
         {

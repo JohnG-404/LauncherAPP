@@ -247,6 +247,7 @@
     <sys:String x:Key="Settings_CheckNow">Procurar agora</sys:String>
     <sys:String x:Key="Update_Checking">Procurando...</sys:String>
     <sys:String x:Key="Update_UpToDate">Você está na versão mais nova ({0}).</sys:String>
+    <sys:String x:Key="Update_CheckFailed">Não foi possível verificar. Confira a internet e tente de novo.</sys:String>
     <sys:String x:Key="Update_Available">Versão {0} disponível.</sys:String>
     <sys:String x:Key="Update_Title">Atualização disponível</sys:String>
     <sys:String x:Key="Update_Body">A versão {0} do LauncherAPP está disponível (você tem a {1}). O instalador baixa, atualiza e abre o app de novo. Sua biblioteca e suas configurações ficam como estão.</sys:String>

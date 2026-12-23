@@ -247,6 +247,7 @@
     <sys:String x:Key="Settings_CheckNow">Check now</sys:String>
     <sys:String x:Key="Update_Checking">Checking...</sys:String>
     <sys:String x:Key="Update_UpToDate">You have the latest version ({0}).</sys:String>
+    <sys:String x:Key="Update_CheckFailed">Could not check for updates. Check your internet connection and try again.</sys:String>
     <sys:String x:Key="Update_Available">Version {0} is available.</sys:String>
     <sys:String x:Key="Update_Title">Update available</sys:String>
     <sys:String x:Key="Update_Body">LauncherAPP {0} is available (you have {1}). The installer downloads, updates and opens the app again. Your library and settings stay as they are.</sys:String>

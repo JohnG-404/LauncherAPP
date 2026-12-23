@@ -209,6 +209,7 @@ public static class StartupRegistration
 /// <summary>Uma instância só: abrir de novo (ou pelo atalho da área de trabalho) traz a janela que já está aberta.</summary>
 public sealed class SingleInstance : IDisposable
 {
+    // O desinstalador (installer/LauncherAPP.iss) procura este nome para saber se o app está aberto.
     private const string MutexName = @"Local\LauncherAPP.Instance";
     private const string EventName = @"Local\LauncherAPP.Show";
     private readonly Mutex _mutex;
@@ -224,8 +225,10 @@ public sealed class SingleInstance : IDisposable
     /// <summary>Null quando já existe outra instância (ela foi avisada para aparecer).</summary>
     public static SingleInstance? TryStart()
     {
-        var mutex = new Mutex(true, MutexName, out var first);
-        var showEvent = new EventWaitHandle(false, EventResetMode.AutoReset, EventName);
+        // Com outra pasta de dados (testes de tela) é outra biblioteca: não conta como o app já aberto.
+        var suffix = Core.AppPaths.IsCustom ? ".Custom" : "";
+        var mutex = new Mutex(true, MutexName + suffix, out var first);
+        var showEvent = new EventWaitHandle(false, EventResetMode.AutoReset, EventName + suffix);
         if (!first)
         {
             showEvent.Set();
@@ -249,23 +252,34 @@ public sealed class SingleInstance : IDisposable
     }
 }
 
+/// <summary>Resultado da consulta: uma versão nova, nenhuma (Update null) ou não deu para saber (Failed).</summary>
+public sealed record UpdateCheckResult(UpdateInfo? Update, bool Failed = false);
+
 /// <summary>Atualização automática: confere a última release no GitHub, baixa o instalador e roda em modo silencioso.</summary>
 public static class Updater
 {
+    /// <summary>O cliente espera minutos por causa do download; a consulta não precisa de tanto.</summary>
+    private static readonly TimeSpan CheckTimeout = TimeSpan.FromSeconds(20);
+
     private static readonly HttpClient Http = CreateClient();
 
     public static Version Current => typeof(Updater).Assembly.GetName().Version ?? new Version(0, 0);
 
-    public static async Task<UpdateInfo?> CheckAsync()
+    public static async Task<UpdateCheckResult> CheckAsync()
     {
         try
         {
-            var json = await Http.GetStringAsync(UpdateCheck.LatestReleaseApi);
-            return UpdateCheck.Parse(json, Current);
+            using var timeout = new CancellationTokenSource(CheckTimeout);
+            var json = await Http.GetStringAsync(UpdateCheck.LatestReleaseApi, timeout.Token);
+            return new UpdateCheckResult(UpdateCheck.Parse(json, Current));
+        }
+        catch (HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.NotFound)
+        {
+            return new UpdateCheckResult(null); // nenhuma release publicada
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
         {
-            return null; // sem internet ou sem release: tenta na próxima abertura
+            return new UpdateCheckResult(null, Failed: true); // sem internet, GitHub fora do ar ou limite de consultas
         }
     }
 

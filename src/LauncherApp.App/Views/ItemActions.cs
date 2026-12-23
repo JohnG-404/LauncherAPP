@@ -188,7 +188,7 @@ public static class ItemActions
             .FirstOrDefault(f => f is not null && (f.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) || f.EndsWith(".ico", StringComparison.OrdinalIgnoreCase)) && System.IO.File.Exists(f));
         try
         {
-            LauncherApp.Detection.Windows.DesktopShortcut.Create(item.Name, command.FileName, command.Arguments, icon, entry.InstallPath);
+            LauncherApp.Detection.Windows.DesktopShortcut.Create(item.Name, command.FileName, command.Arguments, icon, command.WorkingDirectory ?? entry.InstallPath);
             LibraryStore.Instance.ShowNotice(LocalizationService.Format("Notice_ShortcutCreated", item.Name));
         }
         catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException or System.Runtime.InteropServices.COMException)

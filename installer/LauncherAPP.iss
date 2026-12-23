@@ -1,4 +1,4 @@
-; Instalador do LauncherAPP (Inno Setup 6).
+﻿; Instalador do LauncherAPP (Inno Setup 6).
 ; Instala só para o usuário atual, sem pedir administrador, em %LocalAppData%\Programs\LauncherAPP.
 ; A biblioteca e as configurações (%LocalAppData%\LauncherAPP) ficam no computador ao desinstalar.
 ;
@@ -58,3 +58,17 @@ Filename: "{app}\LauncherAPP.exe"; Flags: nowait runasoriginaluser; Check: Wizar
 [Registry]
 ; "Iniciar com o Windows" é gravado pelo app; o desinstalador apaga.
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueName: "LauncherAPP"; ValueType: none; Flags: uninsdeletevalue dontcreatekey
+
+[CustomMessages]
+ptbr.CloseBeforeUninstall=O LauncherAPP está aberto, talvez só no ícone da bandeja, perto do relógio.%n%nClique no ícone com o botão direito, escolha Sair e depois clique em OK para continuar.
+en.CloseBeforeUninstall=LauncherAPP is open, maybe only as an icon in the notification area, near the clock.%n%nRight-click the icon, choose Exit and then click OK to continue.
+
+[Code]
+// Só o desinstalador confere se o app está aberto. O instalador não usa AppMutex: a atualização automática roda este
+// instalador com o app ainda fechando, e com AppMutex ela seria cancelada; lá quem fecha o app é CloseApplications.
+function InitializeUninstall(): Boolean;
+begin
+  Result := True;
+  while Result and CheckForMutexes('Local\LauncherAPP.Instance') do
+    Result := SuppressibleMsgBox(CustomMessage('CloseBeforeUninstall'), mbError, MB_OKCANCEL, IDCANCEL) = IDOK;
+end;

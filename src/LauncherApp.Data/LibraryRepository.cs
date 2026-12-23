@@ -17,10 +17,9 @@ public sealed record WebArtRecord(string Query, string Kind, string? Path, strin
 /// </summary>
 public sealed class LibraryRepository(string databasePath)
 {
-    private const int SchemaVersion = 4;
+    private const int SchemaVersion = 5;
 
-    public static string DefaultPath => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LauncherAPP", "library.db");
+    public static string DefaultPath => Path.Combine(LauncherApp.Core.AppPaths.DataDir, "library.db");
 
     public void Initialize()
     {
@@ -89,6 +88,12 @@ public sealed class LibraryRepository(string databasePath)
                 ALTER TABLE app_prefs ADD COLUMN cover_removed INTEGER NOT NULL DEFAULT 0;
                 DELETE FROM web_art WHERE kind = 'icon';
                 """, transaction: tx);
+        }
+
+        if (version < 5)
+        {
+            // v5: pasta "Iniciar em" dos itens adicionados por atalho.
+            db.Execute("ALTER TABLE apps ADD COLUMN working_dir TEXT;", transaction: tx);
         }
 
         db.Execute($"PRAGMA user_version = {SchemaVersion}", transaction: tx);
@@ -168,7 +173,9 @@ public sealed class LibraryRepository(string databasePath)
     /// Itens que não apareceram mas não devem ser marcados nem removidos, pela origem e pela pasta de instalação
     /// (ex.: a origem falhou neste escaneamento, ou o disco do jogo está desconectado).
     /// </param>
-    public ApplyScanResult ApplyScan(IReadOnlyList<AppEntry> entries, DateTimeOffset now, Func<AppSource, string?, bool>? keepUnseen = null)
+    /// <param name="uninstalled">Itens que o usuário mandou desinstalar: se não apareceram, saem já neste escaneamento.</param>
+    public ApplyScanResult ApplyScan(
+        IReadOnlyList<AppEntry> entries, DateTimeOffset now, Func<AppSource, string?, bool>? keepUnseen = null, IReadOnlySet<string>? uninstalled = null)
     {
         using var db = Open();
         using var tx = db.BeginTransaction();
@@ -206,8 +213,8 @@ public sealed class LibraryRepository(string databasePath)
             }
         }
 
-        var toRemove = existing.Where(kv => kv.Value != 0).Select(kv => kv.Key).ToList();
-        var toMark = existing.Where(kv => kv.Value == 0).Select(kv => kv.Key).ToList();
+        var toRemove = existing.Where(kv => kv.Value != 0 || uninstalled?.Contains(kv.Key) == true).Select(kv => kv.Key).ToList();
+        var toMark = existing.Keys.Except(toRemove).ToList();
         db.Execute("UPDATE apps SET missing = 1 WHERE key = @Key", toMark.Select(k => new { Key = k }), tx);
         db.Execute("DELETE FROM apps WHERE key = @Key", toRemove.Select(k => new { Key = k }), tx);
 
@@ -226,13 +233,13 @@ public sealed class LibraryRepository(string databasePath)
     private static void Upsert(SqliteConnection db, SqliteTransaction tx, AppEntry e, string stamp)
     {
             db.Execute("""
-                INSERT INTO apps (key, source, source_id, name, kind, publisher, version, install_path, exe_path, launch_uri,
+                INSERT INTO apps (key, source, source_id, name, kind, publisher, version, install_path, exe_path, working_dir, launch_uri,
                                   uninstall_cmd, origin_uri, icon_source, size_bytes, installed_at, first_seen_at, last_seen_at, missing)
-                VALUES (@Key, @Source, @SourceId, @Name, @Kind, @Publisher, @Version, @InstallPath, @ExePath, @LaunchUri,
+                VALUES (@Key, @Source, @SourceId, @Name, @Kind, @Publisher, @Version, @InstallPath, @ExePath, @WorkingDirectory, @LaunchUri,
                         @UninstallCommand, @OriginUri, @IconSource, @SizeBytes, @InstalledAt, @Stamp, @Stamp, 0)
                 ON CONFLICT(key) DO UPDATE SET
                     name = excluded.name, kind = excluded.kind, publisher = excluded.publisher, version = excluded.version,
-                    install_path = excluded.install_path, exe_path = excluded.exe_path, launch_uri = excluded.launch_uri,
+                    install_path = excluded.install_path, exe_path = excluded.exe_path, working_dir = excluded.working_dir, launch_uri = excluded.launch_uri,
                     uninstall_cmd = excluded.uninstall_cmd, origin_uri = excluded.origin_uri,
                     icon_path = CASE WHEN excluded.icon_source IS apps.icon_source THEN apps.icon_path ELSE NULL END,
                     icon_source = excluded.icon_source, size_bytes = excluded.size_bytes, installed_at = excluded.installed_at,
@@ -249,6 +256,7 @@ public sealed class LibraryRepository(string databasePath)
                     e.Version,
                     e.InstallPath,
                     e.ExePath,
+                    e.WorkingDirectory,
                     e.LaunchUri,
                     e.UninstallCommand,
                     e.OriginUri,
@@ -355,6 +363,35 @@ public sealed class LibraryRepository(string databasePath)
             new { Key = key, Path = coverPath, Removed = removedByUser ? 1 : 0 });
     }
 
+    /// <summary>
+    /// Capa achada pela busca automática ("" = nenhuma). Não troca a que o usuário escolheu, nem devolve a que ele
+    /// tirou, enquanto a busca corria.
+    /// </summary>
+    public bool FillCover(string key, string coverPath)
+    {
+        using var db = Open();
+        return db.Execute(
+            """
+            INSERT INTO app_prefs (app_key, cover_path) VALUES (@Key, @Path)
+            ON CONFLICT(app_key) DO UPDATE SET cover_path = excluded.cover_path
+            WHERE COALESCE(app_prefs.cover_path, '') = '' AND app_prefs.cover_removed = 0
+            """,
+            new { Key = key, Path = coverPath }) > 0;
+    }
+
+    /// <summary>Resultado da avaliação automática do ícone; a escolha feita pelo usuário enquanto ela corria fica.</summary>
+    public bool FillWebIcon(string key, string iconPath)
+    {
+        using var db = Open();
+        return db.Execute(
+            """
+            INSERT INTO app_prefs (app_key, web_icon, icon_rules) VALUES (@Key, @Path, @Rules)
+            ON CONFLICT(app_key) DO UPDATE SET web_icon = excluded.web_icon, icon_rules = excluded.icon_rules
+            WHERE app_prefs.web_icon_by_user = 0
+            """,
+            new { Key = key, Path = iconPath, Rules = LibraryItem.IconRules }) > 0;
+    }
+
     /// <summary>Ícone baixado da internet, ou "" para usar o do PC. Conta como avaliado pelas regras atuais.</summary>
     /// <param name="byUser">Escolha feita no menu: a avaliação automática não troca mais.</param>
     public void SetWebIcon(string key, string? iconPath, bool byUser = false)
@@ -439,6 +476,7 @@ public sealed class LibraryRepository(string databasePath)
             Version = r.version,
             InstallPath = r.install_path,
             ExePath = r.exe_path,
+            WorkingDirectory = r.working_dir,
             LaunchUri = r.launch_uri,
             UninstallCommand = r.uninstall_cmd,
             OriginUri = r.origin_uri,
@@ -477,6 +515,7 @@ public sealed class LibraryRepository(string databasePath)
         public string? version { get; set; }
         public string? install_path { get; set; }
         public string? exe_path { get; set; }
+        public string? working_dir { get; set; }
         public string? launch_uri { get; set; }
         public string? uninstall_cmd { get; set; }
         public string? origin_uri { get; set; }

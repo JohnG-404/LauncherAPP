@@ -20,10 +20,37 @@ public class LaunchPlanTests
     [Fact]
     public void Opens_gog_command_line_and_exe_with_extra_args()
     {
-        Assert.Equal(new ProcessCommand(@"D:\GOG\Witcher 3\witcher3.exe", "-net -debugscripts"),
+        Assert.Equal(new ProcessCommand(@"D:\GOG\Witcher 3\witcher3.exe", "-net -debugscripts", WorkingDirectory: @"D:\GOG\Witcher 3"),
             LaunchPlan.Open(App(AppSource.Gog, launch: "\"D:\\GOG\\Witcher 3\\witcher3.exe\" -net"), "-debugscripts"));
-        Assert.Equal(new ProcessCommand(@"C:\Jogos\jogo.exe", "-windowed"), LaunchPlan.Open(App(exe: @"C:\Jogos\jogo.exe"), " -windowed "));
+        Assert.Equal(new ProcessCommand(@"C:\Jogos\jogo.exe", "-windowed", WorkingDirectory: @"C:\Jogos"), LaunchPlan.Open(App(exe: @"C:\Jogos\jogo.exe"), " -windowed "));
         Assert.Null(LaunchPlan.Open(App()));
+    }
+
+    [Theory]
+    [InlineData(@"C:\Jogos\X\jogo.exe", null, @"C:\Jogos\X")]
+    [InlineData(@"C:\Jogos\X\bin\jogo.exe", @"C:\Jogos\X", @"C:\Jogos\X")] // o atalho pedia outra pasta
+    [InlineData(@"D:\jogo.exe", null, @"D:\")] // "D:" sozinho seria a pasta atual do disco
+    [InlineData("jogo.exe", null, null)]
+    [InlineData(@"C:\Menu\Loja.lnk", null, null)] // o atalho já diz a sua
+    public void Opens_in_the_folder_of_the_program_or_of_the_shortcut(string exe, string? shortcutFolder, string? expected)
+    {
+        var entry = App(exe: exe) with { WorkingDirectory = shortcutFolder };
+        Assert.Equal(expected, LaunchPlan.Open(entry)!.WorkingDirectory);
+    }
+
+    [Fact]
+    public void Links_and_uninstallers_have_no_working_folder()
+    {
+        Assert.Null(LaunchPlan.Open(App(AppSource.Steam, launch: "steam://rungameid/730", exe: @"C:\A\a.exe"))!.WorkingDirectory);
+        Assert.Null(LaunchPlan.Uninstall(App(uninstall: @"C:\A\unins000.exe"))!.WorkingDirectory);
+    }
+
+    [Fact]
+    public void Manual_items_with_different_arguments_are_different()
+    {
+        const string exe = @"C:\Chrome\chrome.exe";
+        Assert.Equal(@"c:\chrome\chrome.exe", AppKeys.ManualId(exe, " ")); // igual às versões anteriores
+        Assert.NotEqual(AppKeys.ManualId(exe, "--profile-directory=\"Profile 1\""), AppKeys.ManualId(exe, "--profile-directory=\"Profile 2\""));
     }
 
     [Fact]

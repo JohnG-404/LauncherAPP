@@ -33,8 +33,7 @@ public sealed class WebArtService(LibraryRepository repository)
 
     private sealed record Found(string Path, string Source, string Url, bool Wide);
 
-    public static string ArtDir => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LauncherAPP", "webart");
+    public static string ArtDir => Path.Combine(LauncherApp.Core.AppPaths.DataDir, "webart");
 
     /// <summary>Caminho do ícone (PNG 256 px no padrão do card), ou null se nenhuma fonte tinha um bom.</summary>
     /// <param name="grade">Nota do ícone do PC. Um ícone pequeno mas próprio do app não é trocado pelo logo do fabricante.</param>
