@@ -5,7 +5,9 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using LauncherApp.App.ViewModels;
 using LauncherApp.Core.Library;
 using LauncherApp.Core.Models;
+using LauncherApp.Core.Sources;
 using LauncherApp.Data;
+using LauncherApp.Detection.Folders;
 using LauncherApp.Detection.Icons;
 using LauncherApp.Detection.Windows;
 
@@ -169,6 +171,7 @@ public sealed class LibraryStore : ObservableObject
             await Task.Run(_repository.Initialize);
             await ReloadAsync();
             IsFirstRun = Items.Count == 0 && HiddenItems.Count == 0;
+            PlayTracker.Resume(await Task.Run(_repository.GetOpenSessions));
         }
         catch (Exception ex) when (IsStorageError(ex))
         {
@@ -198,6 +201,18 @@ public sealed class LibraryStore : ObservableObject
     /// <summary>O usuário mandou desinstalar: quando não aparecer mais num escaneamento, o item sai na hora.</summary>
     public void ExpectRemoval(string key) => _uninstalled.Add(key);
 
+    /// <summary>Troca as pastas extras e escaneia. Os itens de uma pasta tirada da lista saem já.</summary>
+    public Task SetGameFoldersAsync(IReadOnlyList<string> folders)
+    {
+        foreach (var item in Items.Concat(HiddenItems).Where(i => i.Source == AppSource.Folder && !PortableFolders.IsInside(i.Item.Entry.ExePath, folders)))
+        {
+            ExpectRemoval(item.Key);
+        }
+
+        App.Settings.Save(App.Settings.Current with { GameFolders = [.. folders] });
+        return RescanAsync();
+    }
+
     private async Task ScanAsync()
     {
         try
@@ -223,7 +238,10 @@ public sealed class LibraryStore : ObservableObject
         try
         {
             var disabled = App.Settings.Current.DisabledSources;
-            var service = new ScanService(DefaultSources.Create().Where(s => !disabled.Contains(s.Source)));
+            var folders = App.Settings.Current.GameFolders;
+            var manual = Items.Concat(HiddenItems).Where(i => i.IsManual).Select(i => i.Item.Entry.ExePath).OfType<string>().ToList();
+            IAppSource[] sources = [.. DefaultSources.Create(), new FolderAppSource(folders, manual)];
+            var service = new ScanService(sources.Where(s => !disabled.Contains(s.Source)));
 
             Progress.Clear();
             foreach (var source in service.Sources)
@@ -236,7 +254,7 @@ public sealed class LibraryStore : ObservableObject
             var result = await service.ScanAsync(progress);
             LastReports = result.Sources;
             // Origem que falhou ou disco desconectado: os itens deles ficam, em vez de sumirem no próximo escaneamento.
-            var keep = UnseenPolicy.Create(result.Sources, Directory.Exists);
+            var keep = PortableFolders.KeepOnlyChosen(UnseenPolicy.Create(result.Sources, Directory.Exists), folders);
             var uninstalled = _uninstalled.ToHashSet(StringComparer.Ordinal);
             await Task.Run(() => _repository.ApplyScan(result.Entries, DateTimeOffset.Now, keep, uninstalled));
             LastScan = DateTimeOffset.Now;
@@ -308,9 +326,27 @@ public sealed class LibraryStore : ObservableObject
 
     public Task SetLaunchArgsAsync(AppItemViewModel item, string? args) => Change(() => _repository.SetLaunchArgs(item.Key, args));
 
+    /// <summary>Um jogo começou a rodar. Se o banco não deixar gravar, o tempo ainda é somado no fim.</summary>
+    public void StartSession(string key, DateTimeOffset startedAt) => TryWrite(() => _repository.StartSession(key, startedAt));
+
+    /// <summary>Guarda até quando estes jogos foram vistos rodando.</summary>
+    public void TouchSessions(IReadOnlyCollection<string> keys) => TryWrite(() => _repository.TouchSessions(keys, DateTimeOffset.Now));
+
     /// <summary>Chamado de fora da thread da interface (fim de uma sessão de jogo).</summary>
-    public Task RecordPlayAsync(string key, DateTimeOffset startedAt, TimeSpan duration) =>
-        System.Windows.Application.Current.Dispatcher.InvokeAsync(() => Change(() => _repository.RecordPlay(key, startedAt, duration))).Task.Unwrap();
+    public Task EndSessionAsync(string key, DateTimeOffset startedAt, DateTimeOffset endedAt) =>
+        System.Windows.Application.Current.Dispatcher.InvokeAsync(() => Change(() => _repository.EndSession(key, startedAt, endedAt, PlayTracker.Minimum))).Task.Unwrap();
+
+    private static void TryWrite(Action write)
+    {
+        try
+        {
+            write();
+        }
+        catch (Exception ex) when (IsStorageError(ex))
+        {
+            // banco ocupado ou disco cheio: a próxima gravação tenta de novo
+        }
+    }
 
     /// <summary>Um item foi aberto: entra em Recentes na hora, sem esperar o fim da sessão.</summary>
     public Task MarkOpenedAsync(string key)
@@ -358,6 +394,25 @@ public sealed class LibraryStore : ObservableObject
     public Task AddToCollectionAsync(long id, AppItemViewModel item) => Change(() => _repository.AddToCollection(id, item.Key));
 
     public Task RemoveFromCollectionAsync(long id, AppItemViewModel item) => Change(() => _repository.RemoveFromCollection(id, item.Key));
+
+    /// <summary>Null enquanto um escaneamento ou a busca de capas estão criando arquivos.</summary>
+    public async Task<UnusedFiles?> FindUnusedFilesAsync()
+    {
+        if (IsScanning || _fillingArt)
+        {
+            return null;
+        }
+
+        return await Task.Run(() =>
+        {
+            var unused = StorageCleanup.FindUnused(Core.AppPaths.DataDir, _repository.GetImagePaths(), DateTimeOffset.Now);
+
+            // Com outra pasta de dados (testes de tela), os instaladores são os do app de verdade.
+            return Core.AppPaths.IsCustom ? unused : unused.With(StorageCleanup.FindOldInstallers(Path.GetTempPath(), DateTimeOffset.Now));
+        });
+    }
+
+    public Task<long> DeleteUnusedFilesAsync(UnusedFiles unused) => Task.Run(() => StorageCleanup.Delete(_repository, unused));
 
     private async Task Change(Action write)
     {

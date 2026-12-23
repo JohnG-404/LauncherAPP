@@ -12,15 +12,18 @@ public static class ProcessPaths
 {
     private const uint QueryLimitedInformation = 0x1000;
 
-    /// <summary>Processos cujo executável está dentro de <paramref name="folder"/>.</summary>
+    /// <summary>
+    /// Processos cujo executável está dentro de <paramref name="folder"/>. O Windows informa o caminho real do processo;
+    /// a pasta de um jogo do Xbox pode ser um atalho de sistema para C:\XboxGames, então o destino também conta.
+    /// </summary>
     public static IReadOnlyList<Process> Inside(string folder)
     {
-        var prefix = folder.Replace('/', '\\').TrimEnd('\\') + "\\";
+        string[] prefixes = [Prefix(folder), .. RealPath(folder) is { } real ? new[] { Prefix(real) } : []];
         var found = new List<Process>();
         foreach (var process in Process.GetProcesses())
         {
             var path = PathOf(process.Id);
-            if (path is not null && path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+            if (path is not null && prefixes.Any(p => path.StartsWith(p, StringComparison.OrdinalIgnoreCase)))
             {
                 found.Add(process);
             }
@@ -31,6 +34,35 @@ public static class ProcessPaths
         }
 
         return found;
+    }
+
+    private static string Prefix(string folder) => folder.Replace('/', '\\').TrimEnd('\\') + "\\";
+
+    private static string? RealPath(string folder)
+    {
+        try
+        {
+            return Directory.ResolveLinkTarget(folder, returnFinalTarget: true)?.FullName;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return null; // sem acesso ou pasta que sumiu: fica só o caminho informado
+        }
+    }
+
+    /// <summary>Quando o mais antigo destes processos começou; null se nenhum informa.</summary>
+    public static DateTimeOffset? OldestStart(IEnumerable<Process> processes) => processes.Select(StartOf).Min();
+
+    private static DateTimeOffset? StartOf(Process process)
+    {
+        try
+        {
+            return process.StartTime;
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception)
+        {
+            return null; // já fechou, ou é protegido
+        }
     }
 
     public static string? PathOf(int processId)

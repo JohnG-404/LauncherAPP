@@ -17,7 +17,7 @@ public sealed record WebArtRecord(string Query, string Kind, string? Path, strin
 /// </summary>
 public sealed class LibraryRepository(string databasePath)
 {
-    private const int SchemaVersion = 5;
+    public const int SchemaVersion = 6;
 
     public static string DefaultPath => Path.Combine(LauncherApp.Core.AppPaths.DataDir, "library.db");
 
@@ -29,14 +29,14 @@ public sealed class LibraryRepository(string databasePath)
         }
 
         using var db = Open();
+
+        // Fica gravado no arquivo; um banco restaurado de backup vem sem ele. Não pode ser ligado dentro de uma transação.
+        db.Execute("PRAGMA journal_mode = WAL");
         var version = db.ExecuteScalar<long>("PRAGMA user_version");
         if (version >= SchemaVersion)
         {
             return;
         }
-
-        // WAL não pode ser ligado dentro de uma transação.
-        db.Execute("PRAGMA journal_mode = WAL");
 
         // Cada passo só roda uma vez, e todos numa transação: se algo falhar no meio, o banco volta inteiro
         // para a versão anterior e a próxima abertura tenta de novo.
@@ -94,6 +94,18 @@ public sealed class LibraryRepository(string databasePath)
         {
             // v5: pasta "Iniciar em" dos itens adicionados por atalho.
             db.Execute("ALTER TABLE apps ADD COLUMN working_dir TEXT;", transaction: tx);
+        }
+
+        if (version < 6)
+        {
+            // v6: partidas em andamento, para o tempo de jogo não se perder se o app fechar.
+            db.Execute("""
+                CREATE TABLE IF NOT EXISTS play_sessions (
+                    app_key      TEXT PRIMARY KEY,
+                    started_at   TEXT NOT NULL,
+                    last_seen_at TEXT NOT NULL
+                );
+                """, transaction: tx);
         }
 
         db.Execute($"PRAGMA user_version = {SchemaVersion}", transaction: tx);
@@ -170,7 +182,7 @@ public sealed class LibraryRepository(string databasePath)
     /// se continuarem sumidos no escaneamento seguinte, saem da biblioteca.
     /// </summary>
     /// <param name="keepUnseen">
-    /// Itens que não apareceram mas não devem ser marcados nem removidos, pela origem e pela pasta de instalação
+    /// Itens que não apareceram mas não devem ser marcados nem removidos, pela origem e pela pasta de instalação (ou o programa, sem ela)
     /// (ex.: a origem falhou neste escaneamento, ou o disco do jogo está desconectado).
     /// </param>
     /// <param name="uninstalled">Itens que o usuário mandou desinstalar: se não apareceram, saem já neste escaneamento.</param>
@@ -182,7 +194,7 @@ public sealed class LibraryRepository(string databasePath)
 
         // Itens adicionados à mão não vêm de nenhum detector, então o escaneamento não mexe neles.
         var rows = db.Query<(string Key, string Source, string? InstallPath, long Missing)>(
-            "SELECT key, source, install_path, missing FROM apps WHERE source <> 'Manual'", transaction: tx).ToList();
+            "SELECT key, source, COALESCE(install_path, exe_path), missing FROM apps WHERE source <> 'Manual'", transaction: tx).ToList();
         var existing = rows.ToDictionary(r => r.Key, r => r.Missing, StringComparer.Ordinal);
         var stamp = now.ToString("O", CultureInfo.InvariantCulture);
         int added = 0, updated = 0;
@@ -287,7 +299,7 @@ public sealed class LibraryRepository(string databasePath)
     public void RemoveManual(string key)
     {
         using var db = Open();
-        db.Execute("DELETE FROM apps WHERE key = @Key AND source = 'Manual'; DELETE FROM app_prefs WHERE app_key = @Key; DELETE FROM collection_items WHERE app_key = @Key;", new { Key = key });
+        db.Execute("DELETE FROM apps WHERE key = @Key AND source = 'Manual'; DELETE FROM app_prefs WHERE app_key = @Key; DELETE FROM collection_items WHERE app_key = @Key; DELETE FROM play_sessions WHERE app_key = @Key;", new { Key = key });
     }
 
     public IReadOnlyList<Collection> GetCollections()
@@ -431,12 +443,37 @@ public sealed class LibraryRepository(string databasePath)
             new { record.Query, record.Kind, record.Path, record.Source, record.Url, At = record.FetchedAt.ToString("O", CultureInfo.InvariantCulture) });
     }
 
+    /// <summary>Todas as imagens que a biblioteca usa, inclusive as escolhidas para itens que não estão instalados agora.</summary>
+    public IReadOnlyList<string> GetImagePaths()
+    {
+        using var db = Open();
+        return db.Query<string>("""
+            SELECT icon_path FROM apps WHERE icon_path <> ''
+            UNION SELECT custom_icon FROM app_prefs WHERE custom_icon <> ''
+            UNION SELECT cover_path FROM app_prefs WHERE cover_path <> ''
+            UNION SELECT web_icon FROM app_prefs WHERE web_icon <> ''
+            """).ToList();
+    }
+
+    /// <summary>Esquece as buscas que acharam estes arquivos, que foram apagados.</summary>
+    public void ForgetWebArt(IEnumerable<string> paths)
+    {
+        using var db = Open();
+        using var tx = db.BeginTransaction();
+        db.Execute("DELETE FROM web_art WHERE path = @Path", paths.Select(p => new { Path = p }), tx);
+        tx.Commit();
+    }
+
     public void SetRunAsAdmin(string key, bool runAsAdmin) => UpsertPref(key, "run_as_admin", runAsAdmin ? 1 : 0);
 
     /// <summary>Soma uma sessão ao tempo de uso e marca quando foi a última vez.</summary>
     public void RecordPlay(string key, DateTimeOffset startedAt, TimeSpan duration)
     {
         using var db = Open();
+        RecordPlay(db, null, key, startedAt, duration);
+    }
+
+    private static void RecordPlay(SqliteConnection db, SqliteTransaction? tx, string key, DateTimeOffset startedAt, TimeSpan duration) =>
         db.Execute(
             """
             INSERT INTO app_prefs (app_key, play_seconds, last_played) VALUES (@Key, @Seconds, @At)
@@ -444,8 +481,54 @@ public sealed class LibraryRepository(string databasePath)
                 play_seconds = play_seconds + excluded.play_seconds,
                 last_played = CASE WHEN julianday(last_played) > julianday(excluded.last_played) THEN last_played ELSE excluded.last_played END
             """,
-            new { Key = key, Seconds = (long)Math.Max(0, duration.TotalSeconds), At = startedAt.ToString("O", CultureInfo.InvariantCulture) });
+            new { Key = key, Seconds = (long)Math.Max(0, duration.TotalSeconds), At = Stamp(startedAt) },
+            tx);
+
+    /// <summary>Um jogo começou a rodar.</summary>
+    public void StartSession(string key, DateTimeOffset startedAt)
+    {
+        using var db = Open();
+        db.Execute(
+            "INSERT OR REPLACE INTO play_sessions (app_key, started_at, last_seen_at) VALUES (@Key, @At, @At)",
+            new { Key = key, At = Stamp(startedAt) });
     }
+
+    /// <summary>Estes jogos continuam rodando.</summary>
+    public void TouchSessions(IEnumerable<string> keys, DateTimeOffset now)
+    {
+        using var db = Open();
+        db.Execute("UPDATE play_sessions SET last_seen_at = @At WHERE app_key IN @Keys", new { At = Stamp(now), Keys = keys.ToList() });
+    }
+
+    /// <summary>
+    /// O jogo fechou: soma o tempo, se passou do mínimo, e tira a partida da lista de abertas. As duas coisas juntas,
+    /// para uma queda no meio não contar a partida duas vezes.
+    /// </summary>
+    public void EndSession(string key, DateTimeOffset startedAt, DateTimeOffset endedAt, TimeSpan minimum)
+    {
+        using var db = Open();
+        using var tx = db.BeginTransaction();
+        if (endedAt - startedAt >= minimum)
+        {
+            RecordPlay(db, tx, key, startedAt, endedAt - startedAt);
+        }
+
+        db.Execute("DELETE FROM play_sessions WHERE app_key = @Key", new { Key = key }, tx);
+        tx.Commit();
+    }
+
+    /// <summary>Partidas que estavam em andamento quando o app fechou.</summary>
+    public IReadOnlyList<PlaySession> GetOpenSessions()
+    {
+        using var db = Open();
+        return db.Query<(string Key, string Started, string Seen)>("SELECT app_key, started_at, last_seen_at FROM play_sessions")
+            .Select(r => new PlaySession(r.Key, Time(r.Started), Time(r.Seen)))
+            .ToList();
+    }
+
+    private static string Stamp(DateTimeOffset time) => time.ToString("O", CultureInfo.InvariantCulture);
+
+    private static DateTimeOffset Time(string text) => DateTimeOffset.Parse(text, CultureInfo.InvariantCulture);
 
     public void SetFavorite(string key, bool favorite) => UpsertPref(key, "favorite", favorite ? 1 : 0);
 

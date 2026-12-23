@@ -24,17 +24,19 @@ então o Windows pode mostrar um aviso do SmartScreen. Baixe sempre por esta pá
 ## Recursos
 
 - **Encontra o que está instalado:** programas do Windows, Steam, Epic Games, GOG, Microsoft Store, Ubisoft Connect,
-  EA app, Battle.net, Riot e Adobe. O que faltar pode ser adicionado à mão.
+  EA app, Battle.net, Riot e Adobe, com os jogos do Xbox e do Game Pass entre os jogos. Pastas de jogos portáteis também
+  entram, e o que faltar pode ser adicionado à mão.
 - **Tudo a um clique:** abrir, abrir a pasta, abrir no launcher de origem e desinstalar.
 - **Desinstalação segura:** chama sempre o desinstalador oficial ou o launcher de origem, depois de uma confirmação que
   mostra o comando. O LauncherAPP nunca apaga pastas sozinho.
-- **Organização:** favoritos, coleções, busca (Ctrl+F), filtros, itens escondidos e ordem por nome, último uso, tempo de
+- **Organização:** favoritos, coleções que viram estantes, busca (Ctrl+F), filtros, itens escondidos e ordem por nome, último uso, tempo de
   jogo, data de instalação ou tamanho.
 - **Pelo teclado:** setas andam pelas capas, Enter abre, Delete esconde, Alt+Enter mostra as propriedades e F5 reescaneia.
 - **Sempre em dia:** percebe quando a Steam, a Epic ou a Microsoft Store instala ou remove algo, mesmo na bandeja.
 - **Cada item do seu jeito:** nome, ícone, capa, argumentos de inicialização e executar como administrador.
 - **Recentes** com tudo que você abre pelo app, e tempo de uso dos jogos.
 - **Sempre à mão:** ícone na bandeja, atalho global (Ctrl+Alt+L) e opção de iniciar com o Windows.
+- **Backup** da biblioteca num arquivo, para restaurar depois ou em outro computador.
 - **Atualização automática**, com [conferência do arquivo baixado](docs/atualizacao.md).
 - **Português e inglês.**
 
@@ -119,6 +121,8 @@ como `v1.3.4`. Só a tag publica uma release, com o instalador e o arquivo `.sha
 - [Temas, Meu tema e Wallpaper Engine](docs/temas.md)
 - [Atualização automática](docs/atualizacao.md)
 - [Privacidade](docs/privacidade.md)
+- [Notas da versão 1.5.0](docs/notas/v1.5.0.md)
+- [Notas da versão 1.4.0](docs/notas/v1.4.0.md)
 - [Notas da versão 1.3.7](docs/notas/v1.3.7.md)
 - [Notas da versão 1.3.6](docs/notas/v1.3.6.md)
 - [Notas da versão 1.3.5](docs/notas/v1.3.5.md)

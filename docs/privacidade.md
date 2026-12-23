@@ -16,6 +16,8 @@ O LauncherAPP não tem conta, anúncios nem telemetria. Este documento descreve 
 Como em qualquer acesso à internet, esses serviços também veem o seu endereço IP. Os pedidos levam a identificação
 `LauncherAPP` com o número da versão. Baixar uma imagem ou o instalador pode levar a servidores de arquivos desses serviços.
 
+Nas pastas extras, o nome do jogo é o da subpasta, e é ele que vai na busca da capa.
+
 O app não envia a lista completa de programas de uma vez, mas faz uma busca para cada item que precisa de imagem.
 
 ## Como desligar
@@ -42,4 +44,10 @@ Tudo fica em `%LocalAppData%\LauncherAPP`: a biblioteca, os favoritos e o tempo 
 (`settings.json` e a cópia `settings.json.bak`), as imagens, os dados do WebView2 e o registro de erros (`crash.log`).
 Nenhum desses arquivos é enviado.
 
-A chave do SteamGridDB é guardada em `settings.json` como texto comum. Não compartilhe esse arquivo.
+A chave do SteamGridDB é guardada em `settings.json` protegida pelo Windows: só a sua conta, neste computador, consegue
+lê-la. Outros programas abertos na sua conta também conseguiriam. Até a versão 1.4 ela ficava em texto comum; a 1.5 a
+protege na primeira abertura.
+
+O **backup** é um arquivo `.zip` salvo onde você escolher, com a biblioteca, as preferências e as imagens em uso. Ele não é
+criptografado e mostra os programas que você tem e as pastas deles, mas não leva a chave do SteamGridDB. Antes de restaurar
+um backup, o app guarda a biblioteca atual na subpasta `backups`.

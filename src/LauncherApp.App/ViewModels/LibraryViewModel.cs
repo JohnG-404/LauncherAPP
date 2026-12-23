@@ -44,6 +44,7 @@ public sealed class LibraryViewModel : ObservableObject
     /// <summary>O item que o usuário escolheu. A busca pode mostrar outro na vitrine, mas não troca esta escolha.</summary>
     private string? _chosenKey;
     private bool _rebuilding;
+    private bool _collectionShelves = App.Settings.Current.CollectionShelves;
 
     public LibraryViewModel()
     {
@@ -64,6 +65,14 @@ public sealed class LibraryViewModel : ObservableObject
             {
                 OnPropertyChanged(nameof(StatusText));
                 OnPropertyChanged(nameof(IsEmpty));
+            }
+        };
+        App.Settings.Changed += (_, _) =>
+        {
+            if (App.Settings.Current.CollectionShelves != _collectionShelves)
+            {
+                _collectionShelves = !_collectionShelves;
+                Rebuild();
             }
         };
         LocalizationService.LanguageChanged += (_, _) => OnLanguageChanged();
@@ -309,7 +318,7 @@ public sealed class LibraryViewModel : ObservableObject
         return kindOk && sourceOk && queryOk;
     }
 
-    /// <summary>Refaz as estantes: Recentes, Favoritos, Jogos e Aplicativos, já filtrados.</summary>
+    /// <summary>Refaz as estantes: Recentes, Favoritos, uma por coleção, Jogos e Aplicativos, já filtrados.</summary>
     private void Rebuild()
     {
         _rebuilding = true;
@@ -342,6 +351,20 @@ public sealed class LibraryViewModel : ObservableObject
         if (favorites.Count > 0)
         {
             shelves.Add(("favorites", LocalizationService.Get("Shelf_Favorites"), favorites));
+        }
+
+        if (_collectionShelves)
+        {
+            foreach (var collection in _store.Collections)
+            {
+                // Na ordem e com os filtros da Biblioteca, como as outras estantes.
+                var members = collection.Items.ToHashSet();
+                var items = filtered.Where(members.Contains).ToList();
+                if (items.Count > 0)
+                {
+                    shelves.Add(("collection:" + collection.Id, collection.Name, items));
+                }
+            }
         }
 
         var games = filtered.Where(i => i.IsGame).ToList();

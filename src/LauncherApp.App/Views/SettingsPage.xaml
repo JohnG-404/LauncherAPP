@@ -57,6 +57,21 @@
                 <StackPanel x:Name="SourcesPanel" />
             </Border>
 
+            <!--  Pastas extras: jogos portáteis  -->
+            <TextBlock Style="{StaticResource SectionTitle}" Text="{DynamicResource Settings_Folders}" />
+            <TextBlock Style="{StaticResource Hint}" Text="{DynamicResource Settings_FoldersHint}" />
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <StackPanel x:Name="FoldersPanel" />
+                    <ui:Button
+                        x:Name="AddFolderButton"
+                        Margin="0,4,0,4"
+                        Click="OnAddFolder"
+                        Content="{DynamicResource Settings_FolderAdd}"
+                        Icon="{ui:SymbolIcon FolderAdd24}" />
+                </StackPanel>
+            </Border>
+
             <!--  Biblioteca  -->
             <TextBlock Style="{StaticResource SectionTitle}" Text="{DynamicResource Settings_Library}" />
             <StackPanel Margin="0,6,0,0" Orientation="Horizontal">
@@ -70,6 +85,14 @@
                     VerticalAlignment="Center"
                     Foreground="{DynamicResource Theme.Ink2}" />
             </StackPanel>
+
+            <CheckBox
+                x:Name="CollectionShelves"
+                Margin="0,12,0,0"
+                Checked="OnSystemOption"
+                Content="{DynamicResource Settings_CollectionShelves}"
+                Foreground="{DynamicResource Theme.Ink}"
+                Unchecked="OnSystemOption" />
 
             <!--  Capas  -->
             <TextBlock Style="{StaticResource SectionTitle}" Text="{DynamicResource Settings_Covers}" />
@@ -170,6 +193,32 @@
                     </StackPanel>
                 </StackPanel>
             </Border>
+
+            <!--  Backup  -->
+            <TextBlock Style="{StaticResource SectionTitle}" Text="{DynamicResource Settings_Backup}" />
+            <TextBlock Style="{StaticResource Hint}" Text="{DynamicResource Settings_BackupHint}" />
+            <StackPanel Orientation="Horizontal">
+                <ui:Button
+                    x:Name="BackupButton"
+                    Click="OnBackup"
+                    Content="{DynamicResource Backup_Create}"
+                    Icon="{ui:SymbolIcon Save24}" />
+                <ui:Button
+                    x:Name="RestoreButton"
+                    Margin="8,0,0,0"
+                    Click="OnRestore"
+                    Content="{DynamicResource Backup_Restore}"
+                    Icon="{ui:SymbolIcon ArrowUndo24}" />
+            </StackPanel>
+
+            <!--  Armazenamento  -->
+            <TextBlock Style="{StaticResource SectionTitle}" Text="{DynamicResource Settings_Storage}" />
+            <TextBlock Style="{StaticResource Hint}" Text="{DynamicResource Settings_StorageHint}" />
+            <ui:Button
+                x:Name="CleanButton"
+                Click="OnClean"
+                Content="{DynamicResource Settings_Clean}"
+                Icon="{ui:SymbolIcon Broom24}" />
 
             <!--  Itens escondidos  -->
             <TextBlock Style="{StaticResource SectionTitle}" Text="{DynamicResource Settings_Hidden}" />
