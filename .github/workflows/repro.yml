@@ -23,7 +23,7 @@ jobs:
       - shell: pwsh
         run: |
           python tools/split_publish.py publish
-          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Qp /DAppVersion=1.8.0 installer\LauncherAPP.iss
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Qp /DAppVersion=1.8.0 /DInstalledSize=200000000 installer\LauncherAPP.iss
       - timeout-minutes: 25
         shell: pwsh
         env:
