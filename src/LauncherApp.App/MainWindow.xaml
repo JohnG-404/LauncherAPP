@@ -181,33 +181,72 @@
             </StackPanel>
         </Grid>
 
-        <!--  AVISO curto no rodapé  -->
-        <Border
+        <!--  Rodapé: andamento do download da atualização e aviso curto  -->
+        <StackPanel
             Grid.Row="1"
             Grid.Column="1"
             MaxWidth="640"
             Margin="0,0,0,24"
-            Padding="18,10"
             HorizontalAlignment="Center"
             VerticalAlignment="Bottom"
-            Background="{DynamicResource Theme.NoticeBg}"
-            BorderBrush="{DynamicResource Theme.PanelBorder}"
-            BorderThickness="1"
-            CornerRadius="{DynamicResource Theme.Radius}"
             DataContext="{x:Static svc:LibraryStore.Instance}">
-            <Border.Style>
-                <Style TargetType="Border">
-                    <Style.Triggers>
-                        <DataTrigger Binding="{Binding Notice}" Value="{x:Null}">
-                            <Setter Property="Visibility" Value="Collapsed" />
-                        </DataTrigger>
-                    </Style.Triggers>
+            <StackPanel.Resources>
+                <Style x:Key="Notice" TargetType="Border">
+                    <Setter Property="Margin" Value="0,8,0,0" />
+                    <Setter Property="Padding" Value="18,10" />
+                    <Setter Property="HorizontalAlignment" Value="Center" />
+                    <Setter Property="Background" Value="{DynamicResource Theme.NoticeBg}" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource Theme.PanelBorder}" />
+                    <Setter Property="BorderThickness" Value="1" />
+                    <Setter Property="CornerRadius" Value="{DynamicResource Theme.Radius}" />
                 </Style>
-            </Border.Style>
-            <TextBlock
-                Foreground="{DynamicResource Theme.NoticeInk}"
-                Text="{Binding Notice}"
-                TextWrapping="Wrap" />
-        </Border>
+            </StackPanel.Resources>
+            <Border>
+                <Border.Style>
+                    <Style BasedOn="{StaticResource Notice}" TargetType="Border">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding DownloadText}" Value="{x:Null}">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <StackPanel Width="320">
+                    <TextBlock Foreground="{DynamicResource Theme.NoticeInk}" Text="{Binding DownloadText}" />
+                    <ProgressBar
+                        Margin="0,8,0,0"
+                        AutomationProperties.Name="{DynamicResource Update_Downloading}"
+                        Foreground="{DynamicResource Theme.Accent}"
+                        Maximum="100"
+                        Value="{Binding DownloadPercent, Mode=OneWay}" />
+                </StackPanel>
+            </Border>
+            <Border>
+                <Border.Style>
+                    <Style BasedOn="{StaticResource Notice}" TargetType="Border">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Notice}" Value="{x:Null}">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <DockPanel>
+                    <ui:Button
+                        x:Name="NoticeButton"
+                        Margin="16,0,0,0"
+                        VerticalAlignment="Center"
+                        Command="{Binding NoticeCommand}"
+                        Content="{Binding NoticeActionLabel}"
+                        DockPanel.Dock="Right"
+                        Visibility="{Binding NoticeActionLabel, Converter={x:Static vm:NotNullToVisibilityConverter.Instance}}" />
+                    <TextBlock
+                        VerticalAlignment="Center"
+                        Foreground="{DynamicResource Theme.NoticeInk}"
+                        Text="{Binding Notice}"
+                        TextWrapping="Wrap" />
+                </DockPanel>
+            </Border>
+        </StackPanel>
     </Grid>
 </ui:FluentWindow>

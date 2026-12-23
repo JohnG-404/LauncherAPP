@@ -283,8 +283,12 @@ public static class Updater
         }
     }
 
+    /// <summary>Sem receber nada por este tempo, o download desiste em vez de ficar parado para sempre.</summary>
+    private static readonly TimeSpan StallTimeout = TimeSpan.FromSeconds(60);
+
     /// <summary>Baixa o instalador e o executa; o instalador fecha o app, atualiza e abre de novo.</summary>
-    public static async Task<bool> InstallAsync(UpdateInfo update)
+    /// <param name="progress">Bytes baixados e o total (null se o servidor não informa).</param>
+    public static async Task<bool> InstallAsync(UpdateInfo update, IProgress<(long Done, long? Total)>? progress = null)
     {
         try
         {
@@ -295,10 +299,11 @@ public static class Updater
             }
 
             var target = Path.Combine(Path.GetTempPath(), $"LauncherAPP-{update.Version}-setup.exe");
-            await using (var stream = await Http.GetStreamAsync(update.SetupUrl))
-            await using (var file = File.Create(target))
+            using (var response = await Http.GetAsync(update.SetupUrl, HttpCompletionOption.ResponseHeadersRead))
             {
-                await stream.CopyToAsync(file);
+                response.EnsureSuccessStatusCode();
+                await using var file = File.Create(target);
+                await DownloadAsync(await response.Content.ReadAsStreamAsync(), file, response.Content.Headers.ContentLength, progress);
             }
 
             bool matches;
@@ -316,9 +321,34 @@ public static class Updater
             Process.Start(new ProcessStartInfo(target, "/SILENT /SUPPRESSMSGBOXES /NORESTART /RESTARTAPPLICATIONS") { UseShellExecute = true });
             return true;
         }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
         {
             return false;
+        }
+    }
+
+    private static async Task DownloadAsync(Stream from, Stream to, long? total, IProgress<(long Done, long? Total)>? progress)
+    {
+        var buffer = new byte[128 * 1024];
+        long done = 0, reported = 0;
+        using var stall = new CancellationTokenSource();
+        progress?.Report((0, total));
+        while (true)
+        {
+            stall.CancelAfter(StallTimeout);
+            var read = await from.ReadAsync(buffer, stall.Token).ConfigureAwait(false);
+            if (read == 0)
+            {
+                break;
+            }
+
+            await to.WriteAsync(buffer.AsMemory(0, read)).ConfigureAwait(false);
+            done += read;
+            if (done - reported >= 512 * 1024)
+            {
+                reported = done;
+                progress?.Report((done, total));
+            }
         }
     }
 

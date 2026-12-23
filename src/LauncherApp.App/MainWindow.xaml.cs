@@ -17,6 +17,11 @@ public partial class MainWindow : FluentWindow
     private CustomizePage? _customize;
     private TrayIcon? _tray;
     private GlobalHotkey? _hotkey;
+    private readonly LibraryWatcher _watcher = new();
+    private readonly System.Windows.Threading.DispatcherTimer _updateTimer = new() { Interval = TimeSpan.FromHours(1) };
+    private DateTimeOffset? _lastUpdateCheck;
+    private Version? _announcedUpdate;
+    private bool _updating;
     private bool _exiting;
     private bool _toldAboutTray;
     private Core.Updates.UpdateInfo? _pendingUpdate;
@@ -73,12 +78,19 @@ public partial class MainWindow : FluentWindow
             {
                 await LibraryStore.Instance.RescanAsync();
             }
+            else
+            {
+                _watcher.WindowActivated();
+            }
         };
 
         Loaded += async (_, _) =>
         {
             LibraryNav.IsChecked = true;
-            _ = CheckUpdatesAsync();
+            _ = CheckUpdatesAsync(opening: true);
+            _updateTimer.Tick += (_, _) => _ = CheckUpdatesAsync(opening: false);
+            _updateTimer.Start();
+            _watcher.Start(() => IsVisible && WindowState != WindowState.Minimized);
             await LibraryStore.Instance.StartAsync();
         };
     }
@@ -180,6 +192,8 @@ public partial class MainWindow : FluentWindow
 
     protected override void OnClosed(EventArgs e)
     {
+        _updateTimer.Stop();
+        _watcher.Dispose();
         _hotkey?.Dispose();
         _tray?.Dispose();
         base.OnClosed(e);
@@ -222,16 +236,41 @@ public partial class MainWindow : FluentWindow
 
     private void UpdatePaused() => MediaService.Instance.SetMinimized(!IsVisible || WindowState == WindowState.Minimized);
 
-    private async Task CheckUpdatesAsync()
+    /// <summary>
+    /// Ao abrir e, com o app aberto, uma vez por dia. Cada versão é avisada uma vez só por abertura. Fora da abertura o
+    /// aviso é o do rodapé: uma pergunta no meio da tela atrapalharia quem está usando.
+    /// </summary>
+    private async Task CheckUpdatesAsync(bool opening)
     {
-        if (!App.Settings.Current.CheckUpdates || (await Updater.CheckAsync()).Update is not { } update)
+        var now = DateTimeOffset.Now;
+        if (!App.Settings.Current.CheckUpdates || (_lastUpdateCheck is { } last && !Core.Library.RescanSchedule.IsOlder(last, now, TimeSpan.FromDays(1))))
         {
             return;
         }
 
-        if (IsVisible)
+        var (found, failed) = await Updater.CheckAsync();
+        if (failed)
+        {
+            return; // tenta de novo daqui a uma hora
+        }
+
+        _lastUpdateCheck = now;
+        if (found is not { } update || update.Version == _announcedUpdate)
+        {
+            return;
+        }
+
+        _announcedUpdate = update.Version;
+        if (IsVisible && opening)
         {
             OfferUpdate(update);
+        }
+        else if (IsVisible && WindowState != WindowState.Minimized)
+        {
+            LibraryStore.Instance.ShowNotice(
+                LocalizationService.Format("Update_Available", update.Version.ToString(3)),
+                LocalizationService.Get("Update_See"),
+                () => OfferUpdate(update));
         }
         else
         {
@@ -243,6 +282,11 @@ public partial class MainWindow : FluentWindow
     /// <summary>Pergunta se quer atualizar; sim baixa, roda o instalador e fecha o app.</summary>
     public async void OfferUpdate(Core.Updates.UpdateInfo update)
     {
+        if (_updating)
+        {
+            return; // já está baixando
+        }
+
         var body = new System.Windows.Controls.TextBlock
         {
             Text = LocalizationService.Format("Update_Body", update.Version.ToString(3), Updater.Current.ToString(3)),
@@ -253,8 +297,22 @@ public partial class MainWindow : FluentWindow
             return;
         }
 
-        LibraryStore.Instance.ShowNotice(LocalizationService.Get("Update_Downloading"));
-        if (await Updater.InstallAsync(update))
+        _updating = true;
+        LibraryStore.Instance.ShowDownload(LocalizationService.Get("Update_Downloading"));
+        var progress = new Progress<(long Done, long? Total)>(p =>
+        {
+            if (_updating && p.Total is > 0 and var total)
+            {
+                const double Mb = 1024 * 1024;
+                LibraryStore.Instance.ShowDownload(
+                    LocalizationService.Format("Update_Progress", (p.Done / Mb).ToString("0"), (total / Mb).ToString("0")),
+                    (int)(100 * p.Done / total));
+            }
+        });
+        var installing = await Updater.InstallAsync(update, progress);
+        _updating = false;
+        LibraryStore.Instance.ShowDownload(null);
+        if (installing)
         {
             ExitApp();
         }
