@@ -413,4 +413,31 @@
     <sys:String x:Key="Restore_Newer">This backup is from a newer version of LauncherAPP. Update the app and try again.</sys:String>
     <sys:String x:Key="Restore_Failed">Couldn't restore the backup: {0}</sys:String>
     <sys:String x:Key="Restore_Done">Backup restored.</sys:String>
+
+    <!--  Controle e modo controle  -->
+    <sys:String x:Key="Settings_Controller">Controller</sys:String>
+    <sys:String x:Key="Settings_ControllerHint">With an Xbox or PlayStation controller connected, the directions move around the screen, A (✕) opens and B (○) goes back. Controller mode makes everything bigger, in full screen, to use from a distance. Open it with the Menu (Options) button or F11.</sys:String>
+    <sys:String x:Key="Settings_UseGamepad">Use the controller in LauncherAPP</sys:String>
+    <sys:String x:Key="Settings_StartInController">Open straight into controller mode</sys:String>
+    <sys:String x:Key="Controller_Toggle">Enter or leave controller mode</sys:String>
+    <sys:String x:Key="Controller_Enter">Controller mode</sys:String>
+    <sys:String x:Key="Controller_Exit">Leave controller mode</sys:String>
+    <sys:String x:Key="Notice_Gamepad">Controller connected. Press {0} for full screen.</sys:String>
+    <sys:String x:Key="Notice_Favorited">{0} added to favorites.</sys:String>
+    <sys:String x:Key="Notice_Unfavorited">{0} removed from favorites.</sys:String>
+    <sys:String x:Key="Search_Title">Search</sys:String>
+    <sys:String x:Key="Hint_Open">Open</sys:String>
+    <sys:String x:Key="Hint_Choose">Select</sys:String>
+    <sys:String x:Key="Hint_Back">Back</sys:String>
+    <sys:String x:Key="Hint_Options">Options</sys:String>
+    <sys:String x:Key="Hint_Favorite">Favorite</sys:String>
+    <sys:String x:Key="Hint_Filter">Filter</sys:String>
+    <sys:String x:Key="Hint_Section">Switch page</sys:String>
+    <sys:String x:Key="Hint_Search">Search</sys:String>
+    <sys:String x:Key="Keyboard_Title">Type</sys:String>
+    <sys:String x:Key="Keyboard_Upper">Caps</sys:String>
+    <sys:String x:Key="Keyboard_Space">Space</sys:String>
+    <sys:String x:Key="Keyboard_Erase">Erase</sys:String>
+    <sys:String x:Key="Keyboard_Clear">Clear</sys:String>
+    <sys:String x:Key="Keyboard_Done">Done</sys:String>
 </ResourceDictionary>

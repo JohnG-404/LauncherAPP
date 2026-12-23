@@ -30,6 +30,9 @@ public partial class LibraryPage : Page
         };
         UpdateTopBar();
 
+        // Sempre no Palco: escolher entre capas e lista não teria efeito.
+        ControllerMode.Changed += (_, _) => ShowGridButton.Visibility = ShowListButton.Visibility = ControllerMode.IsOn ? Visibility.Collapsed : Visibility.Visible;
+
         // Na janela, e não na página: valem também quando o foco está na lateral, como logo ao abrir.
         Window? window = null;
         Loaded += (_, _) =>
@@ -125,6 +128,19 @@ public partial class LibraryPage : Page
         }
 
         e.Handled = true;
+        if (ViewModel.HasRows)
+        {
+            FocusCover(ViewModel.Rows.ToList().FindIndex(r => r is CoverRow), 0);
+        }
+        else
+        {
+            FocusSelected();
+        }
+    }
+
+    /// <summary>Foca o item escolhido, na tela que estiver em uso.</summary>
+    public void FocusSelected()
+    {
         if (ViewModel.IsList)
         {
             if (ViewModel.Selected is { } item)
@@ -138,9 +154,11 @@ public partial class LibraryPage : Page
         {
             FocusStage(ViewModel.Selected is { } chosen ? ViewModel.StageItems.IndexOf(chosen) : 0);
         }
-        else if (ViewModel.Rows.ToList().FindIndex(r => r is CoverRow) is >= 0 and var row)
+        else
         {
-            FocusCover(row, 0);
+            var rows = ViewModel.Rows.ToList();
+            var row = rows.FindIndex(r => r is CoverRow covers && covers.Items.Contains(ViewModel.Selected!));
+            FocusCover(row >= 0 ? row : rows.FindIndex(r => r is CoverRow), row >= 0 ? ((CoverRow)rows[row]).Items.IndexOf(ViewModel.Selected!) : 0);
         }
     }
 
@@ -419,6 +437,7 @@ public partial class LibraryPage : Page
             menu.Items.Add(entry);
         }
 
+        ItemActions.Enlarge(menu);
         menu.IsOpen = true;
     }
 

@@ -34,7 +34,7 @@ public sealed class LibraryViewModel : ObservableObject
     private IReadOnlyList<SourceOption> _sourceOptions = [];
     private LibrarySort _sort = LibrarySort.Name;
     private double _shelvesWidth = 980;
-    private LibraryLayout _layout = App.Settings.Current.Appearance.Layout;
+    private LibraryLayout _layout = ControllerMode.Layout;
     private bool _appsAsText = AppsAsText();
     private IReadOnlyList<(string Id, string Title, IReadOnlyList<AppItemViewModel> Items)> _shelves = [];
     private Dictionary<(string Shelf, int Row), object> _rowsByPlace = [];
@@ -77,6 +77,11 @@ public sealed class LibraryViewModel : ObservableObject
         };
         LocalizationService.LanguageChanged += (_, _) => OnLanguageChanged();
         ThemeManager.Changed += (_, _) => OnAppearanceChanged();
+        ControllerMode.Changed += (_, _) =>
+        {
+            OnAppearanceChanged();
+            OnLayoutChanged(); // quem usa a lista não muda de tela principal, mas passa dela para o Palco
+        };
 
         RescanCommand = new AsyncRelayCommand(_store.RescanAsync);
         ShowGridCommand = new RelayCommand(() => IsGrid = true);
@@ -224,16 +229,17 @@ public sealed class LibraryViewModel : ObservableObject
         }
     }
 
-    public bool IsList => !IsGrid;
+    /// <summary>No modo controle a biblioteca é sempre o Palco, mesmo para quem usa a lista.</summary>
+    public bool IsList => !IsGrid && !ControllerMode.IsOn;
 
     /// <summary>Vitrine no alto e capas sobre prateleiras.</summary>
-    public bool IsShelf => IsGrid && _layout == LibraryLayout.Prateleira;
+    public bool IsShelf => !IsList && _layout == LibraryLayout.Prateleira;
 
     /// <summary>A arte do item escolhido na janela inteira.</summary>
-    public bool IsStage => IsGrid && _layout == LibraryLayout.Palco;
+    public bool IsStage => !IsList && _layout == LibraryLayout.Palco;
 
     /// <summary>Capas pequenas com os detalhes à direita.</summary>
-    public bool IsPanel => IsGrid && _layout == LibraryLayout.Painel;
+    public bool IsPanel => !IsList && _layout == LibraryLayout.Painel;
 
     /// <summary>As duas telas feitas de fileiras (<see cref="Rows"/>).</summary>
     public bool HasRows => IsShelf || IsPanel;
@@ -282,6 +288,13 @@ public sealed class LibraryViewModel : ObservableObject
             _chosenKey = target.Key; // usou o item: ele continua na vitrine depois de limpar a busca
             action(target);
         }
+    }
+
+    /// <summary>Passa para o filtro vizinho: tudo, jogos, aplicativos e de novo tudo.</summary>
+    public void MoveKind(int step)
+    {
+        var count = Enum.GetValues<KindFilter>().Length;
+        SetKind(true, (KindFilter)(((int)_kind + step + count) % count));
     }
 
     private void SetKind(bool on, KindFilter kind)
@@ -467,7 +480,7 @@ public sealed class LibraryViewModel : ObservableObject
     /// <summary>Outra tela principal ou outro tema: refaz as fileiras só se elas mudam.</summary>
     private void OnAppearanceChanged()
     {
-        var (layout, text) = (App.Settings.Current.Appearance.Layout, AppsAsText());
+        var (layout, text) = (ControllerMode.Layout, AppsAsText());
         if (layout == _layout && text == _appsAsText)
         {
             return;

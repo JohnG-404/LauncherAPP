@@ -31,8 +31,30 @@ public class Fase5Tests
         var info = UpdateCheck.Parse(Release, new Version(1, 2, 0));
         Assert.NotNull(info);
         Assert.Equal(new Version(1, 3, 0), info!.Version);
-        Assert.EndsWith("LauncherAPP-1.3.0-setup.exe", info.SetupUrl);
-        Assert.EndsWith("LauncherAPP-1.3.0-setup.exe.sha256", info.HashUrl);
+        Assert.EndsWith("LauncherAPP-1.3.0-setup.exe", info.Full.Url);
+        Assert.EndsWith("LauncherAPP-1.3.0-setup.exe.sha256", info.Full.HashUrl);
+        Assert.Null(info.Small);
+    }
+
+    /// <summary>A atualização pequena só serve para quem tem o mesmo .NET que ela espera.</summary>
+    [Theory]
+    [InlineData("0a1b2c3d4e5f6071", true)]
+    [InlineData("0a1b2c3d4e5f6071\r\n", true)]
+    [InlineData("ffffffffffffffff", false)]
+    [InlineData("", false)]
+    [InlineData(null, false)]
+    public void Small_update_needs_the_same_runtime(string? installed, bool expected)
+    {
+        const string Url = "https://github.com/JohnG-404/LauncherAPP/releases/download/v1.3.0/LauncherAPP-1.3.0-update-0a1b2c3d4e5f6071.exe";
+        var small = $$"""{"name":"LauncherAPP-1.3.0-update-0a1b2c3d4e5f6071.exe","browser_download_url":"{{Url}}"},""";
+        var hash = small.Replace(".exe\"", ".exe.sha256\"");
+
+        var info = UpdateCheck.Parse(Release.Replace("\"assets\":[", "\"assets\":[" + small + hash), new Version(1, 2, 0), installed);
+        Assert.Equal(expected ? new UpdatePackage(Url, Url + ".sha256") : null, info!.Small);
+        Assert.EndsWith("LauncherAPP-1.3.0-setup.exe", info.Full.Url);
+
+        // Sem o SHA-256 dela, vale só o instalador completo.
+        Assert.Null(UpdateCheck.Parse(Release.Replace("\"assets\":[", "\"assets\":[" + small), new Version(1, 2, 0), installed)!.Small);
     }
 
     [Fact]

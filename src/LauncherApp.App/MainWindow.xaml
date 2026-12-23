@@ -16,12 +16,14 @@
     ExtendsContentIntoTitleBar="True"
     WindowBackdropType="None"
     WindowCornerPreference="Round"
+    KeyboardNavigation.DirectionalNavigation="Contained"
     WindowStartupLocation="CenterScreen">
-    <Grid>
+    <Grid x:Name="Root">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto" />
@@ -29,14 +31,14 @@
         </Grid.ColumnDefinitions>
         <!--  Tema do Wallpaper Engine: o papel de parede atrás da janela inteira (título, lateral e páginas)  -->
         <views:MediaLayer
-            Grid.RowSpan="3"
+            Grid.RowSpan="4"
             Grid.ColumnSpan="2"
             Slot="Window" />
 
         <!--  Palco: a arte do item escolhido atrás da janela inteira, escurecida embaixo para a fileira aparecer  -->
         <Grid
             x:Name="StageBackdrop"
-            Grid.RowSpan="3"
+            Grid.RowSpan="4"
             Grid.ColumnSpan="2"
             svc:ThemeManager.Region="Vitrine"
             Visibility="Collapsed">
@@ -65,6 +67,7 @@
             Grid.ColumnSpan="2"
             Background="{DynamicResource Theme.TitleBarBg}" />
         <ui:TitleBar
+            x:Name="TitleBar"
             Grid.Row="0"
             Grid.ColumnSpan="2"
             Title="LauncherAPP">
@@ -214,6 +217,57 @@
                     Content="{DynamicResource FirstRun_Done}"
                     IsEnabled="{Binding IsScanning, Converter={x:Static vm:InverseBoolConverter.Instance}}" />
             </StackPanel>
+        </Grid>
+
+        <!--  MODO CONTROLE: o que cada botão faz. O conteúdo é montado em MainWindow.Controller.cs.  -->
+        <Grid
+            x:Name="PadHints"
+            Grid.Row="3"
+            Grid.ColumnSpan="2"
+            Visibility="Collapsed">
+            <Grid.Resources>
+                <Style x:Key="PadGlyphFrame" TargetType="Border">
+                    <Setter Property="MinWidth" Value="26" />
+                    <Setter Property="Height" Value="26" />
+                    <Setter Property="Margin" Value="0,0,6,0" />
+                    <Setter Property="Padding" Value="7,0" />
+                    <Setter Property="Background" Value="{DynamicResource Theme.Ink}" />
+                    <Setter Property="CornerRadius" Value="13" />
+                </Style>
+                <Style x:Key="PadGlyph" TargetType="TextBlock">
+                    <Setter Property="HorizontalAlignment" Value="Center" />
+                    <Setter Property="VerticalAlignment" Value="Center" />
+                    <Setter Property="FontFamily" Value="Segoe UI, Segoe UI Symbol" />
+                    <Setter Property="FontSize" Value="13" />
+                    <Setter Property="FontWeight" Value="Bold" />
+                    <Setter Property="Foreground" Value="{DynamicResource Theme.SolidBg}" />
+                </Style>
+                <Style x:Key="PadHint" TargetType="TextBlock">
+                    <Setter Property="Margin" Value="2,0,22,0" />
+                    <Setter Property="VerticalAlignment" Value="Center" />
+                    <Setter Property="FontFamily" Value="{DynamicResource Theme.FontBody}" />
+                    <Setter Property="FontSize" Value="14" />
+                    <Setter Property="Foreground" Value="{DynamicResource Theme.Ink}" />
+                </Style>
+            </Grid.Resources>
+            <Border Background="{DynamicResource Theme.SolidBg}" />
+            <DockPanel Margin="28,9">
+                <Button
+                    x:Name="PadExit"
+                    Click="OnExitControllerMode"
+                    DockPanel.Dock="Right"
+                    Focusable="False"
+                    AutomationProperties.Name="{DynamicResource Controller_Exit}"
+                    Style="{StaticResource BareButton}">
+                    <StackPanel Orientation="Horizontal">
+                        <Border Style="{StaticResource PadGlyphFrame}">
+                            <TextBlock x:Name="PadExitGlyph" Style="{StaticResource PadGlyph}" />
+                        </Border>
+                        <TextBlock Margin="2,0,0,0" Style="{StaticResource PadHint}" Text="{DynamicResource Controller_Exit}" />
+                    </StackPanel>
+                </Button>
+                <StackPanel x:Name="PadHintItems" Orientation="Horizontal" />
+            </DockPanel>
         </Grid>
 
         <!--  Rodapé: andamento do download da atualização e aviso curto  -->

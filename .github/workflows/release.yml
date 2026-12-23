@@ -31,25 +31,47 @@ jobs:
       - name: Testes
         run: dotnet test LauncherAPP.sln -c Release
 
-      - name: Publicar (um único .exe, sem precisar instalar o .NET)
+      # Em pasta, e não num .exe só: assim a atualização pode levar apenas os arquivos do app, sem o .NET.
+      - name: Publicar (com o .NET junto, sem precisar instalar)
         run: >
           dotnet publish src/LauncherApp.App -c Release -r win-x64 --self-contained
-          -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
-          -p:EnableCompressionInSingleFile=true -p:DebugType=none
-          -p:Version=${{ steps.version.outputs.value }} -o publish
+          -p:DebugType=none -p:Version=${{ steps.version.outputs.value }} -o publish
 
       - name: Instalar Inno Setup
         run: choco install innosetup --no-progress -y
 
-      - name: Gerar instalador
-        run: '& "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /DAppVersion=${{ steps.version.outputs.value }} installer\LauncherAPP.iss'
-        shell: pwsh
-
-      # O app só instala uma atualização se o SHA-256 do arquivo baixado bater com este.
-      - name: SHA-256 do instalador
+      - name: Separar o app do .NET
+        id: base
         shell: pwsh
         run: |
-          Get-ChildItem dist/*-setup.exe | ForEach-Object {
+          $id = python tools/split_publish.py publish
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          "id=$id" >> $env:GITHUB_OUTPUT
+          "size=$((Get-ChildItem publish -Recurse -File | Measure-Object Length -Sum).Sum)" >> $env:GITHUB_OUTPUT
+
+      - name: Gerar instaladores (completo e de atualização)
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          $common = "/Qp", "/DAppVersion=${{ steps.version.outputs.value }}", "/DInstalledSize=${{ steps.base.outputs.size }}"
+          & $iscc @common installer\LauncherAPP.iss
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & $iscc @common "/DUpdateId=${{ steps.base.outputs.id }}" installer\LauncherAPP.iss
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Get-ChildItem dist | ForEach-Object { "{0}  {1:n1} MB" -f $_.Name, ($_.Length / 1MB) }
+
+      # Instala por cima da última versão publicada, como quem já usa o app, e depois aplica a atualização pequena.
+      - name: Testar os instaladores
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./tools/test-installers.ps1
+
+      # O app só instala uma atualização se o SHA-256 do arquivo baixado bater com este.
+      - name: SHA-256 dos instaladores
+        shell: pwsh
+        run: |
+          Get-ChildItem dist/*.exe | ForEach-Object {
             $hash = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
             Set-Content -Path "$($_.FullName).sha256" -Value "$hash  $($_.Name)" -NoNewline -Encoding ascii
           }

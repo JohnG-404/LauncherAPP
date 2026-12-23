@@ -11,6 +11,8 @@
     <AssemblyName>LauncherAPP</AssemblyName>
     <!-- Ícone do .exe (Explorer, barra de tarefas, atalhos). Gerado de Assets/logo.svg; veja Assets/README.md. -->
     <ApplicationIcon>Assets\LauncherAPP.ico</ApplicationIcon>
+    <!-- Dos textos do próprio .NET, só os idiomas do app. -->
+    <SatelliteResourceLanguages>en;pt-BR</SatelliteResourceLanguages>
   </PropertyGroup>
 
   <ItemGroup>

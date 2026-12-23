@@ -19,7 +19,7 @@ public sealed class DialogWindow : FluentWindow
         Owner = Application.Current.MainWindow;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         SizeToContent = SizeToContent.Height;
-        Width = 560;
+        Width = 560 * Services.ControllerMode.Scale;
         ResizeMode = ResizeMode.NoResize;
         ShowInTaskbar = false;
         ExtendsContentIntoTitleBar = true;
@@ -61,6 +61,8 @@ public sealed class DialogWindow : FluentWindow
         root.Children.Add(heading);
         root.Children.Add(body);
         root.Children.Add(buttons);
+
+        root.LayoutTransform = new System.Windows.Media.ScaleTransform(Services.ControllerMode.Scale, Services.ControllerMode.Scale);
 
         Content = new Grid { Children = { new TitleBar { ShowMaximize = false, ShowMinimize = false }, root } };
         Loaded += (_, _) => (danger ? close : (UIElement)root).Focus();

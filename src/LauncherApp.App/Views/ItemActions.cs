@@ -18,6 +18,7 @@ public static class ItemActions
     {
         var store = LibraryStore.Instance;
         var menu = new ContextMenu();
+        Enlarge(menu);
 
         menu.Items.Add(Entry(item.LaunchLabel, () => ActionRunner.Open(item)));
         menu.Items.Add(Entry(LocalizationService.Get("Action_OpenFolder"), () => ActionRunner.OpenFolder(item), item.CanOpenFolder));
@@ -75,6 +76,15 @@ public static class ItemActions
         }
 
         return menu;
+    }
+
+    /// <summary>Um menu é uma janela à parte: no modo controle ele não cresce junto com a tela.</summary>
+    public static void Enlarge(ContextMenu menu)
+    {
+        if (ControllerMode.IsOn)
+        {
+            menu.LayoutTransform = new System.Windows.Media.ScaleTransform(ControllerMode.Scale, ControllerMode.Scale);
+        }
     }
 
     /// <summary>Submenu "Personalizar": nome, ícone, capa e executar como administrador.</summary>
