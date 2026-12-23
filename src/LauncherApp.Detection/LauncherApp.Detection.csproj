@@ -9,6 +9,7 @@
     <!-- Nomes do catálogo de logos; as imagens são baixadas só quando um card precisa. -->
     <EmbeddedResource Include="Art\Data\logos.txt" LogicalName="logos.txt" />
     <EmbeddedResource Include="Art\Data\aliases.txt" LogicalName="aliases.txt" />
+    <EmbeddedResource Include="Art\Data\launcher-covers.txt" LogicalName="launcher-covers.txt" />
   </ItemGroup>
 
   <ItemGroup>

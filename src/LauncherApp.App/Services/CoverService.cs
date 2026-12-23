@@ -11,13 +11,16 @@ namespace LauncherApp.App.Services;
 
 /// <summary>
 /// Acha e guarda capas verticais. Ordem: cache da Steam no disco, CDN da Steam pelo AppID,
-/// SteamGridDB pelo nome (só com a chave do usuário) e, por fim, arte montada pelo <see cref="WebArtService"/>.
-/// Só o AppID ou o nome do jogo saem do PC.
+/// SteamGridDB pelo nome (só com a chave do usuário) e, por fim, o <see cref="WebArtService"/>: Microsoft Store,
+/// arte dos launchers, Wikipedia e capas montadas. Só o AppID, o código do pacote da Store ou o nome do jogo saem do PC.
 /// </summary>
 public sealed class CoverService(WebArtService webArt, LibraryRepository repository)
 {
     private const long MaxBytes = 10 * 1024 * 1024;
-    private const string MissKind = "cover";
+
+    /// <summary>Muda quando entra uma fonte nova de capas, para procurar de novo os jogos que ficaram sem nenhuma.</summary>
+    private const string MissKind = "cover-2";
+    private const string OldMissKind = "cover";
 
     public static string CoversDir => Path.Combine(LauncherApp.Core.AppPaths.DataDir, "covers");
 
@@ -33,7 +36,7 @@ public sealed class CoverService(WebArtService webArt, LibraryRepository reposit
             return !settings.DownloadCovers || !ArtMiss.StillValid(miss, !string.IsNullOrWhiteSpace(settings.SteamGridDbKey), DateTimeOffset.Now);
         }
 
-        if (item.CoverPath == "" && Directory.Exists(CoversDir) && Directory.EnumerateFiles(CoversDir, FileFor(key) + ".*").Any())
+        if (item.CoverPath == "" && repository.GetWebArt(key, OldMissKind) is null && Directory.Exists(CoversDir) && Directory.EnumerateFiles(CoversDir, FileFor(key) + ".*").Any())
         {
             repository.SetCover(key, "", removedByUser: true);
             return false;

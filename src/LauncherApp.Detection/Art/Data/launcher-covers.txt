@@ -1,0 +1,3 @@
+# Nome do launcher = arte oficial com o logo no centro (o app usa o meio dela, em 2:3)
+Battle.net = https://blz-contentstack-images.akamaized.net/v3/assets/blt13393558c8f39060/bltf68ff1662f4f45df/64513439e446c34a461268aa/desktop_meta.png
+Riot Client = https://www.riotgames.com/darkroom/1920/0dce4baaabd175f7ed1e08426653769d:14f2af5f5c8bf0cd1bc87af1c7730ed3/homepage-hero-general-brand.png

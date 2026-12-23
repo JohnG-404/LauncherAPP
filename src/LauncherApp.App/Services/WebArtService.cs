@@ -73,13 +73,28 @@ public sealed class WebArtService(LibraryRepository repository)
     }
 
     /// <summary>
-    /// Arte para a capa de um jogo que não tem a vertical: Steam (pelo nome), Wikipedia (imagem da página).
+    /// Arte para a capa de um jogo que não tem a vertical: arte oficial do launcher, Microsoft Store (pelo pacote ou
+    /// pelo nome), Steam (pelo nome), Wikipedia (imagem da página).
     /// Imagem vertical vira a capa; horizontal é montada numa capa 600x900.
     /// </summary>
     public async Task<string?> FindGameCoverAsync(LibraryItem item, string target, ArtRun run)
     {
         var entry = item.Entry;
         var name = ArtNames.Clean(item.DisplayName);
+
+        // Battle.net, Riot Client: não estão em loja nenhuma, e a busca pelo nome traria outra coisa.
+        if (LauncherCovers.Find(name) is { } official && await GetBytesAsync(official, MaxImageBytes, run) is { } launcherArt
+            && ArtImages.CropCover(launcherArt, target))
+        {
+            return target;
+        }
+
+        // O código do pacote aponta o próprio jogo, sem depender do nome.
+        if (entry.Source == AppSource.MicrosoftStore && MicrosoftStoreCovers.PackageFamily(entry.SourceId) is { } family
+            && await StorePosterAsync(MicrosoftStoreCovers.ByPackage(family), target, run) is { } packagePoster)
+        {
+            return packagePoster;
+        }
 
         // Jogo da Steam sem a capa no CDN (os novos têm um código no endereço): arte do disco ou o header da loja.
         if (entry.Source == AppSource.Steam)
@@ -89,10 +104,12 @@ public sealed class WebArtService(LibraryRepository repository)
                 return steam;
             }
         }
-        else if (name.Length >= 2 && await GetStringAsync(WebArtSources.SteamStoreSearch(name), null, run) is { } search
-            && WebArtSources.ParseSteamStoreSearch(search, name) is { } appId)
+        else if (name.Length >= 2)
         {
-            foreach (var url in CoverSources.SteamCdn(appId))
+            var appId = await GetStringAsync(WebArtSources.SteamStoreSearch(name), null, run) is { } search
+                ? WebArtSources.ParseSteamStoreSearch(search, name)
+                : null;
+            foreach (var url in appId is null ? [] : CoverSources.SteamCdn(appId))
             {
                 if (await GetBytesAsync(url, MaxImageBytes, run) is { } bytes && ArtImages.Measure(bytes) is var (w, h) && ArtImages.IsPortrait(w, h))
                 {
@@ -100,7 +117,15 @@ public sealed class WebArtService(LibraryRepository repository)
                 }
             }
 
-            if (await SteamComposedCoverAsync(appId, target, run) is { } steam)
+            // Capa vertical da Microsoft Store: tem jogos da Riot, da Epic e outros que não estão na Steam.
+            if (await GetStringAsync(MicrosoftStoreCovers.Search(name), null, run) is { } storeSearch
+                && MicrosoftStoreCovers.ParseSearch(storeSearch, name) is { } productId
+                && await StorePosterAsync(MicrosoftStoreCovers.ById(productId), target, run) is { } poster)
+            {
+                return poster;
+            }
+
+            if (appId is not null && await SteamComposedCoverAsync(appId, target, run) is { } steam)
             {
                 return steam;
             }
@@ -123,6 +148,14 @@ public sealed class WebArtService(LibraryRepository repository)
 
         return null;
     }
+
+    private static async Task<string?> StorePosterAsync(string productUrl, string target, ArtRun run) =>
+        await GetStringAsync(productUrl, null, run) is { } json
+            && MicrosoftStoreCovers.ParsePoster(json) is { } url
+            && await GetBytesAsync(url, MaxImageBytes, run) is { } bytes
+            && ArtImages.Measure(bytes) is var (w, h) && ArtImages.IsPortrait(w, h)
+                ? await SaveAsync(bytes, target, run.Token)
+                : null;
 
     private async Task<string?> SteamComposedCoverAsync(string appId, string target, ArtRun run)
     {
