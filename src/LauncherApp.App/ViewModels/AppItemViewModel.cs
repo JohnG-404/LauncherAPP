@@ -297,7 +297,7 @@ public sealed class AppItemViewModel(LibraryItem item, ArtStamp art = default) :
         };
     }
 
-    private static string FormatSize(long bytes)
+    public static string FormatSize(long bytes)
     {
         string[] units = ["B", "KB", "MB", "GB", "TB"];
         double value = bytes;

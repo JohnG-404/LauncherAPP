@@ -17,7 +17,7 @@ public sealed record WebArtRecord(string Query, string Kind, string? Path, strin
 /// </summary>
 public sealed class LibraryRepository(string databasePath)
 {
-    private const int SchemaVersion = 6;
+    public const int SchemaVersion = 6;
 
     public static string DefaultPath => Path.Combine(LauncherApp.Core.AppPaths.DataDir, "library.db");
 
@@ -29,14 +29,14 @@ public sealed class LibraryRepository(string databasePath)
         }
 
         using var db = Open();
+
+        // Fica gravado no arquivo; um banco restaurado de backup vem sem ele. Não pode ser ligado dentro de uma transação.
+        db.Execute("PRAGMA journal_mode = WAL");
         var version = db.ExecuteScalar<long>("PRAGMA user_version");
         if (version >= SchemaVersion)
         {
             return;
         }
-
-        // WAL não pode ser ligado dentro de uma transação.
-        db.Execute("PRAGMA journal_mode = WAL");
 
         // Cada passo só roda uma vez, e todos numa transação: se algo falhar no meio, o banco volta inteiro
         // para a versão anterior e a próxima abertura tenta de novo.
@@ -441,6 +441,27 @@ public sealed class LibraryRepository(string databasePath)
             ON CONFLICT(query, kind) DO UPDATE SET path = excluded.path, source = excluded.source, url = excluded.url, fetched_at = excluded.fetched_at
             """,
             new { record.Query, record.Kind, record.Path, record.Source, record.Url, At = record.FetchedAt.ToString("O", CultureInfo.InvariantCulture) });
+    }
+
+    /// <summary>Todas as imagens que a biblioteca usa, inclusive as escolhidas para itens que não estão instalados agora.</summary>
+    public IReadOnlyList<string> GetImagePaths()
+    {
+        using var db = Open();
+        return db.Query<string>("""
+            SELECT icon_path FROM apps WHERE icon_path <> ''
+            UNION SELECT custom_icon FROM app_prefs WHERE custom_icon <> ''
+            UNION SELECT cover_path FROM app_prefs WHERE cover_path <> ''
+            UNION SELECT web_icon FROM app_prefs WHERE web_icon <> ''
+            """).ToList();
+    }
+
+    /// <summary>Esquece as buscas que acharam estes arquivos, que foram apagados.</summary>
+    public void ForgetWebArt(IEnumerable<string> paths)
+    {
+        using var db = Open();
+        using var tx = db.BeginTransaction();
+        db.Execute("DELETE FROM web_art WHERE path = @Path", paths.Select(p => new { Path = p }), tx);
+        tx.Commit();
     }
 
     public void SetRunAsAdmin(string key, bool runAsAdmin) => UpsertPref(key, "run_as_admin", runAsAdmin ? 1 : 0);

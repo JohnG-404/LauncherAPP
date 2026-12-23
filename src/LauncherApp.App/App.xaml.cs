@@ -1,5 +1,8 @@
+using System.Diagnostics;
+using System.IO;
 using System.Windows;
 using LauncherApp.App.Services;
+using LauncherApp.Data;
 
 namespace LauncherApp.App;
 
@@ -15,9 +18,42 @@ public partial class App : Application
 
     public static SettingsStore Settings { get; } = new();
 
+    /// <summary>Fecha e abre de novo, esperando este processo sair: só uma cópia do app roda por vez.</summary>
+    public static void Restart()
+    {
+        if (Environment.ProcessPath is { } exe)
+        {
+            Process.Start(new ProcessStartInfo(exe, RestartArgument + Environment.ProcessId) { UseShellExecute = false });
+        }
+
+        (Current.MainWindow as MainWindow)?.ExitApp();
+    }
+
+    private const string RestartArgument = "--apos=";
+
+    private static void WaitForPrevious(IEnumerable<string> args)
+    {
+        if (args.FirstOrDefault(a => a.StartsWith(RestartArgument, StringComparison.Ordinal)) is not { } arg || !int.TryParse(arg[RestartArgument.Length..], out var id))
+        {
+            return;
+        }
+
+        try
+        {
+            using var previous = Process.GetProcessById(id);
+            previous.WaitForExit(TimeSpan.FromSeconds(20));
+        }
+        catch (ArgumentException)
+        {
+            // já fechou
+        }
+    }
+
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+
+        WaitForPrevious(e.Args);
 
         // Já aberto: a outra cópia aparece e esta fecha.
         _instance = SingleInstance.TryStart();
@@ -27,6 +63,8 @@ public partial class App : Application
             return;
         }
 
+        // Antes de ler qualquer arquivo: um backup escolhido na abertura anterior toma o lugar deles.
+        var (restored, restoreError) = ApplyRestore();
         var settings = Settings.Load();
         LocalizationService.Apply(settings.Language);
 
@@ -45,6 +83,27 @@ public partial class App : Application
         else
         {
             window.Show();
+        }
+
+        if (restored)
+        {
+            LibraryStore.Instance.ShowNotice(LocalizationService.Get("Restore_Done"));
+        }
+        else if (restoreError is not null)
+        {
+            LibraryStore.Instance.ShowNotice(LocalizationService.Format("Restore_Failed", restoreError));
+        }
+    }
+
+    private static (bool Done, string? Error) ApplyRestore()
+    {
+        try
+        {
+            return (LibraryBackup.ApplyPending(Core.AppPaths.DataDir), null);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return (false, ex.Message); // fica preparada: a próxima abertura tenta de novo
         }
     }
 

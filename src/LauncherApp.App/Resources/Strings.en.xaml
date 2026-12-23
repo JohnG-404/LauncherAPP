@@ -375,4 +375,27 @@
     <sys:String x:Key="Settings_FolderRefused">Choose a folder that holds only games. A whole drive or the Windows folder would fill the library with other things.</sys:String>
     <sys:String x:Key="Notice_NoUninstallerFolder">{0} is portable and has no uninstaller. To remove it from the computer, delete its folder.</sys:String>
     <sys:String x:Key="Settings_CollectionShelves">Show each collection as a shelf in the Library</sys:String>
+    <sys:String x:Key="Settings_Storage">Storage</sys:String>
+    <sys:String x:Key="Settings_StorageHint">Deletes icons and covers that no item uses anymore, and installers of old updates. Images in use and the ones you chose stay, and nothing is deleted from your games and programs.</sys:String>
+    <sys:String x:Key="Settings_Clean">Clean up unused files…</sys:String>
+    <sys:String x:Key="Clean_Title">Clean up unused files?</sys:String>
+    <sys:String x:Key="Clean_Body">{0} files created by LauncherAPP, taking {1}, are no longer used.</sys:String>
+    <sys:String x:Key="Clean_Confirm">Clean up</sys:String>
+    <sys:String x:Key="Clean_Nothing">There is nothing to clean up.</sys:String>
+    <sys:String x:Key="Clean_Busy">Wait for the scan and the cover search to finish.</sys:String>
+    <sys:String x:Key="Clean_Done">Cleanup finished: {0} freed.</sys:String>
+    <sys:String x:Key="Settings_Backup">Backup</sys:String>
+    <sys:String x:Key="Settings_BackupHint">Saves the library, favorites, collections, play time, preferences and images to a file. Games and programs are not included, and neither is the SteamGridDB key.</sys:String>
+    <sys:String x:Key="Backup_Create">Back up…</sys:String>
+    <sys:String x:Key="Backup_Restore">Restore…</sys:String>
+    <sys:String x:Key="Backup_Filter">LauncherAPP backup</sys:String>
+    <sys:String x:Key="Backup_Done">Backup saved to {0}</sys:String>
+    <sys:String x:Key="Backup_Failed">Couldn't back up: {0}</sys:String>
+    <sys:String x:Key="Restore_Title">Restore this backup?</sys:String>
+    <sys:String x:Key="Restore_Body">Made on {0}, with {1} items. It replaces the current library and preferences, and LauncherAPP closes and opens again. The current library is saved to the backups folder first.</sys:String>
+    <sys:String x:Key="Restore_Confirm">Restore and restart</sys:String>
+    <sys:String x:Key="Restore_NotABackup">This file is not a LauncherAPP backup, or it is damaged.</sys:String>
+    <sys:String x:Key="Restore_Newer">This backup is from a newer version of LauncherAPP. Update the app and try again.</sys:String>
+    <sys:String x:Key="Restore_Failed">Couldn't restore the backup: {0}</sys:String>
+    <sys:String x:Key="Restore_Done">Backup restored.</sys:String>
 </ResourceDictionary>

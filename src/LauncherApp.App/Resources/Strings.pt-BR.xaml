@@ -375,4 +375,27 @@
     <sys:String x:Key="Settings_FolderRefused">Escolha uma pasta só de jogos. Um disco inteiro ou a pasta do Windows encheria a biblioteca de outras coisas.</sys:String>
     <sys:String x:Key="Notice_NoUninstallerFolder">{0} é portátil e não tem desinstalador. Para tirá-lo do computador, apague a pasta dele.</sys:String>
     <sys:String x:Key="Settings_CollectionShelves">Mostrar cada coleção como uma estante na Biblioteca</sys:String>
+    <sys:String x:Key="Settings_Storage">Armazenamento</sys:String>
+    <sys:String x:Key="Settings_StorageHint">Apaga ícones e capas que nenhum item usa mais e instaladores de atualizações antigas. As imagens em uso e as que você escolheu ficam, e nada é apagado dos seus jogos e programas.</sys:String>
+    <sys:String x:Key="Settings_Clean">Limpar arquivos sem uso…</sys:String>
+    <sys:String x:Key="Clean_Title">Limpar arquivos sem uso?</sys:String>
+    <sys:String x:Key="Clean_Body">{0} arquivos criados pelo LauncherAPP, com {1}, não são mais usados.</sys:String>
+    <sys:String x:Key="Clean_Confirm">Limpar</sys:String>
+    <sys:String x:Key="Clean_Nothing">Não há nada para limpar.</sys:String>
+    <sys:String x:Key="Clean_Busy">Espere o escaneamento e a busca de capas terminarem.</sys:String>
+    <sys:String x:Key="Clean_Done">Limpeza concluída: {0} liberados.</sys:String>
+    <sys:String x:Key="Settings_Backup">Backup</sys:String>
+    <sys:String x:Key="Settings_BackupHint">Guarda num arquivo a biblioteca, os favoritos, as coleções, o tempo de jogo, as preferências e as imagens. Os jogos e programas não entram, nem a chave do SteamGridDB.</sys:String>
+    <sys:String x:Key="Backup_Create">Fazer backup…</sys:String>
+    <sys:String x:Key="Backup_Restore">Restaurar…</sys:String>
+    <sys:String x:Key="Backup_Filter">Backup do LauncherAPP</sys:String>
+    <sys:String x:Key="Backup_Done">Backup salvo em {0}</sys:String>
+    <sys:String x:Key="Backup_Failed">Não foi possível fazer o backup: {0}</sys:String>
+    <sys:String x:Key="Restore_Title">Restaurar este backup?</sys:String>
+    <sys:String x:Key="Restore_Body">Feito em {0}, com {1} itens. Ele substitui a biblioteca e as preferências atuais, e o LauncherAPP fecha e abre de novo. Antes, a biblioteca atual é guardada na pasta backups.</sys:String>
+    <sys:String x:Key="Restore_Confirm">Restaurar e reiniciar</sys:String>
+    <sys:String x:Key="Restore_NotABackup">Este arquivo não é um backup do LauncherAPP, ou está danificado.</sys:String>
+    <sys:String x:Key="Restore_Newer">Este backup é de uma versão mais nova do LauncherAPP. Atualize o app e tente de novo.</sys:String>
+    <sys:String x:Key="Restore_Failed">Não foi possível restaurar o backup: {0}</sys:String>
+    <sys:String x:Key="Restore_Done">Backup restaurado.</sys:String>
 </ResourceDictionary>

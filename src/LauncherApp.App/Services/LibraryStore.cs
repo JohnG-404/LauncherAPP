@@ -395,6 +395,25 @@ public sealed class LibraryStore : ObservableObject
 
     public Task RemoveFromCollectionAsync(long id, AppItemViewModel item) => Change(() => _repository.RemoveFromCollection(id, item.Key));
 
+    /// <summary>Null enquanto um escaneamento ou a busca de capas estão criando arquivos.</summary>
+    public async Task<UnusedFiles?> FindUnusedFilesAsync()
+    {
+        if (IsScanning || _fillingArt)
+        {
+            return null;
+        }
+
+        return await Task.Run(() =>
+        {
+            var unused = StorageCleanup.FindUnused(Core.AppPaths.DataDir, _repository.GetImagePaths(), DateTimeOffset.Now);
+
+            // Com outra pasta de dados (testes de tela), os instaladores são os do app de verdade.
+            return Core.AppPaths.IsCustom ? unused : unused.With(StorageCleanup.FindOldInstallers(Path.GetTempPath(), DateTimeOffset.Now));
+        });
+    }
+
+    public Task<long> DeleteUnusedFilesAsync(UnusedFiles unused) => Task.Run(() => StorageCleanup.Delete(_repository, unused));
+
     private async Task Change(Action write)
     {
         try
