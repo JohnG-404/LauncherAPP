@@ -19,7 +19,15 @@ public static class PlayTracker
     public static readonly TimeSpan Minimum = TimeSpan.FromSeconds(30);
 
     private static readonly TimeSpan FindFor = TimeSpan.FromMinutes(3);
+
+    /// <summary>Um launcher pode atualizar o jogo antes de abrir.</summary>
+    private static readonly TimeSpan FindForInLauncher = TimeSpan.FromMinutes(30);
+
     private static readonly TimeSpan FindEvery = TimeSpan.FromSeconds(5);
+
+    /// <summary>Depois dos primeiros minutos, procura menos vezes.</summary>
+    private static readonly TimeSpan FindLaterEvery = TimeSpan.FromSeconds(15);
+
     private static readonly TimeSpan WatchEvery = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan SaveEvery = TimeSpan.FromMinutes(1);
 
@@ -27,7 +35,7 @@ public static class PlayTracker
     private static readonly ConcurrentDictionary<string, bool> Watching = new(StringComparer.Ordinal);
 
     public static void Track(AppItemViewModel item, Process? started) =>
-        Run(item.Key, () => MeasureAsync(item.Key, FolderOf(item), started));
+        Run(item.Key, () => MeasureAsync(item.Key, FolderOf(item), started, item.Item.Entry.LaunchUri is null ? FindFor : FindForInLauncher));
 
     /// <summary>Partidas que ficaram abertas quando o app fechou: continua as que ainda rodam e soma as outras.</summary>
     public static void Resume(IReadOnlyList<PlaySession> sessions)
@@ -82,7 +90,7 @@ public static class PlayTracker
         var running = folder is null ? [] : ProcessPaths.Inside(folder);
         if (session.ContinuesIn(ProcessPaths.OldestStart(running)))
         {
-            await WatchFolderAsync(session.AppKey, folder!, running, session.StartedAt);
+            await WatchFolderAsync(session.AppKey, folder!, running, new PlayClock(session.StartedAt, DateTimeOffset.Now));
             return;
         }
 
@@ -94,50 +102,79 @@ public static class PlayTracker
         await LibraryStore.Instance.EndSessionAsync(session.AppKey, session.StartedAt, session.LastSeenAt);
     }
 
-    private static async Task MeasureAsync(string key, string? folder, Process? started)
+    private static async Task MeasureAsync(string key, string? folder, Process? started, TimeSpan findFor)
     {
         if (folder is null)
         {
             // Sem pasta: só dá para medir o processo que o app abriu.
             if (started is { HasExited: false })
             {
-                var begin = Begin(key, DateTimeOffset.Now);
+                var clock = Begin(key);
                 Pause(started);
                 var exit = started.WaitForExitAsync();
-                while (await Task.WhenAny(exit, Task.Delay(SaveEvery)) != exit)
+                var saved = DateTimeOffset.Now;
+                while (await Task.WhenAny(exit, Task.Delay(WatchEvery)) != exit)
                 {
-                    LibraryStore.Instance.TouchSessions([key]);
+                    saved = Save(key, clock, saved);
                 }
 
-                await LibraryStore.Instance.EndSessionAsync(key, begin, DateTimeOffset.Now);
+                await EndAsync(key, clock);
             }
 
             return;
         }
 
-        var deadline = DateTimeOffset.Now + FindFor;
-        while (DateTimeOffset.Now < deadline)
+        var asked = DateTimeOffset.Now;
+        while (DateTimeOffset.Now - asked < findFor)
         {
             var running = ProcessPaths.Inside(folder);
             if (running.Count > 0)
             {
-                await WatchFolderAsync(key, folder, running, Begin(key, DateTimeOffset.Now));
+                await WatchFolderAsync(key, folder, running, Begin(key));
                 return;
             }
 
-            await Task.Delay(FindEvery);
+            await Task.Delay(DateTimeOffset.Now - asked < FindFor ? FindEvery : FindLaterEvery);
         }
     }
 
-    private static DateTimeOffset Begin(string key, DateTimeOffset startedAt)
+    private static PlayClock Begin(string key)
     {
-        LibraryStore.Instance.StartSession(key, startedAt);
+        var now = DateTimeOffset.Now;
+        LibraryStore.Instance.StartSession(key, now);
         Watching[key] = true;
-        return startedAt;
+        return new PlayClock(now, now);
+    }
+
+    /// <summary>Guarda o andamento de tempos em tempos, e na hora quando o PC volta da suspensão.</summary>
+    /// <returns>Quando o andamento foi guardado pela última vez.</returns>
+    private static DateTimeOffset Save(string key, PlayClock clock, DateTimeOffset saved)
+    {
+        var now = DateTimeOffset.Now;
+        if (clock.Tick(now))
+        {
+            LibraryStore.Instance.MoveSession(key, clock.StartedAt, now);
+            return now;
+        }
+
+        if (now - saved < SaveEvery)
+        {
+            return saved;
+        }
+
+        LibraryStore.Instance.TouchSessions([key]);
+        return now;
+    }
+
+    private static Task EndAsync(string key, PlayClock clock)
+    {
+        var now = DateTimeOffset.Now;
+        clock.Tick(now);
+        return LibraryStore.Instance.EndSessionAsync(key, clock.StartedAt, now);
     }
 
     /// <summary>Espera o último processo da pasta fechar, guardando o andamento.</summary>
-    private static async Task WatchFolderAsync(string key, string folder, IReadOnlyList<Process> running, DateTimeOffset startedAt)
+    private static async Task WatchFolderAsync(string key, string folder, IReadOnlyList<Process> running, PlayClock clock)
     {
         Watching[key] = true;
         foreach (var p in running)
@@ -156,14 +193,13 @@ public static class PlayTracker
             }
 
             running = ProcessPaths.Inside(folder);
-            if (running.Count > 0 && DateTimeOffset.Now - saved >= SaveEvery)
+            if (running.Count > 0)
             {
-                LibraryStore.Instance.TouchSessions([key]);
-                saved = DateTimeOffset.Now;
+                saved = Save(key, clock, saved);
             }
         }
 
-        await LibraryStore.Instance.EndSessionAsync(key, startedAt, DateTimeOffset.Now);
+        await EndAsync(key, clock);
     }
 
     /// <summary>O fundo animado e o Wallpaper Engine pausam enquanto o jogo roda.</summary>

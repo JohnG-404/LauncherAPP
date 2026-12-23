@@ -91,7 +91,7 @@ public partial class App : Application
         }
         else if (restoreError is not null)
         {
-            LibraryStore.Instance.ShowNotice(LocalizationService.Format("Restore_Failed", restoreError));
+            LibraryStore.Instance.ShowError(LocalizationService.Format("Restore_Failed", restoreError));
         }
     }
 

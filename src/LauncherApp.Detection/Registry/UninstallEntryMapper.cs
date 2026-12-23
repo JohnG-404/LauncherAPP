@@ -109,15 +109,19 @@ public static partial class UninstallEntryMapper
         var file = PathText.FileName(path).ToLowerInvariant();
         return !(file.StartsWith("unins", StringComparison.Ordinal)
             || file.StartsWith("uninst", StringComparison.Ordinal)
-            || file.StartsWith("setup", StringComparison.Ordinal)
+            || SetupFile().IsMatch(file)
             || file.Contains("installer", StringComparison.Ordinal)
-            || file == "msiexec.exe");
+            || file is "msiexec.exe" or "officeclicktorun.exe"); // o segundo é o instalador do Microsoft 365
     }
 
     private static DateTimeOffset? ParseInstallDate(string? value) =>
         value is { Length: 8 } && DateTime.TryParseExact(value, "yyyyMMdd", CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out var date)
             ? new DateTimeOffset(date)
             : null;
+
+    /// <summary>"setup.exe", "OneDriveSetup.exe", "ACE-Setup64.exe": instaladores, com o nome do programa antes ou não.</summary>
+    [GeneratedRegex(@"^setup|setup[-_ ]?(x?64|x?86|32)?\.exe$")]
+    private static partial Regex SetupFile();
 
     [GeneratedRegex(@"^KB\d+", RegexOptions.IgnoreCase)]
     private static partial Regex KbKey();

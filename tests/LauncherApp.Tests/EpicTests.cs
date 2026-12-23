@@ -43,6 +43,12 @@ public class EpicTests
     }
 
     [Fact]
+    public void Treats_the_unreal_engine_catalog_as_apps()
+    {
+        Assert.Equal(AppKind.App, EpicManifestReader.ParseManifest(Fortnite.Replace("\"CatalogNamespace\": \"fn\"", "\"CatalogNamespace\": \"ue\""))!.Kind);
+    }
+
+    [Fact]
     public void Skips_dlc_and_incomplete_installs()
     {
         Assert.Null(EpicManifestReader.ParseManifest(Fortnite.Replace("\"MainGameAppName\": \"Fortnite\"", "\"MainGameAppName\": \"OutroJogo\"")));

@@ -251,7 +251,7 @@ public partial class MainWindow : FluentWindow
         _appliedHotkey = text;
         if (!_hotkey.Set(text))
         {
-            LibraryStore.Instance.ShowNotice(LocalizationService.Format("Notice_HotkeyFailed", App.Settings.Current.Hotkey));
+            LibraryStore.Instance.ShowError(LocalizationService.Format("Notice_HotkeyFailed", App.Settings.Current.Hotkey));
         }
     }
 
@@ -353,7 +353,7 @@ public partial class MainWindow : FluentWindow
         }
         else
         {
-            LibraryStore.Instance.ShowNotice(LocalizationService.Get("Update_Failed"));
+            LibraryStore.Instance.ShowError(LocalizationService.Get("Update_Failed"));
         }
     }
 

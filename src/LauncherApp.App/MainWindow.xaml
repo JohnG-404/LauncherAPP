@@ -322,6 +322,14 @@
                 </Border.Style>
                 <DockPanel>
                     <ui:Button
+                        x:Name="NoticeClose"
+                        Margin="16,0,0,0"
+                        VerticalAlignment="Center"
+                        Command="{Binding CloseNoticeCommand}"
+                        Content="{DynamicResource Dialog_Close}"
+                        DockPanel.Dock="Right"
+                        Visibility="{Binding IsErrorNotice, Converter={StaticResource BoolToVisibility}}" />
+                    <ui:Button
                         x:Name="NoticeButton"
                         Margin="16,0,0,0"
                         VerticalAlignment="Center"

@@ -44,6 +44,8 @@ public sealed class LibraryStore : ObservableObject
     private string? _notice;
     private string? _noticeActionLabel;
     private Action? _noticeAction;
+    private string? _error;
+    private bool _isErrorNotice;
     private string? _downloadText;
     private int _downloadPercent;
 
@@ -61,6 +63,7 @@ public sealed class LibraryStore : ObservableObject
             ClearNotice();
             action?.Invoke();
         });
+        CloseNoticeCommand = new CommunityToolkit.Mvvm.Input.RelayCommand(CloseError);
     }
 
     public static LibraryStore Instance { get; } = new();
@@ -119,6 +122,15 @@ public sealed class LibraryStore : ObservableObject
 
     public System.Windows.Input.ICommand NoticeCommand { get; }
 
+    /// <summary>O aviso na tela é de um erro: não some sozinho e tem um botão de fechar.</summary>
+    public bool IsErrorNotice
+    {
+        get => _isErrorNotice;
+        private set => SetProperty(ref _isErrorNotice, value);
+    }
+
+    public System.Windows.Input.ICommand CloseNoticeCommand { get; }
+
     /// <summary>Andamento do download da atualização, à parte dos avisos: fica até terminar.</summary>
     public string? DownloadText
     {
@@ -141,6 +153,7 @@ public sealed class LibraryStore : ObservableObject
     public void ShowNotice(string text, string? actionLabel = null, Action? action = null, TimeSpan? time = null)
     {
         Notice = text;
+        IsErrorNotice = false;
         NoticeActionLabel = actionLabel;
         _noticeAction = action;
         _noticeTimer.Stop();
@@ -148,13 +161,41 @@ public sealed class LibraryStore : ObservableObject
         _noticeTimer.Start();
     }
 
+    /// <summary>Um erro fica na tela até ser fechado. Um aviso curto pode passar por cima, e o erro volta depois dele.</summary>
+    public void ShowError(string text)
+    {
+        _error = text;
+        ClearNotice();
+    }
+
+    /// <summary>Fecha o erro, se houver um.</summary>
+    /// <returns>False se não havia erro.</returns>
+    public bool DismissError()
+    {
+        if (_error is null)
+        {
+            return false;
+        }
+
+        CloseError();
+        return true;
+    }
+
+    private void CloseError()
+    {
+        _error = null;
+        if (IsErrorNotice)
+        {
+            ClearNotice();
+        }
+    }
+
     /// <summary>Tira um aviso que deixou de fazer sentido, se for ele que ainda está na tela.</summary>
     public void CloseNotice(string text)
     {
         if (Notice == text)
         {
-            _noticeTimer.Stop();
-            Notice = null;
+            ClearNotice();
         }
     }
 
@@ -165,10 +206,12 @@ public sealed class LibraryStore : ObservableObject
         DownloadPercent = percent;
     }
 
+    /// <summary>Tira o aviso da tela. Se um erro ainda não foi fechado, é ele que aparece.</summary>
     private void ClearNotice()
     {
         _noticeTimer.Stop();
-        Notice = null;
+        Notice = _error;
+        IsErrorNotice = _error is not null;
         NoticeActionLabel = null;
         _noticeAction = null;
     }
@@ -341,6 +384,9 @@ public sealed class LibraryStore : ObservableObject
 
     /// <summary>Guarda até quando estes jogos foram vistos rodando.</summary>
     public void TouchSessions(IReadOnlyCollection<string> keys) => TryWrite(() => _repository.TouchSessions(keys, DateTimeOffset.Now));
+
+    /// <summary>Desconta de uma partida o tempo em que o PC ficou suspenso.</summary>
+    public void MoveSession(string key, DateTimeOffset startedAt, DateTimeOffset now) => TryWrite(() => _repository.MoveSession(key, startedAt, now));
 
     /// <summary>Chamado de fora da thread da interface (fim de uma sessão de jogo).</summary>
     public Task EndSessionAsync(string key, DateTimeOffset startedAt, DateTimeOffset endedAt) =>

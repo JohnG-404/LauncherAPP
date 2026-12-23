@@ -95,6 +95,12 @@ public class VdfAndSteamTests
     }
 
     [Fact]
+    public void Known_steam_software_is_an_app()
+    {
+        Assert.Equal(AppKind.App, SteamLibraryReader.ParseAppManifest(Cs2Manifest.Replace("\"730\"", "\"431960\""), "/lib")!.Kind);
+    }
+
+    [Fact]
     public void Skips_redistributables_and_unfinished_downloads()
     {
         Assert.Null(SteamLibraryReader.ParseAppManifest(Cs2Manifest.Replace("\"730\"", "\"228980\""), "/lib"));

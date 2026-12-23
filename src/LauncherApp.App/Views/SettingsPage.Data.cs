@@ -34,7 +34,7 @@ public partial class SettingsPage
         }
         catch (Exception ex) when (IsFileError(ex))
         {
-            _store.ShowNotice(LocalizationService.Format("Backup_Failed", ex.Message));
+            _store.ShowError(LocalizationService.Format("Backup_Failed", ex.Message));
         }
         finally
         {
@@ -71,11 +71,11 @@ public partial class SettingsPage
         }
         catch (BackupException ex)
         {
-            _store.ShowNotice(LocalizationService.Get("Restore_" + ex.Problem));
+            _store.ShowError(LocalizationService.Get("Restore_" + ex.Problem));
         }
         catch (Exception ex) when (IsFileError(ex))
         {
-            _store.ShowNotice(LocalizationService.Format("Restore_Failed", ex.Message));
+            _store.ShowError(LocalizationService.Format("Restore_Failed", ex.Message));
         }
         finally
         {
@@ -104,7 +104,7 @@ public partial class SettingsPage
         }
         catch (Exception ex) when (IsFileError(ex))
         {
-            _store.ShowNotice(LocalizationService.Format("Status_Error", ex.Message));
+            _store.ShowError(LocalizationService.Format("Status_Error", ex.Message));
         }
         finally
         {

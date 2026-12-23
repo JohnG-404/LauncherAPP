@@ -34,6 +34,21 @@ public class MergerTests
     }
 
     [Fact]
+    public void Shortcut_without_the_publisher_name_is_the_same_program_and_gives_the_exe()
+    {
+        const string exe = @"C:\Program Files\Microsoft OneDrive\OneDrive.exe";
+        var merged = LibraryMerger.Merge(
+        [
+            E(AppSource.Registry, "OneDriveSetup.exe", "Microsoft OneDrive") with { Publisher = "Microsoft Corporation" },
+            E(AppSource.StartMenu, exe.ToLowerInvariant(), "OneDrive", dir: @"C:\Program Files\Microsoft OneDrive", exe: exe),
+        ]);
+
+        var entry = Assert.Single(merged);
+        Assert.Equal(AppSource.Registry, entry.Source);
+        Assert.Equal(exe, entry.ExePath);
+    }
+
+    [Fact]
     public void Broad_folders_do_not_swallow_other_programs()
     {
         var merged = LibraryMerger.Merge(

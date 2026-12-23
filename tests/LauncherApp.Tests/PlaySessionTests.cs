@@ -59,6 +59,38 @@ public class PlaySessionTests
         Assert.Equal(TimeSpan.Zero, repo.GetAll().Single().PlayTime);
     }
 
+    [Fact]
+    public void Time_with_the_pc_asleep_does_not_count()
+    {
+        using var temp = new TempDir();
+        var repo = Library(temp);
+        repo.StartSession("steam:1", Start);
+        var clock = new PlayClock(Start, Start);
+        var now = Start;
+        for (var i = 0; i < 60; i++) // 10 minutos de jogo
+        {
+            Assert.False(clock.Tick(now += TimeSpan.FromSeconds(10)));
+        }
+
+        Assert.True(clock.Tick(now += TimeSpan.FromHours(8)));
+        repo.MoveSession("steam:1", clock.StartedAt, now);
+        Assert.Equal(new PlaySession("steam:1", Start.AddHours(8), now), repo.GetOpenSessions().Single());
+
+        Assert.False(clock.Tick(now += TimeSpan.FromSeconds(20)));
+        repo.EndSession("steam:1", clock.StartedAt, now, Minimum);
+        Assert.Equal(new TimeSpan(0, 10, 20), repo.GetAll().Single().PlayTime);
+    }
+
+    [Fact]
+    public void Clock_set_back_does_not_lose_time()
+    {
+        var clock = new PlayClock(Start, Start.AddMinutes(5));
+
+        Assert.True(clock.Tick(Start.AddMinutes(5).AddHours(-1)));
+
+        Assert.Equal(TimeSpan.FromMinutes(5), Start.AddMinutes(5).AddHours(-1) - clock.StartedAt);
+    }
+
     [Theory]
     [InlineData(-5, true)] // já rodava quando o app fechou: é a mesma partida
     [InlineData(40, false)] // o jogo foi aberto de novo depois: é outra

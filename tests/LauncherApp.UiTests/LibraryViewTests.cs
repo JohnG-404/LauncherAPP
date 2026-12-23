@@ -29,6 +29,23 @@ public class LibraryViewTests
     }
 
     [UiFact]
+    public void An_error_stays_until_it_is_closed()
+    {
+        using var app = new AppSession();
+        app.Seed("Alfa", "Beta"); // os executáveis não existem
+        app.Start();
+
+        FocusCard(app, "Alfa");
+        Keyboard.Type(VirtualKeyShort.ENTER);
+        var close = app.Find("NoticeClose");
+        Thread.Sleep(TimeSpan.FromSeconds(8)); // um aviso comum some em 6
+        Assert.NotNull(app.Main.FindFirstDescendant("NoticeClose"));
+
+        close.AsButton().Invoke();
+        app.Until(() => app.Main.FindFirstDescendant("NoticeClose") is null, "o erro sair da tela");
+    }
+
+    [UiFact]
     public void Arrows_move_between_covers_and_enter_opens_the_app_which_goes_to_recents()
     {
         using var app = new AppSession();

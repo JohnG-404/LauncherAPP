@@ -11,7 +11,7 @@ public sealed record ProcessCommand(string FileName, string Arguments = "", bool
 /// Decide como executar cada ação de um item, sem executar nada. A execução fica no app,
 /// e estas regras ficam testáveis.
 /// </summary>
-public static class LaunchPlan
+public static partial class LaunchPlan
 {
     /// <param name="elevate">Executar como administrador. Não vale para links (steam://...), que o launcher abre.</param>
     public static ProcessCommand? Open(AppEntry entry, string? launchArgs = null, bool elevate = false)
@@ -41,10 +41,10 @@ public static class LaunchPlan
     {
         if (!string.IsNullOrWhiteSpace(entry.ExePath))
         {
-            return new ProcessCommand("explorer.exe", $"/select,\"{entry.ExePath}\"", UseShell: false);
+            return new ProcessCommand("explorer.exe", $"/select,\"{Backslashes(entry.ExePath)}\"", UseShell: false);
         }
 
-        return string.IsNullOrWhiteSpace(entry.InstallPath) ? null : new ProcessCommand("explorer.exe", $"\"{entry.InstallPath.TrimEnd('\\')}\"", UseShell: false);
+        return string.IsNullOrWhiteSpace(entry.InstallPath) ? null : new ProcessCommand("explorer.exe", $"\"{Backslashes(entry.InstallPath).TrimEnd('\\')}\"", UseShell: false);
     }
 
     public static ProcessCommand? OpenInOrigin(AppEntry entry) =>
@@ -123,9 +123,16 @@ public static class LaunchPlan
         return dir.EndsWith(':') ? dir + "\\" : dir; // "D:" sozinho é a pasta atual do disco, não a raiz
     }
 
+    /// <summary>A Epic e a Riot gravam caminhos com "/", e o Explorer só entende "\".</summary>
+    private static string Backslashes(string path) => path.Replace('/', '\\');
+
+    /// <summary>Só quando o texto começa pelo link: a Ubisoft grava "C:\upc.exe" uplay://uninstall/635, que é um programa com argumento.</summary>
     private static bool IsUri(string text) =>
-        text.Contains("://", StringComparison.Ordinal) || text.StartsWith("shell:", StringComparison.OrdinalIgnoreCase)
+        LinkStart().IsMatch(text) || text.StartsWith("shell:", StringComparison.OrdinalIgnoreCase)
         || text.StartsWith("ms-windows-store:", StringComparison.OrdinalIgnoreCase);
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"^\s*[a-z][a-z0-9+.\-]+://", System.Text.RegularExpressions.RegexOptions.IgnoreCase)]
+    private static partial System.Text.RegularExpressions.Regex LinkStart();
 
     private static string Join(string a, string? b) =>
         string.IsNullOrWhiteSpace(b) ? a : string.IsNullOrWhiteSpace(a) ? b.Trim() : a + " " + b.Trim();

@@ -28,7 +28,12 @@ public static class ActionRunner
         }
     }
 
-    public static void OpenFolder(AppItemViewModel item) => Run(LaunchPlan.OpenFolder(item.Item.Entry), item.Name, out _);
+    public static void OpenFolder(AppItemViewModel item)
+    {
+        // Um executável que mudou de lugar faria o Explorer abrir outra pasta: sem ele, abre a pasta do programa.
+        var entry = item.Item.Entry;
+        Run(LaunchPlan.OpenFolder(File.Exists(entry.ExePath) || entry.InstallPath is null ? entry : entry with { ExePath = null }), item.Name, out _);
+    }
 
     public static void OpenInOrigin(AppItemViewModel item) => Run(LaunchPlan.OpenInOrigin(item.Item.Entry), item.Name, out _);
 
@@ -50,13 +55,13 @@ public static class ActionRunner
                 var error = await StoreUninstaller.RemoveAsync(raw[5..]);
                 if (error is not null)
                 {
-                    store.ShowNotice(LocalizationService.Format("Notice_UninstallFailed", item.Name, error));
+                    store.ShowError(LocalizationService.Format("Notice_UninstallFailed", item.Name, error));
                     return;
                 }
             }
             catch (Exception ex) when (ex is UnauthorizedAccessException or System.Runtime.InteropServices.COMException)
             {
-                store.ShowNotice(LocalizationService.Format("Notice_UninstallFailed", item.Name, ex.Message));
+                store.ShowError(LocalizationService.Format("Notice_UninstallFailed", item.Name, ex.Message));
                 return;
             }
 
@@ -90,6 +95,8 @@ public static class ActionRunner
             return;
         }
 
+        // Quem desinstala pode ser um launcher que continua aberto (Ubisoft, Riot): a volta à janela também reescaneia.
+        store.PendingRescan = true;
         try
         {
             await process.WaitForExitAsync();
@@ -112,9 +119,10 @@ public static class ActionRunner
     private static bool Run(ProcessCommand? command, string name, out Process? process)
     {
         process = null;
+        LibraryStore.Instance.DismissError(); // nova tentativa: o erro da anterior não vale mais
         if (command is null)
         {
-            LibraryStore.Instance.ShowNotice(LocalizationService.Format("Notice_NothingToRun", name));
+            LibraryStore.Instance.ShowError(LocalizationService.Format("Notice_NothingToRun", name));
             return false;
         }
 
@@ -147,7 +155,7 @@ public static class ActionRunner
         }
         catch (Exception ex) when (ex is Win32Exception or InvalidOperationException or FileNotFoundException)
         {
-            LibraryStore.Instance.ShowNotice(LocalizationService.Format("Notice_OpenFailed", name, ex.Message));
+            LibraryStore.Instance.ShowError(LocalizationService.Format("Notice_OpenFailed", name, ex.Message));
             return false;
         }
     }
@@ -166,7 +174,7 @@ public static class ActionRunner
         }
         catch (Win32Exception ex)
         {
-            LibraryStore.Instance.ShowNotice(LocalizationService.Format("Notice_OpenFailed", name, ex.Message));
+            LibraryStore.Instance.ShowError(LocalizationService.Format("Notice_OpenFailed", name, ex.Message));
             return false;
         }
     }
