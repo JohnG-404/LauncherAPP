@@ -96,6 +96,7 @@ jobs:
 
       # Instala do zero, como o WinGet; por cima da última versão publicada, como quem já usa o app, e depois aplica a atualização pequena.
       - name: Testar os instaladores
+        timeout-minutes: 10
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
