@@ -1,8 +1,8 @@
 # Atualização automática
 
-Ao abrir e uma vez por dia enquanto está aberto, o app consulta a última release deste repositório no GitHub. Se houver uma
-versão nova, ele pergunta antes de baixar. Depois do seu sim, baixa o instalador mostrando o andamento, confere o arquivo,
-atualiza e abre de novo. A consulta pode ser desligada em Configurações.
+Ao abrir e de hora em hora enquanto está aberto, inclusive na bandeja, o app consulta a última release deste repositório no
+GitHub. Se houver uma versão nova, ele avisa e pergunta antes de baixar. Depois do seu sim, baixa o instalador mostrando o
+andamento, confere o arquivo, atualiza e abre de novo. A consulta pode ser desligada em Configurações.
 
 ## O que é conferido
 

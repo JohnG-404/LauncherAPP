@@ -243,7 +243,7 @@
     <sys:String x:Key="Settings_Hotkey">Shortcut to show the app</sys:String>
     <sys:String x:Key="Settings_HotkeyHint">Works from anywhere. E.g. Ctrl+Alt+L. Leave empty to turn off.</sys:String>
     <sys:String x:Key="Settings_HotkeyInvalid">Use Ctrl, Alt or Win with a key. E.g. Ctrl+Alt+L.</sys:String>
-    <sys:String x:Key="Settings_CheckUpdates">Check for updates on startup and once a day</sys:String>
+    <sys:String x:Key="Settings_CheckUpdates">Check for updates on startup and every hour</sys:String>
     <sys:String x:Key="Settings_CheckNow">Check now</sys:String>
     <sys:String x:Key="Update_Checking">Checking...</sys:String>
     <sys:String x:Key="Update_UpToDate">You have the latest version ({0}).</sys:String>

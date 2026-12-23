@@ -243,7 +243,7 @@
     <sys:String x:Key="Settings_Hotkey">Atalho para mostrar o app</sys:String>
     <sys:String x:Key="Settings_HotkeyHint">Funciona de qualquer lugar. Ex.: Ctrl+Alt+L. Deixe vazio para desligar.</sys:String>
     <sys:String x:Key="Settings_HotkeyInvalid">Use Ctrl, Alt ou Win com uma tecla. Ex.: Ctrl+Alt+L.</sys:String>
-    <sys:String x:Key="Settings_CheckUpdates">Procurar atualizações ao abrir e uma vez por dia</sys:String>
+    <sys:String x:Key="Settings_CheckUpdates">Procurar atualizações ao abrir e de hora em hora</sys:String>
     <sys:String x:Key="Settings_CheckNow">Procurar agora</sys:String>
     <sys:String x:Key="Update_Checking">Procurando...</sys:String>
     <sys:String x:Key="Update_UpToDate">Você está na versão mais nova ({0}).</sys:String>
