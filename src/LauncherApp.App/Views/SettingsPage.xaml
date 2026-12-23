@@ -194,6 +194,33 @@
                 </StackPanel>
             </Border>
 
+            <!--  Controle  -->
+            <TextBlock Style="{StaticResource SectionTitle}" Text="{DynamicResource Settings_Controller}" />
+            <TextBlock Style="{StaticResource Hint}" Text="{DynamicResource Settings_ControllerHint}" />
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <CheckBox
+                        x:Name="UseGamepad"
+                        Checked="OnSystemOption"
+                        Content="{DynamicResource Settings_UseGamepad}"
+                        Foreground="{DynamicResource Theme.Ink}"
+                        Unchecked="OnSystemOption" />
+                    <CheckBox
+                        x:Name="StartInControllerMode"
+                        Margin="0,8,0,0"
+                        Checked="OnSystemOption"
+                        Content="{DynamicResource Settings_StartInController}"
+                        Foreground="{DynamicResource Theme.Ink}"
+                        Unchecked="OnSystemOption" />
+                    <ui:Button
+                        x:Name="ControllerModeButton"
+                        Margin="0,12,0,4"
+                        Click="OnControllerMode"
+                        Content="{DynamicResource Controller_Toggle}"
+                        Icon="{ui:SymbolIcon XboxController24}" />
+                </StackPanel>
+            </Border>
+
             <!--  Backup  -->
             <TextBlock Style="{StaticResource SectionTitle}" Text="{DynamicResource Settings_Backup}" />
             <TextBlock Style="{StaticResource Hint}" Text="{DynamicResource Settings_BackupHint}" />

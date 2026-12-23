@@ -148,6 +148,16 @@ public sealed class LibraryStore : ObservableObject
         _noticeTimer.Start();
     }
 
+    /// <summary>Tira um aviso que deixou de fazer sentido, se for ele que ainda está na tela.</summary>
+    public void CloseNotice(string text)
+    {
+        if (Notice == text)
+        {
+            _noticeTimer.Stop();
+            Notice = null;
+        }
+    }
+
     /// <summary>Mostra o andamento do download; null tira da tela.</summary>
     public void ShowDownload(string? text, int percent = 0)
     {

@@ -60,7 +60,7 @@ public partial class MainWindow : FluentWindow
 
         StateChanged += (_, _) =>
         {
-            if (WindowState != WindowState.Minimized)
+            if (WindowState != WindowState.Minimized && !ControllerMode.IsOn)
             {
                 _openState = WindowState;
             }
@@ -108,6 +108,7 @@ public partial class MainWindow : FluentWindow
             _ = CheckUpdatesAsync(opening: true);
             _updateTimer.Tick += (_, _) => _ = CheckUpdatesAsync(opening: false);
             _updateTimer.Start();
+            StartGamepad();
             _watcher.Start(() => IsVisible && WindowState != WindowState.Minimized);
             await LibraryStore.Instance.StartAsync();
         };
@@ -134,7 +135,7 @@ public partial class MainWindow : FluentWindow
         Show();
         if (WindowState == WindowState.Minimized)
         {
-            WindowState = _openState;
+            WindowState = ControllerMode.IsOn ? WindowState.Maximized : _openState;
         }
 
         Activate();
@@ -182,7 +183,7 @@ public partial class MainWindow : FluentWindow
     /// <summary>Guarda a posição antes de esconder ou fechar. Já escondida, vale a que foi guardada ao esconder.</summary>
     private void SavePlacement()
     {
-        if (!IsVisible || RestoreBounds is not { IsEmpty: false } r)
+        if (!IsVisible || ControllerMode.IsOn || RestoreBounds is not { IsEmpty: false } r)
         {
             return;
         }
@@ -364,6 +365,7 @@ public partial class MainWindow : FluentWindow
             : _library ??= CreateLibrary();
         ContentFrame.Navigate(page);
         ApplyLayout();
+        BuildHints();
     }
 
     private LibraryPage CreateLibrary()
@@ -386,7 +388,7 @@ public partial class MainWindow : FluentWindow
     /// </summary>
     private void ApplyLayout()
     {
-        var onTop = App.Settings.Current.Appearance.Layout == Core.Library.LibraryLayout.Palco;
+        var onTop = ControllerMode.Layout == Core.Library.LibraryLayout.Palco;
         var overArt = LibraryNav.IsChecked == true && _library?.ViewModel is { IsStage: true, HasSelection: true };
         StageBackdrop.Visibility = overArt ? Visibility.Visible : Visibility.Collapsed;
         TitleBackdrop.Opacity = RailBackdrop.Opacity = overArt ? 0 : 1;

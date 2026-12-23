@@ -3,8 +3,12 @@ using System.Text.Json;
 
 namespace LauncherApp.Core.Updates;
 
-/// <summary>Uma versão nova publicada: número, instalador, o arquivo com o SHA-256 dele e a página com as novidades.</summary>
-public sealed record UpdateInfo(Version Version, string SetupUrl, string PageUrl, string HashUrl);
+/// <summary>Um instalador publicado e o arquivo com o SHA-256 dele.</summary>
+public sealed record UpdatePackage(string Url, string HashUrl);
+
+/// <summary>Uma versão nova publicada: número, instalador completo e a página com as novidades.</summary>
+/// <param name="Small">Instalador só com os arquivos do app, quando o .NET instalado é o mesmo da versão nova.</param>
+public sealed record UpdateInfo(Version Version, UpdatePackage Full, string PageUrl, UpdatePackage? Small = null);
 
 /// <summary>Lê a última release do GitHub e diz se ela é mais nova que a instalada.</summary>
 public static class UpdateCheck
@@ -12,7 +16,11 @@ public static class UpdateCheck
     public const string LatestReleaseApi = "https://api.github.com/repos/JohnG-404/LauncherAPP/releases/latest";
     private const string ReleaseAssetsPath = "/JohnG-404/LauncherAPP/releases/download/";
 
-    public static UpdateInfo? Parse(string json, Version current)
+    /// <summary>Arquivo na pasta do app com o código do .NET que veio no instalador (tools/split_publish.py).</summary>
+    public const string BaseIdFile = "base.id";
+
+    /// <param name="baseId">Conteúdo de <see cref="BaseIdFile"/>; null se a instalação não tem um.</param>
+    public static UpdateInfo? Parse(string json, Version current, string? baseId = null)
     {
         try
         {
@@ -36,30 +44,25 @@ public static class UpdateCheck
                 return null;
             }
 
-            string? setup = null, setupName = null;
-            var hashes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            var files = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             foreach (var asset in assets.EnumerateArray())
             {
                 var name = asset.TryGetProperty("name", out var n) ? n.GetString() ?? "" : "";
                 var url = asset.TryGetProperty("browser_download_url", out var u) ? u.GetString() : null;
-                if (url is null || !IsReleaseAsset(url))
+                if (url is not null && IsReleaseAsset(url))
                 {
-                    continue;
-                }
-
-                if (name.EndsWith("-setup.exe", StringComparison.OrdinalIgnoreCase))
-                {
-                    setup = url;
-                    setupName = name;
-                }
-                else if (name.EndsWith("-setup.exe.sha256", StringComparison.OrdinalIgnoreCase))
-                {
-                    hashes[name] = url;
+                    files[name] = url;
                 }
             }
 
+            var small = string.IsNullOrWhiteSpace(baseId) ? null : Find($"-update-{baseId.Trim()}.exe");
+            return Find("-setup.exe") is { } full ? new UpdateInfo(version, full, page, small) : null;
+
             // Sem o SHA-256 publicado não dá para conferir o instalador baixado: não oferece.
-            return setup is not null && hashes.TryGetValue(setupName + ".sha256", out var hash) ? new UpdateInfo(version, setup, page, hash) : null;
+            UpdatePackage? Find(string ending) =>
+                files.Keys.FirstOrDefault(n => n.EndsWith(ending, StringComparison.OrdinalIgnoreCase)) is { } name && files.TryGetValue(name + ".sha256", out var hash)
+                    ? new UpdatePackage(files[name], hash)
+                    : null;
         }
         catch (JsonException)
         {

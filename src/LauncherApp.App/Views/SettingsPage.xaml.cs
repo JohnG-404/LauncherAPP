@@ -36,6 +36,8 @@ public partial class SettingsPage : Page
         StartWithWindows.IsChecked = StartupRegistration.IsEnabled();
         HotkeyBox.Text = settings.Hotkey;
         CheckUpdates.IsChecked = settings.CheckUpdates;
+        UseGamepad.IsChecked = settings.UseGamepad;
+        StartInControllerMode.IsChecked = settings.StartInControllerMode;
 
         _store.Reloaded += (_, _) => Refresh();
         _store.PropertyChanged += (_, e) =>
@@ -202,8 +204,12 @@ public partial class SettingsPage : Page
             CloseToTray = CloseToTray.IsChecked == true,
             StartWithWindows = StartWithWindows.IsChecked == true,
             CheckUpdates = CheckUpdates.IsChecked == true,
+            UseGamepad = UseGamepad.IsChecked == true,
+            StartInControllerMode = StartInControllerMode.IsChecked == true,
         });
     }
+
+    private void OnControllerMode(object sender, RoutedEventArgs e) => (Window.GetWindow(this) as MainWindow)?.ToggleControllerMode();
 
     private void OnSteamGridKey(object sender, RoutedEventArgs e)
     {

@@ -100,6 +100,37 @@ public sealed class AppSession : IDisposable
         File.WriteAllText(file, JsonSerializer.Serialize(settings));
     }
 
+    /// <summary>Liga um controle de mentira: o app lê os botões deste arquivo quando a pasta de dados é a do teste.</summary>
+    public void ConnectGamepad() => File.WriteAllText(GamepadFile, "None");
+
+    /// <summary>Aperta e solta um botão do controle, pelo nome em GamepadButtons.</summary>
+    public void Press(string button, int times = 1)
+    {
+        for (var i = 0; i < times; i++)
+        {
+            foreach (var state in new[] { button, "None" })
+            {
+                // O app pode estar lendo o arquivo bem nesta hora.
+                Retry.WhileException(() => File.WriteAllText(GamepadFile, state), TimeSpan.FromSeconds(5), TimeSpan.FromMilliseconds(5), throwOnTimeout: true);
+                Thread.Sleep(130);
+            }
+        }
+    }
+
+    private string GamepadFile => Path.Combine(DataDir, "gamepad.txt");
+
+    /// <summary>Guarda uma imagem da tela em LAUNCHERAPP_SHOTS, para conferir o visual depois; sem a variável, não faz nada.</summary>
+    public static void Shot(string name)
+    {
+        if (Environment.GetEnvironmentVariable("LAUNCHERAPP_SHOTS") is { Length: > 0 } folder)
+        {
+            Thread.Sleep(600); // animações
+            Directory.CreateDirectory(folder);
+            using var image = FlaUI.Core.Capturing.Capture.Screen();
+            image.ToFile(Path.Combine(folder, name + ".png"));
+        }
+    }
+
     /// <summary>Fecha pela janela, como o usuário, e espera o processo sair.</summary>
     public void CloseApp()
     {

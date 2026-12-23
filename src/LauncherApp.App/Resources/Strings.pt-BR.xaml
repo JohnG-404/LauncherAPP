@@ -413,4 +413,32 @@
     <sys:String x:Key="Restore_Newer">Este backup é de uma versão mais nova do LauncherAPP. Atualize o app e tente de novo.</sys:String>
     <sys:String x:Key="Restore_Failed">Não foi possível restaurar o backup: {0}</sys:String>
     <sys:String x:Key="Restore_Done">Backup restaurado.</sys:String>
+
+    <!--  Controle e modo controle  -->
+    <sys:String x:Key="Settings_Controller">Controle</sys:String>
+    <sys:String x:Key="Settings_ControllerHint">Com um controle de Xbox ou PlayStation ligado, as direções andam pela tela, A (✕) abre e B (○) volta. O modo controle deixa tudo maior, em tela cheia, para usar de longe. Ele abre com o botão Menu (Options) ou F11.</sys:String>
+    <sys:String x:Key="Settings_UseGamepad">Usar o controle no LauncherAPP</sys:String>
+    <sys:String x:Key="Settings_StartInController">Abrir direto no modo controle</sys:String>
+    <sys:String x:Key="Controller_Toggle">Entrar ou sair do modo controle</sys:String>
+    <sys:String x:Key="Controller_Enter">Modo controle</sys:String>
+    <sys:String x:Key="Controller_Exit">Sair do modo controle</sys:String>
+    <sys:String x:Key="Notice_Gamepad">Controle conectado. Aperte {0} para usar em tela cheia.</sys:String>
+    <sys:String x:Key="Notice_Favorited">{0} entrou nos favoritos.</sys:String>
+    <sys:String x:Key="Notice_Unfavorited">{0} saiu dos favoritos.</sys:String>
+    <sys:String x:Key="Search_Title">Buscar</sys:String>
+    <sys:String x:Key="Hint_Open">Abrir</sys:String>
+    <sys:String x:Key="Hint_Choose">Escolher</sys:String>
+    <sys:String x:Key="Hint_Back">Voltar</sys:String>
+    <sys:String x:Key="Hint_Options">Opções</sys:String>
+    <sys:String x:Key="Hint_Favorite">Favoritar</sys:String>
+    <sys:String x:Key="Hint_Filter">Filtrar</sys:String>
+    <sys:String x:Key="Hint_Section">Trocar de página</sys:String>
+    <sys:String x:Key="Hint_Search">Buscar</sys:String>
+    <sys:String x:Key="Keyboard_Hint">{0} apaga · {1} conclui</sys:String>
+    <sys:String x:Key="Keyboard_Title">Escrever</sys:String>
+    <sys:String x:Key="Keyboard_Upper">Maiúsculas</sys:String>
+    <sys:String x:Key="Keyboard_Space">Espaço</sys:String>
+    <sys:String x:Key="Keyboard_Erase">Apagar</sys:String>
+    <sys:String x:Key="Keyboard_Clear">Limpar</sys:String>
+    <sys:String x:Key="Keyboard_Done">Pronto</sys:String>
 </ResourceDictionary>

@@ -41,6 +41,15 @@ public sealed record AppSettings
     /// <summary>Procura versão nova no GitHub ao abrir e, com o app aberto, uma vez por dia.</summary>
     public bool CheckUpdates { get; init; } = true;
 
+    /// <summary>Lê o controle de videogame enquanto a janela está em uso.</summary>
+    public bool UseGamepad { get; init; } = true;
+
+    /// <summary>Abre direto no modo controle, em tela cheia.</summary>
+    public bool StartInControllerMode { get; init; }
+
+    /// <summary>O aviso de que existe um modo controle já apareceu.</summary>
+    public bool GamepadTipShown { get; init; }
+
     /// <summary>Onde a janela estava ao fechar; null na primeira vez (abre no centro).</summary>
     public WindowSettings? Window { get; init; }
 

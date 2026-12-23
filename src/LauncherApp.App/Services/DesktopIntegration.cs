@@ -271,7 +271,7 @@ public static class Updater
         {
             using var timeout = new CancellationTokenSource(CheckTimeout);
             var json = await Http.GetStringAsync(UpdateCheck.LatestReleaseApi, timeout.Token);
-            return new UpdateCheckResult(UpdateCheck.Parse(json, Current));
+            return new UpdateCheckResult(UpdateCheck.Parse(json, Current, BaseId()));
         }
         catch (HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.NotFound)
         {
@@ -286,20 +286,40 @@ public static class Updater
     /// <summary>Sem receber nada por este tempo, o download desiste em vez de ficar parado para sempre.</summary>
     private static readonly TimeSpan StallTimeout = TimeSpan.FromSeconds(60);
 
-    /// <summary>Baixa o instalador e o executa; o instalador fecha o app, atualiza e abre de novo.</summary>
+    /// <summary>O .NET que veio com esta instalação. Null em versões anteriores à 1.7 e no app compilado à mão.</summary>
+    private static string? BaseId()
+    {
+        try
+        {
+            var file = Path.Combine(AppContext.BaseDirectory, UpdateCheck.BaseIdFile);
+            return File.Exists(file) ? File.ReadAllText(file) : null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return null; // sem saber, baixa o instalador completo
+        }
+    }
+
+    /// <summary>
+    /// Baixa o instalador e o executa; o instalador fecha o app, atualiza e abre de novo. Se o pequeno não vier inteiro,
+    /// tenta o completo.
+    /// </summary>
     /// <param name="progress">Bytes baixados e o total (null se o servidor não informa).</param>
-    public static async Task<bool> InstallAsync(UpdateInfo update, IProgress<(long Done, long? Total)>? progress = null)
+    public static async Task<bool> InstallAsync(UpdateInfo update, IProgress<(long Done, long? Total)>? progress = null) =>
+        update.Small is { } small && await InstallAsync(small, update.Version, progress) || await InstallAsync(update.Full, update.Version, progress);
+
+    private static async Task<bool> InstallAsync(UpdatePackage package, Version version, IProgress<(long Done, long? Total)>? progress)
     {
         try
         {
             // O instalador só roda se for exatamente o arquivo publicado na release (SHA-256 conferido).
-            if (UpdateCheck.ParseHash(await Http.GetStringAsync(update.HashUrl)) is not { } expected)
+            if (UpdateCheck.ParseHash(await Http.GetStringAsync(package.HashUrl)) is not { } expected)
             {
                 return false;
             }
 
-            var target = Path.Combine(Path.GetTempPath(), $"LauncherAPP-{update.Version}-setup.exe");
-            using (var response = await Http.GetAsync(update.SetupUrl, HttpCompletionOption.ResponseHeadersRead))
+            var target = Path.Combine(Path.GetTempPath(), $"LauncherAPP-{version}-setup.exe");
+            using (var response = await Http.GetAsync(package.Url, HttpCompletionOption.ResponseHeadersRead))
             {
                 response.EnsureSuccessStatusCode();
                 await using var file = File.Create(target);

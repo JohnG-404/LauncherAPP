@@ -23,3 +23,13 @@ jobs:
 
       - name: Testes
         run: dotnet test LauncherAPP.sln -c Release --no-build --verbosity normal
+        env:
+          LAUNCHERAPP_SHOTS: ${{ github.workspace }}\telas
+
+      # Imagens que os testes de tela guardam, para conferir o visual sem abrir o app.
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: telas
+          path: telas
+          if-no-files-found: ignore
