@@ -9,5 +9,7 @@
     <Company>LauncherAPP</Company>
     <Product>LauncherAPP</Product>
     <Version>1.6.1</Version>
+    <!-- A versão do produto fica só "x.y.z", sem o commit: a assinatura digital confere este valor. -->
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
   </PropertyGroup>
 </Project>

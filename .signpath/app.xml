@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- O app: só os arquivos compilados deste repositório. As DLLs de terceiros não entram.
+     É a configuração "app" do projeto no SignPath; ao mudar aqui, atualize lá (docs/assinatura.md). -->
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <parameters>
+    <parameter name="version" required="true" />
+  </parameters>
+  <zip-file>
+    <pe-file-set product-name="LauncherAPP" product-version="${version}">
+      <include path="LauncherAPP.exe" />
+      <include path="LauncherAPP.dll" min-matches="0" />
+      <include path="LauncherApp.*.dll" min-matches="0" max-matches="unbounded" />
+      <for-each>
+        <authenticode-sign />
+      </for-each>
+    </pe-file-set>
+  </zip-file>
+</artifact-configuration>
