@@ -6,7 +6,7 @@ O LauncherAPP não tem conta, anúncios nem telemetria. Este documento descreve 
 
 | Serviço | Para quê | O que é enviado | Quando |
 | --- | --- | --- | --- |
-| GitHub (`api.github.com`, `github.com`) | Procurar e baixar atualizações | A versão do app | Ao abrir e uma vez por dia com o app aberto, se a opção estiver ligada, ou em "Procurar agora". O download só ocorre depois do seu sim |
+| GitHub (`api.github.com`, `github.com`) | Procurar e baixar atualizações | A versão do app | Ao abrir e, com o app aberto, no máximo uma vez por hora, se a opção estiver ligada, ou em "Procurar agora". O download só ocorre depois do seu sim |
 | Steam (`store.steampowered.com` e servidores de imagem da Steam) | Capas de jogos | O número do jogo na Steam ou o nome do jogo, inclusive de jogos de outros launchers | Com "Baixar capas da internet" ligado, quando não há capa no computador |
 | SteamGridDB (`www.steamgriddb.com`) | Capas e ícones de jogos | O nome do jogo e a sua chave | Só se você informar uma chave |
 | Catálogo de logos Dashboard Icons (`cdn.jsdelivr.net`) | Ícones de aplicativos | O nome da logo, como `discord`. A lista de nomes vem dentro do app, então só há acesso quando a logo existe no catálogo | Com a busca de ícones ligada, quando o ícone do computador falta ou é ruim |
@@ -24,7 +24,7 @@ Em **Configurações**, desligue:
 
 - "Baixar capas da internet"
 - "Buscar ícones na internet quando o do PC é pequeno ou genérico"
-- "Procurar atualizações ao abrir e uma vez por dia"
+- "Procurar atualizações ao abrir e de hora em hora"
 
 As três opções vêm ligadas, e o primeiro escaneamento já pode fazer buscas. Com elas desligadas, o app só faz esses acessos
 quando você pede, em "Procurar agora" ou "Buscar ícone na internet".

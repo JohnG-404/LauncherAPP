@@ -18,9 +18,15 @@ public partial class MainWindow : FluentWindow
     private TrayIcon? _tray;
     private GlobalHotkey? _hotkey;
     private readonly LibraryWatcher _watcher = new();
-    private readonly System.Windows.Threading.DispatcherTimer _updateTimer = new() { Interval = TimeSpan.FromHours(1) };
-    private DateTimeOffset? _lastUpdateCheck;
-    private Version? _announcedUpdate;
+    private readonly System.Windows.Threading.DispatcherTimer _updateTimer = new() { Interval = Core.Updates.UpdateSchedule.Tick };
+    private readonly Core.Updates.UpdateSchedule _updateSchedule = new();
+
+    /// <summary>Versão que já abriu a pergunta nesta abertura do app: quem escolheu "Depois" não é avisado de novo.</summary>
+    private Version? _offeredUpdate;
+
+    /// <summary>Versão já avisada pelo balão da bandeja.</summary>
+    private Version? _trayUpdate;
+    private bool _checkingUpdates;
     private bool _updating;
     private bool _exiting;
     private bool _toldAboutTray;
@@ -82,6 +88,17 @@ public partial class MainWindow : FluentWindow
             {
                 _watcher.WindowActivated();
             }
+
+            // Achada com a janela minimizada, ou publicada enquanto o app estava aberto.
+            if (_pendingUpdate is { } update)
+            {
+                _pendingUpdate = null;
+                AnnounceUpdate(update);
+            }
+            else if (IsLoaded)
+            {
+                _ = CheckUpdatesAsync(opening: false); // a consulta da abertura é a do Loaded
+            }
         };
 
         Loaded += async (_, _) =>
@@ -110,6 +127,9 @@ public partial class MainWindow : FluentWindow
     /// <summary>Traz a janela para a frente (bandeja, atalho global ou outra cópia aberta).</summary>
     public void ShowFromBackground()
     {
+        // Antes de a janela ser ativada: aqui a pergunta aparece na hora, no lugar do aviso do rodapé.
+        var pending = _pendingUpdate;
+        _pendingUpdate = null;
         Show();
         if (WindowState == WindowState.Minimized)
         {
@@ -120,9 +140,8 @@ public partial class MainWindow : FluentWindow
         Topmost = true; // garante a frente mesmo com outro programa em foco
         Topmost = false;
         Focus();
-        if (_pendingUpdate is { } update)
+        if (pending is { } update)
         {
-            _pendingUpdate = null;
             OfferUpdate(update);
         }
     }
@@ -237,47 +256,59 @@ public partial class MainWindow : FluentWindow
     private void UpdatePaused() => MediaService.Instance.SetMinimized(!IsVisible || WindowState == WindowState.Minimized);
 
     /// <summary>
-    /// Ao abrir e, com o app aberto, uma vez por dia. Cada versão é avisada uma vez só por abertura. Fora da abertura o
-    /// aviso é o do rodapé: uma pergunta no meio da tela atrapalharia quem está usando.
+    /// Ao abrir, de hora em hora e ao voltar para a janela (no máximo uma consulta por hora). Fora da abertura o aviso é
+    /// o do rodapé: uma pergunta no meio da tela atrapalharia quem está usando.
     /// </summary>
     private async Task CheckUpdatesAsync(bool opening)
     {
         var now = DateTimeOffset.Now;
-        if (!App.Settings.Current.CheckUpdates || (_lastUpdateCheck is { } last && !Core.Library.RescanSchedule.IsOlder(last, now, TimeSpan.FromDays(1))))
+        if (_checkingUpdates || _updating || !App.Settings.Current.CheckUpdates || !_updateSchedule.IsDue(now))
         {
             return;
         }
 
-        var (found, failed) = await Updater.CheckAsync();
-        if (failed)
+        _checkingUpdates = true;
+        var result = new UpdateCheckResult(null, Failed: true);
+        try
         {
-            return; // tenta de novo daqui a uma hora
+            result = await Updater.CheckAsync();
+        }
+        finally
+        {
+            _checkingUpdates = false;
+            _updateSchedule.Checked(now, result.Failed);
         }
 
-        _lastUpdateCheck = now;
-        if (found is not { } update || update.Version == _announcedUpdate)
+        if (result.Update is not { } update || update.Version == _offeredUpdate)
         {
             return;
         }
 
-        _announcedUpdate = update.Version;
         if (IsVisible && opening)
         {
             OfferUpdate(update);
         }
         else if (IsVisible && WindowState != WindowState.Minimized)
         {
-            LibraryStore.Instance.ShowNotice(
-                LocalizationService.Format("Update_Available", update.Version.ToString(3)),
-                LocalizationService.Get("Update_See"),
-                () => OfferUpdate(update));
+            AnnounceUpdate(update);
         }
         else
         {
             _pendingUpdate = update;
-            _tray?.Notify(LocalizationService.Format("Update_Available", update.Version.ToString(3)));
+            if (_trayUpdate != update.Version)
+            {
+                _trayUpdate = update.Version;
+                _tray?.Notify(LocalizationService.Format("Update_Available", update.Version.ToString(3)));
+            }
         }
     }
+
+    /// <summary>Aviso no rodapé com o botão que abre a pergunta. Volta a cada consulta até a pergunta ser aberta.</summary>
+    private void AnnounceUpdate(Core.Updates.UpdateInfo update) => LibraryStore.Instance.ShowNotice(
+        LocalizationService.Format("Update_Available", update.Version.ToString(3)),
+        LocalizationService.Get("Update_See"),
+        () => OfferUpdate(update),
+        TimeSpan.FromSeconds(30));
 
     /// <summary>Pergunta se quer atualizar; sim baixa, roda o instalador e fecha o app.</summary>
     public async void OfferUpdate(Core.Updates.UpdateInfo update)
@@ -286,6 +317,8 @@ public partial class MainWindow : FluentWindow
         {
             return; // já está baixando
         }
+
+        _offeredUpdate = update.Version;
 
         var body = new System.Windows.Controls.TextBlock
         {

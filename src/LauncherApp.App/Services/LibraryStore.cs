@@ -136,13 +136,13 @@ public sealed class LibraryStore : ObservableObject
     public IReadOnlyList<SourceScanReport> LastReports { get; private set; } = [];
 
     /// <param name="actionLabel">Texto do botão ao lado do aviso, com <paramref name="action"/>.</param>
-    public void ShowNotice(string text, string? actionLabel = null, Action? action = null)
+    public void ShowNotice(string text, string? actionLabel = null, Action? action = null, TimeSpan? time = null)
     {
         Notice = text;
         NoticeActionLabel = actionLabel;
         _noticeAction = action;
         _noticeTimer.Stop();
-        _noticeTimer.Interval = action is null ? NoticeTime : NoticeTimeWithAction;
+        _noticeTimer.Interval = time ?? (action is null ? NoticeTime : NoticeTimeWithAction);
         _noticeTimer.Start();
     }
 
