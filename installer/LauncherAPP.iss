@@ -91,7 +91,7 @@ Name: "{userdesktop}\LauncherAPP"; Filename: "{app}\LauncherAPP.exe"; Tasks: des
 Filename: "{app}\LauncherAPP.exe"; Description: "{cm:LaunchProgram,LauncherAPP}"; Flags: nowait postinstall skipifsilent
 ; Atualização automática: o app roda este instalador com /SILENT /RESTARTAPPLICATIONS; ao terminar, abre o app de novo.
 ; Outras instalações silenciosas, como a do WinGet, não abrem o app.
-Filename: "{app}\LauncherAPP.exe"; Flags: nowait runasoriginaluser; Check: IsAppUpdate
+Filename: "{app}\LauncherAPP.exe"; Flags: nowait runasoriginaluser; Check: IsAppUpdate; AfterInstall: MakeSureAppOpened
 
 [Registry]
 ; "Iniciar com o Windows" é gravado pelo app; o desinstalador apaga.
@@ -163,6 +163,26 @@ begin
     for I := 1 to ParamCount do
       if CompareText(ParamStr(I), '/RESTARTAPPLICATIONS') = 0 then
         Result := True;
+end;
+
+// Espera o app abrir antes de o instalador seguir. O passo seguinte, "restart applications" do Restart Manager, mexe nos
+// arquivos recém-copiados; se o app estiver começando nessa hora, o .NET não consegue ler os dele (0x80070020) e fecha.
+// No teste, isso aconteceu em 16 de 84 atualizações. Aberto, o app cria o mutex. Se não abrir, tenta de novo; se só estiver
+// demorando, a segunda cópia fecha sozinha.
+procedure MakeSureAppOpened;
+var
+  Attempt, Wait, Code: Integer;
+begin
+  for Attempt := 1 to 8 do
+  begin
+    for Wait := 1 to 15 do
+    begin
+      if CheckForMutexes('Local\LauncherAPP.Instance') then Exit;
+      Sleep(200);
+    end;
+    Log('O app ainda não abriu; abrindo de novo.');
+    ExecAsOriginalUser(ExpandConstant('{app}\LauncherAPP.exe'), '', '', SW_SHOWNORMAL, ewNoWait, Code);
+  end;
 end;
 
 // Só o desinstalador confere se o app está aberto. O instalador não usa AppMutex: a atualização automática roda este
