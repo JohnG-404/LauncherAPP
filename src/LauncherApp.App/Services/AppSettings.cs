@@ -1,4 +1,5 @@
 using System.IO;
+using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -25,7 +26,8 @@ public sealed record AppSettings
     /// </summary>
     public bool DownloadIcons { get; init; } = true;
 
-    /// <summary>Chave pessoal da API do SteamGridDB (opcional), para capas de jogos fora da Steam.</summary>
+    /// <summary>Chave pessoal da API do SteamGridDB (opcional), para capas de jogos fora da Steam. No arquivo ela fica protegida pelo Windows.</summary>
+    [JsonConverter(typeof(SecretConverter))]
     public string? SteamGridDbKey { get; init; }
 
     /// <summary>Fechar a janela deixa o app no ícone da bandeja.</summary>
@@ -141,6 +143,41 @@ public sealed record WallpaperSettings
     public bool FollowDesktop { get; init; }
 }
 
+/// <summary>Grava um texto protegido pelo Windows: só o mesmo usuário, neste computador, consegue ler.</summary>
+public sealed class SecretConverter : JsonConverter<string?>
+{
+    private static readonly LauncherApp.Core.Text.SecretText Secret = new(
+        data => ProtectedData.Protect(data, null, DataProtectionScope.CurrentUser),
+        data => ProtectedData.Unprotect(data, null, DataProtectionScope.CurrentUser));
+
+    public override string? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) => Secret.Read(reader.GetString());
+
+    public override void Write(Utf8JsonWriter writer, string? value, JsonSerializerOptions options)
+    {
+        if (string.IsNullOrEmpty(value))
+        {
+            writer.WriteNullValue();
+        }
+        else
+        {
+            writer.WriteStringValue(ProtectOrKeep(value));
+        }
+    }
+
+    /// <summary>Se o Windows não conseguir proteger (perfil com problema), fica como nas versões antigas, em vez de perder a chave.</summary>
+    private static string ProtectOrKeep(string value)
+    {
+        try
+        {
+            return Secret.Protect(value);
+        }
+        catch (CryptographicException)
+        {
+            return value;
+        }
+    }
+}
+
 /// <summary>Guarda as preferências em %LocalAppData%\LauncherAPP\settings.json.</summary>
 public sealed class SettingsStore
 {
@@ -157,8 +194,31 @@ public sealed class SettingsStore
     {
         // Se o principal estiver corrompido, a cópia da gravação anterior salva as personalizações.
         Current = TryRead(_path) ?? TryRead(BackupPath) ?? new();
+        ProtectOldKey();
         return Current;
     }
+
+    /// <summary>
+    /// Até a 1.4 a chave do SteamGridDB ficava em texto comum. Regrava os dois arquivos: cada gravação guarda o
+    /// anterior como cópia, então a segunda tira a chave aberta também da cópia.
+    /// </summary>
+    private void ProtectOldKey()
+    {
+        try
+        {
+            for (var i = 0; i < 2 && (HasPlainKey(_path) || HasPlainKey(BackupPath)); i++)
+            {
+                Save(Current);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // disco protegido ou arquivo em uso: tenta de novo na próxima abertura
+        }
+    }
+
+    private static bool HasPlainKey(string path) =>
+        File.Exists(path) && LauncherApp.Core.Text.SecretText.IsPlainIn(File.ReadAllText(path), nameof(AppSettings.SteamGridDbKey));
 
     public void Save(AppSettings settings)
     {

@@ -236,7 +236,7 @@
     <sys:String x:Key="Settings_DownloadIconsHint">Procura no catálogo de logos Dashboard Icons, no Wikidata/Wikipedia, no site oficial do app ou do fabricante e, para jogos e com a chave abaixo, no SteamGridDB. São enviados o nome da logo ou do app e, se preciso, o do fabricante. O resultado fica salvo e é reaproveitado.</sys:String>
     <sys:String x:Key="Settings_SteamGridKey">Chave da API do SteamGridDB (opcional)</sys:String>
     <sys:String x:Key="Settings_SteamGridGet">Pegar uma chave</sys:String>
-    <sys:String x:Key="Settings_SteamGridHint">Fica salva só neste computador. As capas novas aparecem no próximo escaneamento.</sys:String>
+    <sys:String x:Key="Settings_SteamGridHint">Fica salva só neste computador, protegida pela sua conta do Windows. As capas novas aparecem no próximo escaneamento.</sys:String>
     <sys:String x:Key="Settings_System">Sistema</sys:String>
     <sys:String x:Key="Settings_CloseToTray">Fechar a janela deixa o app na bandeja (perto do relógio)</sys:String>
     <sys:String x:Key="Settings_StartWithWindows">Iniciar com o Windows (abre direto na bandeja)</sys:String>

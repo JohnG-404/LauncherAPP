@@ -236,7 +236,7 @@
     <sys:String x:Key="Settings_DownloadIconsHint">Searches the Dashboard Icons logo catalog, Wikidata/Wikipedia, the official site of the app or its publisher and, for games and with the key below, SteamGridDB. The logo or app name and, if needed, the publisher name are sent. Results are saved and reused.</sys:String>
     <sys:String x:Key="Settings_SteamGridKey">SteamGridDB API key (optional)</sys:String>
     <sys:String x:Key="Settings_SteamGridGet">Get a key</sys:String>
-    <sys:String x:Key="Settings_SteamGridHint">Saved only on this computer. New covers show up on the next scan.</sys:String>
+    <sys:String x:Key="Settings_SteamGridHint">Saved only on this computer, protected by your Windows account. New covers show up on the next scan.</sys:String>
     <sys:String x:Key="Settings_System">System</sys:String>
     <sys:String x:Key="Settings_CloseToTray">Closing the window keeps the app in the tray (near the clock)</sys:String>
     <sys:String x:Key="Settings_StartWithWindows">Start with Windows (opens in the tray)</sys:String>
