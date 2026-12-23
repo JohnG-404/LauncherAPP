@@ -500,6 +500,15 @@ public sealed class LibraryRepository(string databasePath)
         db.Execute("UPDATE play_sessions SET last_seen_at = @At WHERE app_key IN @Keys", new { At = Stamp(now), Keys = keys.ToList() });
     }
 
+    /// <summary>O PC ficou suspenso no meio da partida: o começo muda, para esse tempo não contar.</summary>
+    public void MoveSession(string key, DateTimeOffset startedAt, DateTimeOffset now)
+    {
+        using var db = Open();
+        db.Execute(
+            "UPDATE play_sessions SET started_at = @Start, last_seen_at = @Now WHERE app_key = @Key",
+            new { Key = key, Start = Stamp(startedAt), Now = Stamp(now) });
+    }
+
     /// <summary>
     /// O jogo fechou: soma o tempo, se passou do mínimo, e tira a partida da lista de abertas. As duas coisas juntas,
     /// para uma queda no meio não contar a partida duas vezes.

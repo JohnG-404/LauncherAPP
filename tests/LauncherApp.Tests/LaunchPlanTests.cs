@@ -61,10 +61,19 @@ public class LaunchPlanTests
         Assert.Null(LaunchPlan.OpenFolder(App()));
     }
 
+    [Fact]
+    public void Open_folder_uses_the_slashes_the_explorer_understands()
+    {
+        Assert.Equal("/select,\"C:\\Epic\\Jogo\\Binaries\\Win64\\jogo.exe\"", LaunchPlan.OpenFolder(App(AppSource.Epic, exe: @"C:\Epic\Jogo\Binaries/Win64/jogo.exe"))!.Arguments);
+        Assert.Equal("\"D:\\Riot Games\\VALORANT\\live\"", LaunchPlan.OpenFolder(App(AppSource.Riot, dir: "D:/Riot Games/VALORANT/live/"))!.Arguments);
+    }
+
     [Theory]
     [InlineData("\"C:\\Program Files\\VS Code\\unins000.exe\"", @"C:\Program Files\VS Code\unins000.exe", "")]
     [InlineData("\"C:\\Program Files\\X\\uninstall.exe\" /S", @"C:\Program Files\X\uninstall.exe", "/S")]
     [InlineData(@"C:\Program Files\7-Zip\Uninstall.exe", @"C:\Program Files\7-Zip\Uninstall.exe", "")]
+    [InlineData("\"C:\\Ubisoft Game Launcher\\upc.exe\" uplay://uninstall/635", @"C:\Ubisoft Game Launcher\upc.exe", "uplay://uninstall/635")]
+    [InlineData(@"C:\Program Files (x86)\Ubisoft\upc.exe uplay://uninstall/635", @"C:\Program Files (x86)\Ubisoft\upc.exe", "uplay://uninstall/635")]
     [InlineData("MsiExec.exe /I{8A2B1234-4C1E-4A2B-9C1E-123456789ABC}", "MsiExec.exe", "/X{8A2B1234-4C1E-4A2B-9C1E-123456789ABC}")]
     [InlineData("MsiExec.exe /X{8A2B1234-4C1E-4A2B-9C1E-123456789ABC}", "MsiExec.exe", "/X{8A2B1234-4C1E-4A2B-9C1E-123456789ABC}")]
     public void Builds_uninstall_command(string raw, string file, string args)

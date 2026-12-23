@@ -77,9 +77,14 @@ public static class EpicManifestReader
         return result;
     }
 
-    // Unreal Engine e afins vêm com "applications" e sem "games".
+    // Unreal Engine e afins vêm com "applications" e sem "games", ou no catálogo "ue", o da própria engine.
     private static bool IsApplication(JsonElement root)
     {
+        if (string.Equals(Str(root, "CatalogNamespace"), "ue", StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
         if (!root.TryGetProperty("AppCategories", out var cats) || cats.ValueKind != JsonValueKind.Array)
         {
             return false;

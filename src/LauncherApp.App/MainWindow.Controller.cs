@@ -115,9 +115,14 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>B: limpa a busca, volta para os itens ou volta para a biblioteca, o que vier primeiro.</summary>
+    /// <summary>B: fecha um erro, limpa a busca, volta para os itens ou volta para a biblioteca, o que vier primeiro.</summary>
     private void GoBack(LibraryPage? library, FrameworkElement? focused)
     {
+        if (LibraryStore.Instance.DismissError())
+        {
+            return;
+        }
+
         if (library is null)
         {
             LibraryNav.IsChecked = true;

@@ -10,6 +10,23 @@ public static class SteamLibraryReader
     /// <summary>Itens da Steam que não são jogos nem programas do usuário.</summary>
     private static readonly HashSet<string> IgnoredAppIds = ["228980"]; // Steamworks Common Redistributables
 
+    /// <summary>Programas vendidos na Steam. O manifesto não diz o que é jogo, então os mais comuns ficam nesta lista.</summary>
+    private static readonly HashSet<string> Applications =
+    [
+        "431960", // Wallpaper Engine
+        "404790", // Godot Engine
+        "250820", // SteamVR
+        "365670", // Blender
+        "1905180", // OBS Studio
+        "280680", // Krita
+        "431730", // Aseprite
+        "629520", // Soundpad
+        "993090", // Lossless Scaling
+        "227260", // DisplayFusion
+        "1325860", // VTube Studio
+        "1096900", // RPG Maker MZ
+    ];
+
     private const int StateFullyInstalled = 4;
 
     /// <summary>Pastas de biblioteca listadas em steamapps\libraryfolders.vdf (formato novo e antigo).</summary>
@@ -68,7 +85,7 @@ public static class SteamLibraryReader
             Source = AppSource.Steam,
             SourceId = appId,
             Name = name.Trim(),
-            Kind = AppKind.Game,
+            Kind = Applications.Contains(appId) ? AppKind.App : AppKind.Game,
             InstallPath = string.IsNullOrWhiteSpace(installDir) ? null : Path.Combine(libraryPath, "steamapps", "common", installDir),
             LaunchUri = $"steam://rungameid/{appId}",
             UninstallCommand = $"steam://uninstall/{appId}",

@@ -7,7 +7,7 @@ using Windows.Management.Deployment;
 
 namespace LauncherApp.Detection.Windows;
 
-/// <summary>Apps e jogos instalados pela Microsoft Store / Xbox (pacotes MSIX/AppX do usuário).</summary>
+/// <summary>Apps e jogos da Microsoft Store / Xbox, e os pacotes MSIX/AppX que o usuário instalou por fora dela.</summary>
 public sealed class StoreAppSource : IAppSource
 {
     public AppSource Source => AppSource.MicrosoftStore;
@@ -58,7 +58,7 @@ public sealed class StoreAppSource : IAppSource
                     IconSource = AppLogo(installPath, app.AppUserModelId) ?? ResolveLogo(Safe(() => package.Logo?.LocalPath)),
                     LaunchUri = $@"shell:AppsFolder\{app.AppUserModelId}",
                     UninstallCommand = $"appx:{package.Id.FullName}",
-                    OriginUri = $"ms-windows-store://pdp/?PFN={package.Id.FamilyName}",
+                    OriginUri = SignatureOf(package) == PackageSignatureKind.Store ? $"ms-windows-store://pdp/?PFN={package.Id.FamilyName}" : null,
                     InstalledAt = Safe(() => (DateTimeOffset?)package.InstalledDate),
                 });
             }
@@ -69,7 +69,10 @@ public sealed class StoreAppSource : IAppSource
 
     private static bool IsUserApp(Package package) =>
         !package.IsFramework && !package.IsResourcePackage && !package.IsBundle
-        && Safe(() => package.SignatureKind) == PackageSignatureKind.Store;
+        // Developer e Enterprise vêm de um site ou da empresa. System é do Windows, e None não tem assinatura.
+        && SignatureOf(package) is PackageSignatureKind.Store or PackageSignatureKind.Developer or PackageSignatureKind.Enterprise;
+
+    private static PackageSignatureKind SignatureOf(Package package) => Safe(() => package.SignatureKind);
 
     private static string? SafeInstallPath(Package package) => Safe(() => package.InstalledLocation?.Path);
 

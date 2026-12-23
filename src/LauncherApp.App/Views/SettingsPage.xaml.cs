@@ -93,7 +93,7 @@ public partial class SettingsPage : Page
         var folders = App.Settings.Current.GameFolders;
         if (!PortableFolders.CanUse(dialog.FolderName, Environment.GetFolderPath(Environment.SpecialFolder.Windows)))
         {
-            _store.ShowNotice(LocalizationService.Get("Settings_FolderRefused"));
+            _store.ShowError(LocalizationService.Get("Settings_FolderRefused"));
         }
         else if (!folders.Contains(dialog.FolderName, StringComparer.OrdinalIgnoreCase))
         {
@@ -192,7 +192,7 @@ public partial class SettingsPage : Page
             }
             catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException or IOException)
             {
-                _store.ShowNotice(LocalizationService.Format("Status_Error", ex.Message));
+                _store.ShowError(LocalizationService.Format("Status_Error", ex.Message));
             }
         }
 

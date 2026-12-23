@@ -73,6 +73,18 @@ public class RegistryRulesTests
         Assert.Equal(@"C:\Jogo\unins000.exe", entry.IconSource);
     }
 
+    [Theory]
+    [InlineData(@"C:\Program Files\Microsoft OneDrive\26.218.1108.0006\OneDriveSetup.exe", false)]
+    [InlineData(@"D:\Jogo\AntiCheatExpert\ACE-Setup64.exe", false)]
+    [InlineData(@"C:\X\setup.exe", false)]
+    [InlineData(@"C:\Program Files\Common Files\Microsoft Shared\ClickToRun\OfficeClickToRun.exe", false)]
+    [InlineData(@"C:\X\SetupStudio\Studio.exe", true)]
+    [InlineData(@"C:\X\PageSetupPro.exe", true)]
+    public void Installers_are_not_the_program(string icon, bool opens)
+    {
+        Assert.Equal(opens ? icon : null, UninstallEntryMapper.Map(Vscode(("DisplayIcon", icon)))!.ExePath);
+    }
+
     [Fact]
     public void Maps_gog_game_and_skips_dlc()
     {

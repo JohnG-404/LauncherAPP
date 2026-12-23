@@ -43,6 +43,7 @@ public static partial class LibraryMerger
         var claimedExes = new Dictionary<string, int>(StringComparer.Ordinal);
         var claimedNames = new Dictionary<string, int>(StringComparer.Ordinal);
         var claimedBaseNames = new Dictionary<string, int>(StringComparer.Ordinal);
+        var claimedShortNames = new Dictionary<string, int>(StringComparer.Ordinal);
 
         foreach (var entry in ordered)
         {
@@ -56,7 +57,7 @@ public static partial class LibraryMerger
             var name = NormalizeName(entry.Name);
             var baseName = BaseName(entry.Name);
 
-            if (FindDuplicate(entry, dir, exe, name, baseName, claimedDirs, claimedExes, claimedNames, claimedBaseNames) is { } existing)
+            if (FindDuplicate(entry, dir, exe, name, baseName, claimedDirs, claimedExes, claimedNames, claimedBaseNames, claimedShortNames) is { } existing)
             {
                 // O que fica herda ícone e executável do repetido, quando não tem (ex.: MSI sem ícone + atalho com ícone).
                 result[existing] = Enrich(result[existing], entry);
@@ -81,6 +82,11 @@ public static partial class LibraryMerger
             {
                 claimedBaseNames.TryAdd(baseName, index);
             }
+
+            if (WithoutPublisher(entry) is { } shortName)
+            {
+                claimedShortNames.TryAdd(shortName, index);
+            }
         }
 
         return result;
@@ -103,6 +109,23 @@ public static partial class LibraryMerger
         return NormalizeName(text);
     }
 
+    /// <summary>
+    /// Nome de um programa do registro sem o fabricante na frente: "Microsoft OneDrive", da Microsoft Corporation, vira "onedrive".
+    /// Só quando o registro não diz o executável: com ele, o atalho já é reconhecido pelo caminho. Null quando não se aplica.
+    /// </summary>
+    private static string? WithoutPublisher(AppEntry entry)
+    {
+        var maker = entry.Publisher?.Trim().Split(' ')[0];
+        if (entry.Source != AppSource.Registry || entry.ExePath is not null || string.IsNullOrEmpty(maker)
+            || !entry.Name.StartsWith(maker + " ", StringComparison.OrdinalIgnoreCase))
+        {
+            return null;
+        }
+
+        var name = BaseName(entry.Name[maker.Length..]);
+        return name.Length >= 4 ? name : null;
+    }
+
     private static AppEntry Enrich(AppEntry kept, AppEntry duplicate)
     {
         var keptIconOk = kept.IconSource is not null;
@@ -116,7 +139,7 @@ public static partial class LibraryMerger
     private static int? FindDuplicate(
         AppEntry entry, string? dir, string? exe, string name, string baseName,
         List<(string Dir, int Index)> claimedDirs, Dictionary<string, int> claimedExes,
-        Dictionary<string, int> claimedNames, Dictionary<string, int> claimedBaseNames)
+        Dictionary<string, int> claimedNames, Dictionary<string, int> claimedBaseNames, Dictionary<string, int> claimedShortNames)
     {
         if (exe is not null && claimedExes.TryGetValue(exe, out var byExe))
         {
@@ -169,6 +192,12 @@ public static partial class LibraryMerger
         if (entry.Source == AppSource.StartMenu && baseName.Length >= 3 && claimedBaseNames.TryGetValue(baseName, out var byBase))
         {
             return byBase;
+        }
+
+        // Atalho "OneDrive" para o programa "Microsoft OneDrive", da Microsoft.
+        if (entry.Source == AppSource.StartMenu && claimedShortNames.TryGetValue(baseName, out var byShort))
+        {
+            return byShort;
         }
 
         return null;

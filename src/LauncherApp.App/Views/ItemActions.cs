@@ -159,7 +159,7 @@ public static class ItemActions
         var png = await Task.Run(() => new LauncherApp.Detection.Windows.IconCache(LauncherApp.Detection.Windows.IconCache.DefaultDir).GetOrCreate(file));
         if (png is null)
         {
-            LibraryStore.Instance.ShowNotice(LocalizationService.Get("Notice_IconFailed"));
+            LibraryStore.Instance.ShowError(LocalizationService.Get("Notice_IconFailed"));
             return;
         }
 
@@ -186,7 +186,7 @@ public static class ItemActions
         }
         catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException)
         {
-            LibraryStore.Instance.ShowNotice(LocalizationService.Format("Mine_CopyFailed", ex.Message));
+            LibraryStore.Instance.ShowError(LocalizationService.Format("Mine_CopyFailed", ex.Message));
         }
     }
 
@@ -207,7 +207,7 @@ public static class ItemActions
         }
         catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException or System.Runtime.InteropServices.COMException)
         {
-            LibraryStore.Instance.ShowNotice(LocalizationService.Format("Notice_ShortcutFailed", ex.Message));
+            LibraryStore.Instance.ShowError(LocalizationService.Format("Notice_ShortcutFailed", ex.Message));
         }
     }
 
