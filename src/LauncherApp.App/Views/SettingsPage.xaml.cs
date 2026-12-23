@@ -34,6 +34,7 @@ public partial class SettingsPage : Page
         CollectionShelves.IsChecked = settings.CollectionShelves;
         CloseToTray.IsChecked = settings.CloseToTray;
         StartWithWindows.IsChecked = StartupRegistration.IsEnabled();
+        TrackOutside.IsChecked = settings.TrackOutside;
         HotkeyBox.Text = settings.Hotkey;
         CheckUpdates.IsChecked = settings.CheckUpdates;
         UseGamepad.IsChecked = settings.UseGamepad;
@@ -203,6 +204,7 @@ public partial class SettingsPage : Page
             CollectionShelves = CollectionShelves.IsChecked == true,
             CloseToTray = CloseToTray.IsChecked == true,
             StartWithWindows = StartWithWindows.IsChecked == true,
+            TrackOutside = TrackOutside.IsChecked == true,
             CheckUpdates = CheckUpdates.IsChecked == true,
             UseGamepad = UseGamepad.IsChecked == true,
             StartInControllerMode = StartInControllerMode.IsChecked == true,

@@ -388,6 +388,20 @@ public sealed class LibraryStore : ObservableObject
     /// <summary>Desconta de uma partida o tempo em que o PC ficou suspenso.</summary>
     public void MoveSession(string key, DateTimeOffset startedAt, DateTimeOffset now) => TryWrite(() => _repository.MoveSession(key, startedAt, now));
 
+    /// <summary>As partidas terminadas de um jogo, ou de todos com null. Vazio se o banco não deixar ler.</summary>
+    public async Task<IReadOnlyList<PlayRecord>> GetHistoryAsync(string? key)
+    {
+        try
+        {
+            return await Task.Run(() => _repository.GetPlayHistory(key));
+        }
+        catch (Exception ex) when (IsStorageError(ex))
+        {
+            ShowError(LocalizationService.Format("Status_Error", ex.Message));
+            return [];
+        }
+    }
+
     /// <summary>Chamado de fora da thread da interface (fim de uma sessão de jogo).</summary>
     public Task EndSessionAsync(string key, DateTimeOffset startedAt, DateTimeOffset endedAt) =>
         System.Windows.Application.Current.Dispatcher.InvokeAsync(() => Change(() => _repository.EndSession(key, startedAt, endedAt, PlayTracker.Minimum))).Task.Unwrap();

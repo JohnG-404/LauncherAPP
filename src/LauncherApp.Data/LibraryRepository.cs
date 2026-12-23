@@ -17,7 +17,7 @@ public sealed record WebArtRecord(string Query, string Kind, string? Path, strin
 /// </summary>
 public sealed class LibraryRepository(string databasePath)
 {
-    public const int SchemaVersion = 6;
+    public const int SchemaVersion = 7;
 
     public static string DefaultPath => Path.Combine(LauncherApp.Core.AppPaths.DataDir, "library.db");
 
@@ -105,6 +105,21 @@ public sealed class LibraryRepository(string databasePath)
                     started_at   TEXT NOT NULL,
                     last_seen_at TEXT NOT NULL
                 );
+                """, transaction: tx);
+        }
+
+        if (version < 7)
+        {
+            // v7: cada partida terminada, para o histórico. O nome fica junto: o jogo pode sair da biblioteca.
+            db.Execute("""
+                CREATE TABLE IF NOT EXISTS play_history (
+                    id         INTEGER PRIMARY KEY,
+                    app_key    TEXT NOT NULL,
+                    name       TEXT,
+                    started_at TEXT NOT NULL,
+                    seconds    INTEGER NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS play_history_app ON play_history (app_key);
                 """, transaction: tx);
         }
 
@@ -299,7 +314,7 @@ public sealed class LibraryRepository(string databasePath)
     public void RemoveManual(string key)
     {
         using var db = Open();
-        db.Execute("DELETE FROM apps WHERE key = @Key AND source = 'Manual'; DELETE FROM app_prefs WHERE app_key = @Key; DELETE FROM collection_items WHERE app_key = @Key; DELETE FROM play_sessions WHERE app_key = @Key;", new { Key = key });
+        db.Execute("DELETE FROM apps WHERE key = @Key AND source = 'Manual'; DELETE FROM app_prefs WHERE app_key = @Key; DELETE FROM collection_items WHERE app_key = @Key; DELETE FROM play_sessions WHERE app_key = @Key; DELETE FROM play_history WHERE app_key = @Key;", new { Key = key });
     }
 
     public IReadOnlyList<Collection> GetCollections()
@@ -520,10 +535,36 @@ public sealed class LibraryRepository(string databasePath)
         if (endedAt - startedAt >= minimum)
         {
             RecordPlay(db, tx, key, startedAt, endedAt - startedAt);
+            db.Execute(
+                """
+                INSERT INTO play_history (app_key, name, started_at, seconds)
+                VALUES (@Key, (SELECT name FROM apps WHERE key = @Key), @At, @Seconds)
+                """,
+                new { Key = key, At = Stamp(startedAt), Seconds = (long)(endedAt - startedAt).TotalSeconds },
+                tx);
         }
 
         db.Execute("DELETE FROM play_sessions WHERE app_key = @Key", new { Key = key }, tx);
         tx.Commit();
+    }
+
+    /// <summary>As partidas terminadas, da mais nova para a mais antiga.</summary>
+    /// <param name="key">Null traz as de todos os jogos.</param>
+    public IReadOnlyList<PlayRecord> GetPlayHistory(string? key = null)
+    {
+        using var db = Open();
+        return db.Query<(string Key, string Name, string Started, long Seconds)>(
+                """
+                SELECT h.app_key, COALESCE(NULLIF(p.custom_name, ''), a.name, h.name, h.app_key), h.started_at, h.seconds
+                FROM play_history h
+                LEFT JOIN apps a ON a.key = h.app_key
+                LEFT JOIN app_prefs p ON p.app_key = h.app_key
+                WHERE @Key IS NULL OR h.app_key = @Key
+                ORDER BY julianday(h.started_at) DESC, h.id DESC
+                """,
+                new { Key = key })
+            .Select(r => new PlayRecord(r.Key, r.Name, Time(r.Started), TimeSpan.FromSeconds(r.Seconds)))
+            .ToList();
     }
 
     /// <summary>Partidas que estavam em andamento quando o app fechou.</summary>

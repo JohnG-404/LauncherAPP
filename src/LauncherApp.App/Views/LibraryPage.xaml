@@ -326,6 +326,13 @@
                         Click="OnSort"
                         Icon="{ui:SymbolIcon ArrowSort24}"
                         ToolTip="{Binding SortText}" />
+                    <ui:Button
+                        x:Name="HistoryButton"
+                        Margin="6,0,0,0"
+                        AutomationProperties.Name="{DynamicResource History_Title}"
+                        Click="OnHistory"
+                        Icon="{ui:SymbolIcon History24}"
+                        ToolTip="{DynamicResource History_Title}" />
                 </StackPanel>
 
                 <StackPanel

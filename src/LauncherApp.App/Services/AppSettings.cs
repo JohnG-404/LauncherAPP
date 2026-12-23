@@ -35,6 +35,9 @@ public sealed record AppSettings
 
     public bool StartWithWindows { get; init; }
 
+    /// <summary>Conta também o tempo dos jogos abertos por fora do app, enquanto ele está aberto ou na bandeja.</summary>
+    public bool TrackOutside { get; init; } = true;
+
     /// <summary>Atalho global que mostra a janela, como "Ctrl+Alt+L". Vazio desliga.</summary>
     public string Hotkey { get; init; } = "Ctrl+Alt+L";
 

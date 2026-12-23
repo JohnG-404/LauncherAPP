@@ -18,7 +18,7 @@ public static class ProcessPaths
     /// </summary>
     public static IReadOnlyList<Process> Inside(string folder)
     {
-        string[] prefixes = [Prefix(folder), .. RealPath(folder) is { } real ? new[] { Prefix(real) } : []];
+        var prefixes = FoldersOf(folder).Select(Prefix).ToList();
         var found = new List<Process>();
         foreach (var process in Process.GetProcesses())
         {
@@ -34,6 +34,27 @@ public static class ProcessPaths
         }
 
         return found;
+    }
+
+    /// <summary>A pasta e, se ela é um atalho de sistema, o destino dela.</summary>
+    public static IReadOnlyList<string> FoldersOf(string folder) => RealPath(folder) is { } real ? [folder, real] : [folder];
+
+    /// <summary>O caminho do executável de cada programa aberto que o Windows deixa ver.</summary>
+    public static IReadOnlyList<string> All()
+    {
+        var paths = new List<string>();
+        foreach (var process in Process.GetProcesses())
+        {
+            using (process)
+            {
+                if (PathOf(process.Id) is { } path)
+                {
+                    paths.Add(path);
+                }
+            }
+        }
+
+        return paths;
     }
 
     private static string Prefix(string folder) => folder.Replace('/', '\\').TrimEnd('\\') + "\\";

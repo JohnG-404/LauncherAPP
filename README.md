@@ -32,11 +32,12 @@ então o Windows pode mostrar um aviso do SmartScreen. Baixe sempre por esta pá
   mostra o comando. O LauncherAPP nunca apaga pastas sozinho.
 - **Organização:** favoritos, coleções que viram estantes, busca (Ctrl+F), filtros, itens escondidos e ordem por nome, último uso, tempo de
   jogo, data de instalação ou tamanho.
-- **Pelo teclado:** setas andam pelas capas, Enter abre, Delete esconde, Alt+Enter mostra as propriedades e F5 reescaneia.
+- **Pelo teclado:** Ctrl+Alt+L, nome e Enter abre um item de qualquer lugar; setas andam pelas capas, Enter abre, Delete esconde, Alt+Enter mostra as propriedades e F5 reescaneia.
 - **Com o controle:** Xbox ou PlayStation, na janela comum ou no [modo controle](docs/controle.md), em tela cheia (F11).
 - **Sempre em dia:** percebe quando a Steam, a Epic ou a Microsoft Store instala ou remove algo, mesmo na bandeja.
 - **Cada item do seu jeito:** nome, ícone, capa, argumentos de inicialização e executar como administrador.
-- **Recentes** com tudo que você abre pelo app, e tempo de uso dos jogos.
+- **Recentes** com tudo que você abre pelo app, e tempo de uso dos jogos, com
+  o histórico das partidas, mesmo quando o jogo é aberto por fora.
 - **Sempre à mão:** ícone na bandeja, atalho global (Ctrl+Alt+L) e opção de iniciar com o Windows.
 - **Backup** da biblioteca num arquivo, para restaurar depois ou em outro computador.
 - **Atualização automática**, com [conferência do arquivo baixado](docs/atualizacao.md).
@@ -135,6 +136,7 @@ como `v1.3.4`. Só a tag publica uma release, com o instalador completo, o de at
 - [Privacidade](docs/privacidade.md)
 - [Code signing policy (assinatura de código)](docs/assinatura.md)
 - [WinGet](docs/winget.md)
+- [Notas da versão 1.8.0](docs/notas/v1.8.0.md)
 - [Notas da versão 1.7.2](docs/notas/v1.7.2.md)
 - [Notas da versão 1.7.1](docs/notas/v1.7.1.md)
 - [Notas da versão 1.7.0](docs/notas/v1.7.0.md)
