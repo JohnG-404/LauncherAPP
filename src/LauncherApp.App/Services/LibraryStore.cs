@@ -6,6 +6,7 @@ using LauncherApp.App.ViewModels;
 using LauncherApp.Core.Library;
 using LauncherApp.Core.Models;
 using LauncherApp.Data;
+using LauncherApp.Detection.Icons;
 using LauncherApp.Detection.Windows;
 
 namespace LauncherApp.App.Services;
@@ -30,7 +31,7 @@ public sealed class LibraryStore : ObservableObject
     private LibraryStore()
     {
         _webArt = new WebArtService(_repository);
-        _covers = new CoverService(_webArt);
+        _covers = new CoverService(_webArt, _repository);
         _noticeTimer.Tick += (_, _) =>
         {
             _noticeTimer.Stop();
@@ -178,6 +179,8 @@ public sealed class LibraryStore : ObservableObject
 
     public Task SetCoverAsync(string key, string? coverPath) => Change(() => _repository.SetCover(key, coverPath));
 
+    public Task RemoveCoverAsync(string key) => Change(() => _repository.SetCover(key, "", removedByUser: true));
+
     public Task SetRunAsAdminAsync(AppItemViewModel item, bool value) => Change(() => _repository.SetRunAsAdmin(item.Key, value));
 
     /// <summary>Jogo ou aplicativo à mão; null volta ao que a detecção disse.</summary>
@@ -280,11 +283,7 @@ public sealed class LibraryStore : ObservableObject
             if (_icons.GetOrCreate(entry.IconSource) is { } png)
             {
                 _repository.SetIconPath(entry.Key, png);
-                if (item.WebIcon == "")
-                {
-                    _repository.SetWebIcon(entry.Key, null); // ícone novo: avalia de novo
-                }
-
+                _repository.ResetIconCheck(entry.Key); // ícone novo: avalia de novo
                 count++;
             }
         }
@@ -293,13 +292,16 @@ public sealed class LibraryStore : ObservableObject
     }
 
     /// <summary>
-    /// Procura capas para os jogos que ainda não têm. Quem não tem nenhuma fica marcado ("") e só é
-    /// procurado de novo quando o usuário pede (menu "Buscar capa").
+    /// Procura capas para os jogos que ainda não têm. Quem não tem nenhuma é procurado de novo depois de 30 dias;
+    /// se faltou internet, já no próximo escaneamento. Capa tirada pelo usuário não volta sozinha.
     /// </summary>
     private async Task<int> FillMissingCoversAsync()
     {
         var settings = App.Settings.Current;
-        var pending = Items.Select(i => i.Item).Where(i => i.Kind == AppKind.Game && i.CoverPath is null).ToList();
+        var games = Items.Select(i => i.Item)
+            .Where(i => i.Kind == AppKind.Game && string.IsNullOrEmpty(i.CoverPath) && !i.CoverRemovedByUser)
+            .ToList();
+        var pending = await Task.Run(() => games.Where(i => _covers.ShouldSearch(i, settings)).ToList());
         var count = 0;
         using var gate = new SemaphoreSlim(4);
         await Task.WhenAll(pending.Select(async item =>
@@ -308,6 +310,11 @@ public sealed class LibraryStore : ObservableObject
             try
             {
                 var path = await _covers.FindAsync(item, settings);
+                if (path is null)
+                {
+                    return; // não deu para procurar em tudo: tenta de novo no próximo escaneamento
+                }
+
                 await Task.Run(() => _repository.SetCover(item.Entry.Key, path));
                 if (path.Length > 0)
                 {
@@ -331,22 +338,26 @@ public sealed class LibraryStore : ObservableObject
     public async Task RefetchCoverAsync(AppItemViewModel item)
     {
         var path = await _covers.FindAsync(item.Item with { CoverPath = null }, App.Settings.Current);
-        await Change(() => _repository.SetCover(item.Key, path));
-        if (path.Length == 0)
+        if (path is not null)
+        {
+            await Change(() => _repository.SetCover(item.Key, path));
+        }
+
+        if (string.IsNullOrEmpty(path))
         {
             ShowNotice(LocalizationService.Format("Notice_NoCover", item.Name));
         }
     }
 
     /// <summary>
-    /// Avalia os ícones ainda não avaliados. Ícone local bom fica marcado (""); pequeno, genérico ou ausente
-    /// é trocado por um da internet, quando há. Quatro buscas por vez.
+    /// Avalia os ícones ainda não avaliados pelas regras atuais. O do PC, quando é bom, já é a logo verdadeira e
+    /// fica; pequeno, genérico ou ausente é trocado por um da internet, quando há. Quatro buscas por vez.
     /// </summary>
     private async Task<int> FillWebIconsAsync()
     {
         var settings = App.Settings.Current;
         var pending = Items.Concat(HiddenItems).Select(i => i.Item)
-            .Where(i => i.WebIcon is null && i.CustomIcon is null && !i.Missing)
+            .Where(i => i.NeedsIconCheck)
             .ToList();
         var count = 0;
         using var gate = new SemaphoreSlim(4);
@@ -356,13 +367,18 @@ public sealed class LibraryStore : ObservableObject
             try
             {
                 var grade = await Task.Run(() => IconGrader.Grade(item.Entry.IconSource, item.Entry.IconPath));
-                if (grade == LauncherApp.Detection.Icons.IconGrade.Good)
+                if (grade == IconGrade.Good)
                 {
                     await Task.Run(() => _repository.SetWebIcon(item.Entry.Key, ""));
+                    if (!string.IsNullOrEmpty(item.WebIcon))
+                    {
+                        Interlocked.Increment(ref count);
+                    }
+
                     return;
                 }
 
-                if (settings.DownloadIcons && await _webArt.FindIconAsync(item, settings, force: false) is { } path)
+                if (settings.DownloadIcons && await _webArt.FindIconAsync(item, settings, grade) is { } path)
                 {
                     await Task.Run(() => _repository.SetWebIcon(item.Entry.Key, path));
                     Interlocked.Increment(ref count);
@@ -384,18 +400,18 @@ public sealed class LibraryStore : ObservableObject
     /// <summary>Procura de novo um ícone na internet, mesmo que o local seja bom ou a busca já tenha falhado.</summary>
     public async Task RefetchIconAsync(AppItemViewModel item)
     {
-        var path = await _webArt.FindIconAsync(item.Item, App.Settings.Current, force: true);
+        var path = await _webArt.FindIconAsync(item.Item, App.Settings.Current, IconGrade.None, force: true);
         if (path is null)
         {
             ShowNotice(LocalizationService.Format("Notice_NoWebIcon", item.Name));
             return;
         }
 
-        await Change(() => _repository.SetWebIcon(item.Key, path));
+        await Change(() => _repository.SetWebIcon(item.Key, path, byUser: true));
     }
 
     /// <summary>Volta ao ícone detectado no PC.</summary>
-    public Task ResetWebIconAsync(AppItemViewModel item) => Change(() => _repository.SetWebIcon(item.Key, ""));
+    public Task ResetWebIconAsync(AppItemViewModel item) => Change(() => _repository.SetWebIcon(item.Key, "", byUser: true));
 
     private static bool IsStorageError(Exception ex) =>
         ex is IOException or UnauthorizedAccessException or Microsoft.Data.Sqlite.SqliteException;

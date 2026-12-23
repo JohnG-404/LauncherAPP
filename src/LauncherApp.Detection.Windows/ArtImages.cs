@@ -21,30 +21,33 @@ public static class ArtImages
     /// <summary>
     /// Abre a imagem (PNG, JPG, GIF, BMP ou ICO), normaliza para o card e salva como PNG em <paramref name="target"/>.
     /// </summary>
-    /// <returns>false se não abriu, é pequena demais ou é toda transparente.</returns>
-    public static bool SaveCardIcon(byte[] data, string target)
+    /// <returns>
+    /// Largura dividida pela altura do desenho (veja <see cref="IconFraming.ContentAspect"/>), ou null se não abriu,
+    /// é pequena demais ou é toda transparente.
+    /// </returns>
+    public static double? SaveCardIcon(byte[] data, string target)
     {
         try
         {
             using var bitmap = Decode(data);
             if (bitmap is null || Math.Max(bitmap.Width, bitmap.Height) < MinIconSource)
             {
-                return false;
+                return null;
             }
 
             var pixels = ToPixels(bitmap);
             if (IconFraming.NormalizeForCard(pixels) is not { } card)
             {
-                return false;
+                return null;
             }
 
             Directory.CreateDirectory(Path.GetDirectoryName(target)!);
             IconCache.Save(card, target);
-            return true;
+            return IconFraming.ContentAspect(pixels);
         }
         catch (Exception ex) when (ex is ArgumentException or ExternalException or IOException or UnauthorizedAccessException or OutOfMemoryException)
         {
-            return false;
+            return null;
         }
     }
 

@@ -50,6 +50,26 @@ public static class IconFraming
     /// <returns>null se a imagem é toda transparente.</returns>
     public static IconPixels? TrimAndSquare(IconPixels image)
     {
+        if (ContentBounds(image) is not var (minX, minY, w, h))
+        {
+            return null;
+        }
+
+        var side = Math.Max(w, h);
+        var offsetX = (side - w) / 2;
+        var offsetY = (side - h) / 2;
+        var output = new byte[side * side * 4];
+        for (var y = 0; y < h; y++)
+        {
+            Array.Copy(image.Bgra, (((minY + y) * image.Width) + minX) * 4, output, (((offsetY + y) * side) + offsetX) * 4, w * 4);
+        }
+
+        return new IconPixels(side, side, output);
+    }
+
+    /// <summary>Retângulo do desenho, sem a borda transparente; null se a imagem é toda transparente.</summary>
+    private static (int X, int Y, int Width, int Height)? ContentBounds(IconPixels image)
+    {
         int minX = image.Width, minY = image.Height, maxX = -1, maxY = -1;
         for (var y = 0; y < image.Height; y++)
         {
@@ -65,28 +85,12 @@ public static class IconFraming
             }
         }
 
-        if (maxX < 0)
-        {
-            return null;
-        }
-
-        var w = maxX - minX + 1;
-        var h = maxY - minY + 1;
-        var side = Math.Max(w, h);
-        var offsetX = (side - w) / 2;
-        var offsetY = (side - h) / 2;
-        var output = new byte[side * side * 4];
-        for (var y = 0; y < h; y++)
-        {
-            Array.Copy(image.Bgra, (((minY + y) * image.Width) + minX) * 4, output, (((offsetY + y) * side) + offsetX) * 4, w * 4);
-        }
-
-        return new IconPixels(side, side, output);
+        return maxX < 0 ? null : (minX, minY, maxX - minX + 1, maxY - minY + 1);
     }
 
     /// <summary>
     /// Deixa uma imagem baixada no padrão do card: recorta a borda vazia, centraliza num quadrado,
-    /// arredonda os cantos se for um quadrado opaco (ícone de site, foto) e redimensiona para <paramref name="size"/>.
+    /// arredonda os cantos se for um quadrado opaco (ícone de site, foto), passa logo preta para branco e redimensiona para <paramref name="size"/>.
     /// </summary>
     /// <returns>null se a imagem é toda transparente.</returns>
     public static IconPixels? NormalizeForCard(IconPixels image, int size = 256)
@@ -98,16 +102,66 @@ public static class IconFraming
 
         // Logo largo (só texto) fica com faixas vazias em cima e embaixo; tudo bem, o card tem fundo.
         var resized = Resize(square, size);
-        return IsOpaqueSquare(resized) ? RoundCorners(resized, 0.18) : resized;
+        if (IsOpaqueSquare(resized))
+        {
+            return RoundCorners(resized, 0.18);
+        }
+
+        return IsBlackMark(resized) ? ToWhite(resized) : resized;
     }
 
-    /// <summary>Os quatro cantos são opacos: é um quadrado cheio, não um desenho recortado.</summary>
+    /// <summary>Logo de uma cor só, preta ou quase (GitHub, Rust): some no fundo escuro do card.</summary>
+    public static bool IsBlackMark(IconPixels image)
+    {
+        int opaque = 0, dark = 0;
+        for (var i = 0; i < image.Bgra.Length; i += 4)
+        {
+            if (image.Bgra[i + 3] < 200)
+            {
+                continue;
+            }
+
+            opaque++;
+            if (Math.Max(image.Bgra[i], Math.Max(image.Bgra[i + 1], image.Bgra[i + 2])) < 64)
+            {
+                dark++;
+            }
+        }
+
+        return opaque > 0 && dark >= opaque * 0.98;
+    }
+
+    /// <summary>A mesma forma em branco, como as marcas usam sobre fundo escuro.</summary>
+    private static IconPixels ToWhite(IconPixels image)
+    {
+        var output = (byte[])image.Bgra.Clone();
+        for (var i = 0; i < output.Length; i += 4)
+        {
+            output[i] = output[i + 1] = output[i + 2] = 255;
+        }
+
+        return image with { Bgra = output };
+    }
+
+    /// <summary>
+    /// A borda inteira é opaca: é um quadrado cheio, não um desenho recortado. Só os cantos não bastam:
+    /// o logo da Microsoft tem os quatro cantos opacos e um vão no meio.
+    /// </summary>
     public static bool IsOpaqueSquare(IconPixels image)
     {
         int w = image.Width, h = image.Height;
-        foreach (var (x, y) in new[] { (0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1) })
+        bool Opaque(int x, int y) => image.Bgra[(((y * w) + x) * 4) + 3] >= 250;
+        for (var x = 0; x < w; x++)
         {
-            if (image.Bgra[(((y * w) + x) * 4) + 3] < 250)
+            if (!Opaque(x, 0) || !Opaque(x, h - 1))
+            {
+                return false;
+            }
+        }
+
+        for (var y = 0; y < h; y++)
+        {
+            if (!Opaque(0, y) || !Opaque(w - 1, y))
             {
                 return false;
             }
@@ -115,6 +169,15 @@ public static class IconFraming
 
         return true;
     }
+
+    /// <summary>
+    /// Largura dividida pela altura do desenho, sem a borda transparente; 0 se a imagem é toda transparente.
+    /// Acima de <see cref="WideRatio"/> costuma ser o nome da marca escrito, que no card vira uma tira fina.
+    /// </summary>
+    public static double ContentAspect(IconPixels image) =>
+        ContentBounds(image) is var (_, _, w, h) ? w / (double)h : 0;
+
+    public const double WideRatio = 1.8;
 
     /// <summary>Cantos arredondados (raio como fração do lado), com borda suavizada.</summary>
     public static IconPixels RoundCorners(IconPixels image, double radiusFraction)

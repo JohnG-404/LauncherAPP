@@ -90,7 +90,7 @@ public static class ItemActions
         sub.Items.Add(new Separator());
         sub.Items.Add(Entry(LocalizationService.Get("Action_ChangeCover"), () => ChangeCover(item)));
         sub.Items.Add(Entry(LocalizationService.Get("Action_FindCover"), () => _ = store.RefetchCoverAsync(item)));
-        sub.Items.Add(Entry(LocalizationService.Get("Action_RemoveCover"), () => _ = store.SetCoverAsync(item.Key, ""), item.Cover is not null));
+        sub.Items.Add(Entry(LocalizationService.Get("Action_RemoveCover"), () => _ = store.RemoveCoverAsync(item.Key), item.Cover is not null));
         sub.Items.Add(new Separator());
         var admin = Entry(LocalizationService.Get("Action_RunAsAdmin"), () => _ = store.SetRunAsAdminAsync(item, !item.Item.RunAsAdmin), item.CanElevate);
         admin.IsCheckable = true;

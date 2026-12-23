@@ -17,7 +17,7 @@ public sealed record WebArtRecord(string Query, string Kind, string? Path, strin
 /// </summary>
 public sealed class LibraryRepository(string databasePath)
 {
-    private const int SchemaVersion = 3;
+    private const int SchemaVersion = 4;
 
     public static string DefaultPath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LauncherAPP", "library.db");
@@ -76,6 +76,18 @@ public sealed class LibraryRepository(string databasePath)
                     fetched_at TEXT NOT NULL,
                     PRIMARY KEY (query, kind)
                 );
+                """, transaction: tx);
+        }
+
+        if (version < 4)
+        {
+            // v4: escolhas do usuário separadas da avaliação automática. As buscas antigas de ícone são refeitas,
+            // porque guardavam falha de rede como "nada encontrado"; o ícone atual fica até a nova terminar.
+            db.Execute("""
+                ALTER TABLE app_prefs ADD COLUMN web_icon_by_user INTEGER NOT NULL DEFAULT 0;
+                ALTER TABLE app_prefs ADD COLUMN icon_rules INTEGER NOT NULL DEFAULT 0;
+                ALTER TABLE app_prefs ADD COLUMN cover_removed INTEGER NOT NULL DEFAULT 0;
+                DELETE FROM web_art WHERE kind = 'icon';
                 """, transaction: tx);
         }
 
@@ -139,7 +151,8 @@ public sealed class LibraryRepository(string databasePath)
         using var db = Open();
         return db.Query<Row>("""
                 SELECT a.*, p.favorite, p.hidden, p.custom_name, p.custom_icon, p.kind_override, p.launch_args,
-                       p.run_as_admin, p.cover_path, p.play_seconds, p.last_played, p.web_icon
+                       p.run_as_admin, p.cover_path, p.play_seconds, p.last_played, p.web_icon,
+                       p.web_icon_by_user, p.icon_rules, p.cover_removed
                 FROM apps a LEFT JOIN app_prefs p ON p.app_key = a.key
                 ORDER BY a.name COLLATE NOCASE
                 """)
@@ -330,10 +343,33 @@ public sealed class LibraryRepository(string databasePath)
 
     public void SetCustomIcon(string key, string? iconPath) => UpsertPref(key, "custom_icon", iconPath);
 
-    public void SetCover(string key, string? coverPath) => UpsertPref(key, "cover_path", coverPath);
+    /// <param name="removedByUser">O usuário tirou a capa: os próximos escaneamentos não procuram outra.</param>
+    public void SetCover(string key, string? coverPath, bool removedByUser = false)
+    {
+        using var db = Open();
+        db.Execute(
+            """
+            INSERT INTO app_prefs (app_key, cover_path, cover_removed) VALUES (@Key, @Path, @Removed)
+            ON CONFLICT(app_key) DO UPDATE SET cover_path = excluded.cover_path, cover_removed = excluded.cover_removed
+            """,
+            new { Key = key, Path = coverPath, Removed = removedByUser ? 1 : 0 });
+    }
 
-    /// <summary>Ícone baixado da internet; "" quando o ícone local é bom e não precisa de outro.</summary>
-    public void SetWebIcon(string key, string? iconPath) => UpsertPref(key, "web_icon", iconPath);
+    /// <summary>Ícone baixado da internet, ou "" para usar o do PC. Conta como avaliado pelas regras atuais.</summary>
+    /// <param name="byUser">Escolha feita no menu: a avaliação automática não troca mais.</param>
+    public void SetWebIcon(string key, string? iconPath, bool byUser = false)
+    {
+        using var db = Open();
+        db.Execute(
+            """
+            INSERT INTO app_prefs (app_key, web_icon, web_icon_by_user, icon_rules) VALUES (@Key, @Path, @ByUser, @Rules)
+            ON CONFLICT(app_key) DO UPDATE SET web_icon = excluded.web_icon, web_icon_by_user = excluded.web_icon_by_user, icon_rules = excluded.icon_rules
+            """,
+            new { Key = key, Path = iconPath, ByUser = byUser ? 1 : 0, Rules = LibraryItem.IconRules });
+    }
+
+    /// <summary>O ícone do PC mudou: avalia de novo no próximo passo, sem tirar o atual do card.</summary>
+    public void ResetIconCheck(string key) => UpsertPref(key, "icon_rules", 0);
 
     /// <summary>Resultado guardado de uma busca de arte ("icon" ou "cover") por nome. Path null = nada encontrado.</summary>
     public WebArtRecord? GetWebArt(string query, string kind)
@@ -420,6 +456,9 @@ public sealed class LibraryRepository(string databasePath)
         CustomIcon = r.custom_icon,
         CoverPath = r.cover_path,
         WebIcon = r.web_icon,
+        WebIconByUser = r.web_icon_by_user == 1,
+        IconRulesUsed = (int)(r.icon_rules ?? 0),
+        CoverRemovedByUser = r.cover_removed == 1,
         RunAsAdmin = r.run_as_admin == 1,
         PlayTime = TimeSpan.FromSeconds(r.play_seconds ?? 0),
         LastPlayed = r.last_played is null ? null : DateTimeOffset.Parse(r.last_played, CultureInfo.InvariantCulture),
@@ -453,6 +492,9 @@ public sealed class LibraryRepository(string databasePath)
         public long? run_as_admin { get; set; }
         public string? cover_path { get; set; }
         public string? web_icon { get; set; }
+        public long? web_icon_by_user { get; set; }
+        public long? icon_rules { get; set; }
+        public long? cover_removed { get; set; }
         public long? play_seconds { get; set; }
         public string? last_played { get; set; }
         public string? kind_override { get; set; }

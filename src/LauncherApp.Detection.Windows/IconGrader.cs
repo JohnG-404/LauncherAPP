@@ -41,17 +41,16 @@ public static class IconGrader
             return IconGrade.Generic;
         }
 
+        // Desenho pequeno de verdade (ex.: logo de 44 px da Store), seja qual for a origem.
+        if (image.Width < IconQuality.MinNativeSize)
+        {
+            return IconGrade.LowRes;
+        }
+
         if (iconSource is not null && File.Exists(iconSource))
         {
-            var ext = Path.GetExtension(iconSource).ToLowerInvariant();
-            var native = ext switch
-            {
-                ".ico" => ReadIcoSize(iconSource),
-                ".exe" or ".dll" => ResourceIcons.MaxSize(iconSource),
-                _ => -1, // .lnk, .png: não dá para saber o tamanho original
-            };
-
-            if (native == 0 && ext is ".exe" or ".dll")
+            var native = NativeSize(iconSource);
+            if (native == 0 && Path.GetExtension(iconSource).ToLowerInvariant() is ".exe" or ".dll")
             {
                 return IconGrade.Generic; // sem ícone próprio: o Windows mostra o padrão
             }
@@ -63,6 +62,20 @@ public static class IconGrader
         }
 
         return IconQuality.ContentRatio(image) < IconQuality.MinContentRatio ? IconGrade.LowRes : IconGrade.Good;
+    }
+
+    /// <summary>
+    /// Maior lado entre os ícones guardados no arquivo; 0 se não tem ícone; -1 quando não dá para saber (.lnk, .png).
+    /// </summary>
+    internal static int NativeSize(string iconSource)
+    {
+        var path = IconCache.CleanPath(iconSource);
+        return Path.GetExtension(path).ToLowerInvariant() switch
+        {
+            ".ico" => ReadIcoSize(path),
+            ".exe" or ".dll" => ResourceIcons.MaxSize(path),
+            _ => -1,
+        };
     }
 
     private static int ReadIcoSize(string path)

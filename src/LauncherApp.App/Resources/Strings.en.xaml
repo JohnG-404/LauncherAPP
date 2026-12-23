@@ -233,7 +233,7 @@
     <sys:String x:Key="Action_ResetWebIcon">Use the PC icon</sys:String>
     <sys:String x:Key="Notice_NoWebIcon">No icon found online for {0}. You can pick a file in Change icon.</sys:String>
     <sys:String x:Key="Settings_DownloadIcons">Find icons online when the PC one is small or generic</sys:String>
-    <sys:String x:Key="Settings_DownloadIconsHint">Searches Wikidata/Wikipedia, the official site of the app or its publisher and, for games and with the key below, SteamGridDB. The app name and, if needed, the publisher name are sent. Results are saved and reused.</sys:String>
+    <sys:String x:Key="Settings_DownloadIconsHint">Searches the Dashboard Icons logo catalog, Wikidata/Wikipedia, the official site of the app or its publisher and, for games and with the key below, SteamGridDB. The logo or app name and, if needed, the publisher name are sent. Results are saved and reused.</sys:String>
     <sys:String x:Key="Settings_SteamGridKey">SteamGridDB API key (optional)</sys:String>
     <sys:String x:Key="Settings_SteamGridGet">Get a key</sys:String>
     <sys:String x:Key="Settings_SteamGridHint">Saved only on this computer. New covers show up on the next scan.</sys:String>

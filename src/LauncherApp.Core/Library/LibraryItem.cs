@@ -29,9 +29,23 @@ public sealed record LibraryItem
 
     /// <summary>
     /// Ícone baixado da internet quando o local é ruim (pequeno, genérico ou inexistente).
-    /// null = ainda não avaliado; "" = o ícone local é bom.
+    /// null = nenhum; "" = fica o ícone local.
     /// </summary>
     public string? WebIcon { get; init; }
+
+    /// <summary>O usuário escolheu pelo menu entre o ícone da internet e o do PC: a avaliação automática não mexe.</summary>
+    public bool WebIconByUser { get; init; }
+
+    /// <summary>O usuário tirou a capa pelo menu: não procurar outra sozinho.</summary>
+    public bool CoverRemovedByUser { get; init; }
+
+    /// <summary>Versão das regras de escolha do ícone. Aumentar faz todos os ícones serem avaliados de novo uma vez.</summary>
+    public const int IconRules = 1;
+
+    /// <summary>Versão das regras com que o ícone foi avaliado; 0 = ainda não foi.</summary>
+    public int IconRulesUsed { get; init; }
+
+    public bool NeedsIconCheck => CustomIcon is null && !Missing && !WebIconByUser && IconRulesUsed < IconRules;
 
     /// <summary>O ícone que o card mostra: o escolhido pelo usuário, o baixado ou o detectado.</summary>
     public string? DisplayIcon => CustomIcon ?? (string.IsNullOrEmpty(WebIcon) ? Entry.IconPath : WebIcon);
