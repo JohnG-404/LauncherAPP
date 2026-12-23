@@ -44,9 +44,13 @@ quando você pede, em "Procurar agora" ou "Buscar ícone na internet".
 
 ## O que fica no computador
 
-Tudo fica em `%LocalAppData%\LauncherAPP`: a biblioteca, os favoritos e o tempo de uso (`library.db`), as preferências
+Tudo fica em `%LocalAppData%\LauncherAPP`: a biblioteca, os favoritos, o tempo de uso e o histórico de partidas (`library.db`), as preferências
 (`settings.json` e a cópia `settings.json.bak`), as imagens, os dados do WebView2 e o registro de erros (`crash.log`).
 Nenhum desses arquivos é enviado.
+
+Para contar o tempo dos jogos abertos por fora, o app olha a cada 10 segundos o caminho dos programas abertos e guarda só as
+partidas dos jogos da biblioteca. Isso pode ser desligado em Configurações, em "Contar também o tempo dos jogos abertos fora
+do LauncherAPP".
 
 A chave do SteamGridDB é guardada em `settings.json` protegida pelo Windows: só a sua conta, neste computador, consegue
 lê-la. Outros programas abertos na sua conta também conseguiriam. Até a versão 1.4 ela ficava em texto comum; a 1.5 a

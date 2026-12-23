@@ -441,4 +441,16 @@
     <sys:String x:Key="Keyboard_Erase">Apagar</sys:String>
     <sys:String x:Key="Keyboard_Clear">Limpar</sys:String>
     <sys:String x:Key="Keyboard_Done">Pronto</sys:String>
+    <sys:String x:Key="Action_History">Histórico de jogo</sys:String>
+    <sys:String x:Key="History_Title">Histórico de jogo</sys:String>
+    <sys:String x:Key="History_TitleOf">Histórico de {0}</sys:String>
+    <sys:String x:Key="History_Week">Últimos 7 dias</sys:String>
+    <sys:String x:Key="History_Month">Últimos 30 dias</sys:String>
+    <sys:String x:Key="History_Total">Total</sys:String>
+    <sys:String x:Key="History_Days">Últimos {0} dias</sys:String>
+    <sys:String x:Key="History_Sessions">Últimas partidas</sys:String>
+    <sys:String x:Key="History_Most">Mais jogados em 30 dias</sys:String>
+    <sys:String x:Key="History_Empty">Nenhuma partida guardada ainda. Elas aparecem aqui depois que você fecha um jogo.</sys:String>
+    <sys:String x:Key="History_Since">As partidas são guardadas desde a versão 1.8. O que foi jogado antes só aparece no total de cada jogo.</sys:String>
+    <sys:String x:Key="Settings_TrackOutside">Contar também o tempo dos jogos abertos fora do LauncherAPP</sys:String>
 </ResourceDictionary>

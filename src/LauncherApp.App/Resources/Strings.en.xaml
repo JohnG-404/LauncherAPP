@@ -441,4 +441,16 @@
     <sys:String x:Key="Keyboard_Erase">Erase</sys:String>
     <sys:String x:Key="Keyboard_Clear">Clear</sys:String>
     <sys:String x:Key="Keyboard_Done">Done</sys:String>
+    <sys:String x:Key="Action_History">Play history</sys:String>
+    <sys:String x:Key="History_Title">Play history</sys:String>
+    <sys:String x:Key="History_TitleOf">{0} history</sys:String>
+    <sys:String x:Key="History_Week">Last 7 days</sys:String>
+    <sys:String x:Key="History_Month">Last 30 days</sys:String>
+    <sys:String x:Key="History_Total">Total</sys:String>
+    <sys:String x:Key="History_Days">Last {0} days</sys:String>
+    <sys:String x:Key="History_Sessions">Latest sessions</sys:String>
+    <sys:String x:Key="History_Most">Most played in 30 days</sys:String>
+    <sys:String x:Key="History_Empty">No sessions saved yet. They show up here after you close a game.</sys:String>
+    <sys:String x:Key="History_Since">Sessions are saved since version 1.8. Earlier play time only appears in the total of each game.</sys:String>
+    <sys:String x:Key="Settings_TrackOutside">Also count play time of games opened outside LauncherAPP</sys:String>
 </ResourceDictionary>

@@ -43,6 +43,9 @@ public sealed class LibraryViewModel : ObservableObject
 
     /// <summary>O item que o usuário escolheu. A busca pode mostrar outro na vitrine, mas não troca esta escolha.</summary>
     private string? _chosenKey;
+
+    /// <summary>O usuário já escolheu um dos resultados desta busca: ele fica, em vez do que melhor responde a ela.</summary>
+    private bool _choseInSearch;
     private bool _rebuilding;
     private bool _collectionShelves = App.Settings.Current.CollectionShelves;
 
@@ -173,10 +176,13 @@ public sealed class LibraryViewModel : ObservableObject
         {
             if (SetProperty(ref _searchText, value))
             {
+                _choseInSearch = false;
                 Rebuild();
             }
         }
     }
+
+    public bool IsSearching => !string.IsNullOrWhiteSpace(SearchText);
 
     public bool IsAll
     {
@@ -257,6 +263,7 @@ public sealed class LibraryViewModel : ObservableObject
             if (!_rebuilding && value is not null)
             {
                 _chosenKey = value.Key;
+                _choseInSearch = true;
             }
 
             var old = _selected;
@@ -396,7 +403,7 @@ public sealed class LibraryViewModel : ObservableObject
         CollectionSync.Apply(StageItems, [.. recent, .. games.Except(recent), .. apps.Except(recent)]);
         RebuildRows();
 
-        Selected = filtered.FirstOrDefault(i => i.Key == _chosenKey)
+        Selected = (IsSearching && !_choseInSearch ? BestMatch(filtered) : filtered.FirstOrDefault(i => i.Key == _chosenKey))
             ?? recent.FirstOrDefault()
             ?? favorites.FirstOrDefault()
             ?? filtered.FirstOrDefault();
@@ -410,6 +417,13 @@ public sealed class LibraryViewModel : ObservableObject
 
         OnPropertyChanged(nameof(CountText));
         OnPropertyChanged(nameof(IsEmpty));
+    }
+
+    /// <summary>O resultado que Enter abre: o nome que melhor responde à busca e, no empate, o usado por último.</summary>
+    private AppItemViewModel? BestMatch(IEnumerable<AppItemViewModel> results)
+    {
+        var query = SearchText.Trim();
+        return results.OrderBy(i => Core.Text.SearchText.Rank(i.Name, query)).ThenByDescending(i => i.Item.LastPlayed).FirstOrDefault();
     }
 
     /// <summary>

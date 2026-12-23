@@ -82,6 +82,41 @@ public class PlaySessionTests
     }
 
     [Fact]
+    public void Finished_sessions_go_to_the_history_and_survive_the_game_leaving()
+    {
+        using var temp = new TempDir();
+        var repo = Library(temp);
+        repo.EndSession("steam:1", Start, Start.AddMinutes(25), Minimum);
+        repo.EndSession("steam:1", Start.AddDays(1), Start.AddDays(1).AddMinutes(5), Minimum);
+        repo.EndSession("steam:1", Start.AddDays(2), Start.AddDays(2).AddSeconds(5), Minimum); // curta demais
+
+        repo.ApplyScan([], Start, uninstalled: new HashSet<string> { "steam:1" });
+
+        Assert.Empty(repo.GetAll());
+        Assert.Equal(
+            [new PlayRecord("steam:1", "A", Start.AddDays(1), TimeSpan.FromMinutes(5)), new PlayRecord("steam:1", "A", Start, TimeSpan.FromMinutes(25))],
+            repo.GetPlayHistory("steam:1"));
+        Assert.Equal(2, repo.GetPlayHistory().Count);
+        Assert.Empty(repo.GetPlayHistory("steam:2"));
+    }
+
+    [Fact]
+    public void Session_past_midnight_counts_in_both_days()
+    {
+        var night = new DateTimeOffset(new DateTime(2026, 12, 20, 23, 30, 0, DateTimeKind.Local));
+        PlayRecord[] records =
+        [
+            new("a", "A", night, TimeSpan.FromHours(2)),
+            new("b", "B", night.AddDays(-30), TimeSpan.FromHours(9)), // antes do período
+        ];
+
+        Assert.Equal(
+            [(new DateOnly(2026, 12, 19), TimeSpan.Zero), (new DateOnly(2026, 12, 20), TimeSpan.FromMinutes(30)), (new DateOnly(2026, 12, 21), TimeSpan.FromMinutes(90))],
+            PlayHistory.PerDay(records, new DateOnly(2026, 12, 21), 3));
+        Assert.Equal([("B", TimeSpan.FromHours(9)), ("A", TimeSpan.FromHours(2))], PlayHistory.PerGame(records));
+    }
+
+    [Fact]
     public void Clock_set_back_does_not_lose_time()
     {
         var clock = new PlayClock(Start, Start.AddMinutes(5));

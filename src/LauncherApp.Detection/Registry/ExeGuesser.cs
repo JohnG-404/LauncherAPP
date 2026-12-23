@@ -39,6 +39,13 @@ public static class ExeGuesser
         return !NotMain.Any(n => stem.Contains(n, StringComparison.Ordinal));
     }
 
+    /// <summary>Como <see cref="IsMain"/>, mas "CrashBandicoot.exe" é o programa principal de "Crash Bandicoot".</summary>
+    public static bool IsMainOf(string exePath, string displayName)
+    {
+        var stem = Normalize(Stem(exePath));
+        return IsMain(exePath) || (stem.Length >= 5 && Normalize(displayName).Contains(stem, StringComparison.Ordinal));
+    }
+
     /// <summary>Nome do arquivo sem extensão, aceitando "\" e "/" (os testes rodam fora do Windows).</summary>
     private static string Stem(string path)
     {

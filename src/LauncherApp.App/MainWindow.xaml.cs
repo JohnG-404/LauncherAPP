@@ -18,6 +18,7 @@ public partial class MainWindow : FluentWindow
     private TrayIcon? _tray;
     private GlobalHotkey? _hotkey;
     private readonly LibraryWatcher _watcher = new();
+    private readonly PlayDetector _detector = new();
     private readonly System.Windows.Threading.DispatcherTimer _updateTimer = new() { Interval = Core.Updates.UpdateSchedule.Tick };
     private readonly Core.Updates.UpdateSchedule _updateSchedule = new();
 
@@ -111,6 +112,7 @@ public partial class MainWindow : FluentWindow
             StartGamepad();
             _watcher.Start(() => IsVisible && WindowState != WindowState.Minimized);
             await LibraryStore.Instance.StartAsync();
+            _detector.Start();
         };
     }
 
@@ -215,6 +217,7 @@ public partial class MainWindow : FluentWindow
     {
         _updateTimer.Stop();
         _watcher.Dispose();
+        _detector.Dispose();
         _hotkey?.Dispose();
         _tray?.Dispose();
         base.OnClosed(e);
@@ -237,6 +240,11 @@ public partial class MainWindow : FluentWindow
         else
         {
             ShowFromBackground();
+            if (!ControllerMode.IsOn && !LibraryStore.Instance.IsFirstRun)
+            {
+                LibraryNav.IsChecked = true;
+                GamepadNavigator.WhenReady(() => _library?.FocusSearch());
+            }
         }
     }
 

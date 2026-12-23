@@ -52,6 +52,11 @@ public static class ItemActions
 
         menu.Items.Add(BuildCustomizeMenu(item));
         menu.Items.Add(Entry(LocalizationService.Get("Action_Shortcut"), () => CreateShortcut(item), LaunchPlan.Open(item.Item.Entry) is not null));
+        if (item.IsGame)
+        {
+            menu.Items.Add(Entry(LocalizationService.Get("Action_History"), () => _ = HistoryDialog.ShowAsync(item)));
+        }
+
         menu.Items.Add(Entry(LocalizationService.Get("Action_Properties"), () => ShowProperties(item)));
         menu.Items.Add(new Separator());
 

@@ -28,6 +28,7 @@ public static class PlayTracker
     /// <summary>Depois dos primeiros minutos, procura menos vezes.</summary>
     private static readonly TimeSpan FindLaterEvery = TimeSpan.FromSeconds(15);
 
+    private static readonly TimeSpan JustOpened = TimeSpan.FromMinutes(1);
     private static readonly TimeSpan WatchEvery = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan SaveEvery = TimeSpan.FromMinutes(1);
 
@@ -58,7 +59,19 @@ public static class PlayTracker
         }
     }
 
-    private static string? FolderOf(AppItemViewModel item) =>
+    public static bool IsWatching(string key) => Watching.ContainsKey(key);
+
+    /// <summary>O jogo já está rodando, aberto por fora do app.</summary>
+    public static void TrackRunning(AppItemViewModel item)
+    {
+        if (FolderOf(item) is { } folder)
+        {
+            Run(item.Key, () => MeasureRunningAsync(item.Key, folder));
+        }
+    }
+
+    /// <summary>A pasta do jogo; null se é rasa demais para dizer que tudo dentro dela é dele.</summary>
+    public static string? FolderOf(AppItemViewModel item) =>
         item.InstallPath is { } dir && PathText.Normalize(dir) is { } normalized && PathText.Depth(normalized) >= 3 ? dir : null;
 
     private static void Run(string key, Func<Task> measure)
@@ -138,12 +151,27 @@ public static class PlayTracker
         }
     }
 
-    private static PlayClock Begin(string key)
+    private static async Task MeasureRunningAsync(string key, string folder)
+    {
+        var running = ProcessPaths.Inside(folder);
+        if (running.Count == 0)
+        {
+            return;
+        }
+
+        // Percebido logo depois de abrir, conta desde o começo. Se já rodava antes do app, não dá para saber quanto tempo
+        // o PC ficou suspenso: conta de agora.
+        var now = DateTimeOffset.Now;
+        var start = ProcessPaths.OldestStart(running) is { } opened && opened <= now && now - opened < JustOpened ? opened : now;
+        await WatchFolderAsync(key, folder, running, Begin(key, start));
+    }
+
+    private static PlayClock Begin(string key, DateTimeOffset? startedAt = null)
     {
         var now = DateTimeOffset.Now;
-        LibraryStore.Instance.StartSession(key, now);
+        LibraryStore.Instance.StartSession(key, startedAt ?? now);
         Watching[key] = true;
-        return new PlayClock(now, now);
+        return new PlayClock(startedAt ?? now, now);
     }
 
     /// <summary>Guarda o andamento de tempos em tempos, e na hora quando o PC volta da suspensão.</summary>

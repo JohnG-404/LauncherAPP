@@ -65,7 +65,7 @@ public partial class LibraryPage : Page
     private const double ScanStatusMinWidth = 1180;
 
     /// <summary>Abaixo desta largura a lista de origens encolhe para os últimos botões não saírem da tela.</summary>
-    private const double WideFilterMinWidth = 840;
+    private const double WideFilterMinWidth = 880;
 
     /// <summary>Página mais estreita que isto: no Painel, os detalhes descem e a barra de cima usa a largura toda.</summary>
     private const double SideBySideMinWidth = 1160;
@@ -109,8 +109,7 @@ public partial class LibraryPage : Page
         if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control)
         {
             e.Handled = true;
-            SearchBox.Focus();
-            SearchBox.SelectAll();
+            FocusSearch();
         }
         else if (e.Key == Key.F5)
         {
@@ -119,9 +118,28 @@ public partial class LibraryPage : Page
         }
     }
 
-    /// <summary>Da busca, a seta para baixo entra nos resultados.</summary>
+    /// <summary>Com o texto antigo selecionado: digitar já troca a busca.</summary>
+    public void FocusSearch()
+    {
+        SearchBox.Focus();
+        SearchBox.SelectAll();
+    }
+
+    /// <summary>Da busca, a seta para baixo entra nos resultados e Enter abre o que está em destaque.</summary>
     private void OnSearchKeyDown(object sender, KeyEventArgs e)
     {
+        if (e.Key == Key.Enter)
+        {
+            e.Handled = true;
+            SearchBox.GetBindingExpression(TextBox.TextProperty)?.UpdateSource(); // a busca espera um pouco depois da última letra
+            if (!e.IsRepeat && ViewModel.IsSearching && ViewModel.HasSelection)
+            {
+                ViewModel.OpenCommand.Execute(null);
+            }
+
+            return;
+        }
+
         if (e.Key != Key.Down)
         {
             return;
@@ -456,6 +474,8 @@ public partial class LibraryPage : Page
             _ = ItemActions.ConfirmUninstallAsync(item);
         }
     }
+
+    private void OnHistory(object sender, RoutedEventArgs e) => _ = HistoryDialog.ShowAsync();
 
     private void OnAddManual(object sender, RoutedEventArgs e) => _ = AddManualDialog.ShowAsync();
 }
