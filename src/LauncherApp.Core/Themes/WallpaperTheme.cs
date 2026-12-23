@@ -136,7 +136,7 @@ public static class WallpaperTheme
             ["SearchInk"] = ink,
             ["SearchBorder"] = ThemeColors.WithAlpha("#FFFFFF", 0.18),
             ["HeroInk"] = "#FFFFFF",
-            ["HeroOverlay"] = ThemeColors.WithAlpha(b, glass * 0.8),
+            ["HeroOverlay"] = "#00000000", // a arte do item cobre o papel de parede
             ["HeroFrame"] = ThemeColors.WithAlpha("#FFFFFF", 0.14),
             ["CoverBody"] = ThemeColors.WithAlpha(panel, Math.Min(0.95, glass + 0.2)),
             ["CoverLabel"] = ThemeColors.WithAlpha(panel, Math.Min(0.95, glass + 0.2)),

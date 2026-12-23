@@ -153,8 +153,7 @@
                 Visibility="{Binding HasSelection, Converter={StaticResource BoolToVisibility}}">
                 <ContentPresenter
                     Content="{Binding Selected}"
-                    ContentTemplate="{StaticResource ItemBackdrop}"
-                    Opacity="{DynamicResource Theme.HeroTintOpacity}" />
+                    ContentTemplate="{StaticResource ItemBackdrop}" />
                 <views:MediaLayer Slot="Hero" />
                 <Border Background="{DynamicResource Theme.HeroOverlay}" />
                 <Border Background="{DynamicResource Theme.TextureBrush}" />
