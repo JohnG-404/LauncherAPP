@@ -62,6 +62,7 @@ public partial class CustomizePage : Page
         try
         {
             var a = Current;
+            BuildLayoutCards(a);
             BuildThemeCards(a);
             WeThemeOn.Visibility = a.UsesWallpaperTheme ? Visibility.Visible : Visibility.Collapsed;
             ModeOriginal.IsChecked = a.AccentMode == AccentMode.Original;
@@ -110,6 +111,117 @@ public partial class CustomizePage : Page
         _ => null,
     };
 
+    /// <summary>As três telas principais, cada uma com um desenho em miniatura nas cores do tema atual.</summary>
+    private void BuildLayoutCards(AppearanceSettings a)
+    {
+        LayoutCards.Children.Clear();
+        foreach (var layout in Enum.GetValues<LibraryLayout>())
+        {
+            var selected = a.Layout == layout;
+            var title = LocalizationService.Get("Layout_" + layout);
+            var name = new TextBlock { Text = title, FontSize = 15, FontWeight = FontWeights.Bold, Margin = new Thickness(12, 10, 12, 0) };
+            name.SetResourceReference(TextBlock.FontFamilyProperty, "Theme.FontBody");
+            name.SetResourceReference(TextBlock.ForegroundProperty, "Theme.Ink");
+            var desc = new TextBlock { Text = LocalizationService.Get("LayoutDesc_" + layout), FontSize = 12, Margin = new Thickness(12, 3, 12, 12), TextWrapping = TextWrapping.Wrap };
+            desc.SetResourceReference(TextBlock.FontFamilyProperty, "Theme.FontBody");
+            desc.SetResourceReference(TextBlock.ForegroundProperty, "Theme.Ink2");
+            var card = new Border
+            {
+                Width = 196,
+                MinHeight = 200,
+                BorderThickness = new Thickness(selected ? 3 : 1),
+                Padding = new Thickness(selected ? 0 : 2),
+                Child = new StackPanel { Children = { DrawLayout(layout), name, desc } },
+            };
+            card.SetResourceReference(Border.BackgroundProperty, "Theme.PanelBg");
+            card.SetResourceReference(Border.BorderBrushProperty, selected ? "Theme.Accent" : "Theme.PanelBorder");
+            var button = new System.Windows.Controls.Button
+            {
+                Content = card,
+                Margin = new Thickness(0, 0, 12, 12),
+                Style = (Style)FindResource("BareButton"),
+            };
+            AutomationProperties(button, title);
+            System.Windows.Automation.AutomationProperties.SetAutomationId(button, "Layout" + layout);
+            System.Windows.Automation.AutomationProperties.SetItemStatus(button, selected ? LocalizationService.Get("Layout_InUse") : "");
+            button.Click += (_, _) => Save(Current with { Layout = layout });
+            LayoutCards.Children.Add(button);
+        }
+    }
+
+    private static Canvas DrawLayout(LibraryLayout layout)
+    {
+        var canvas = new Canvas { Width = 190, Height = 112, ClipToBounds = true };
+        canvas.SetResourceReference(Panel.BackgroundProperty, "Theme.SolidBg");
+
+        void Box(double x, double y, double w, double h, string color, double radius = 0, double opacity = 1)
+        {
+            var box = new Border { Width = w, Height = h, CornerRadius = new CornerRadius(radius), Opacity = opacity };
+            box.SetResourceReference(Border.BackgroundProperty, "Theme." + color);
+            Canvas.SetLeft(box, x);
+            Canvas.SetTop(box, y);
+            canvas.Children.Add(box);
+        }
+
+        switch (layout)
+        {
+            case LibraryLayout.Prateleira:
+                Box(0, 0, 16, 112, "Rail");
+                Box(16, 0, 174, 36, "Accent", opacity: 0.45);
+                Box(24, 12, 58, 6, "Ink", 2);
+                Box(24, 23, 22, 7, "Accent", 2);
+                for (var i = 0; i < 6; i++)
+                {
+                    Box(28 + (i * 26), i == 0 ? 43 : 46, 20, 30, i == 0 ? "Accent" : "Ink2", 1);
+                    Box(28 + (i * 26), 95, 20, 17, "Ink2", 3, 0.6);
+                }
+
+                Box(24, 76, 160, 8, "Stroke");
+                break;
+            case LibraryLayout.Palco:
+                Box(0, 0, 190, 112, "Accent", opacity: 0.45);
+                Box(12, 7, 8, 8, "Accent", 2);
+                for (var i = 0; i < 3; i++)
+                {
+                    Box(26 + (i * 20), 9, 14, 4, "Ink", 2, 0.7);
+                }
+
+                Box(12, 28, 82, 9, "Ink", 2);
+                Box(12, 41, 56, 9, "Ink", 2);
+                Box(12, 56, 26, 8, "Accent", 4);
+                Box(12, 70, 24, 36, "Ink", 2);
+                for (var i = 0; i < 7; i++)
+                {
+                    Box(41 + (i * 22), i < 4 ? 79 : 88, 18, i < 4 ? 27 : 18, "Ink2", i < 4 ? 2 : 5);
+                }
+
+                break;
+            default:
+                Box(0, 0, 16, 112, "Rail");
+                for (var i = 0; i < 6; i++)
+                {
+                    Box(23 + (i * 18), 18, 14, 21, i == 0 ? "Accent" : "Ink2", 2);
+                }
+
+                for (var i = 0; i < 9; i++)
+                {
+                    Box(23 + (i % 3 * 36), 50 + (i / 3 * 17), 32, 13, "Surface2", 3);
+                    Box(25 + (i % 3 * 36), 52 + (i / 3 * 17), 9, 9, "Ink2", 2);
+                }
+
+                Box(138, 0, 52, 112, "Surface");
+                Box(138, 0, 52, 38, "Accent", opacity: 0.6);
+                Box(143, 44, 38, 6, "Ink", 2);
+                Box(143, 56, 42, 10, "Accent", 3);
+                Box(143, 74, 30, 4, "Ink2", 2);
+                Box(143, 83, 34, 4, "Ink2", 2);
+                Box(143, 92, 26, 4, "Ink2", 2);
+                break;
+        }
+
+        return canvas;
+    }
+
     private void BuildThemeCards(AppearanceSettings a)
     {
         ThemeCards.Children.Clear();
@@ -142,7 +254,7 @@ public partial class CustomizePage : Page
                     Margin = new Thickness(0, 0, 10, 8),
                     LayoutTransform = new ScaleTransform(0.5, 0.5),
                 };
-                cover.SetResourceReference(ContentPresenter.ContentTemplateProperty, "Theme.CoverTemplate");
+                cover.Style = (Style)FindResource("ItemCard");
                 card.Children.Add(cover);
             }
 

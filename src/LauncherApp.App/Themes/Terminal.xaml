@@ -6,13 +6,13 @@
     <ResourceDictionary.MergedDictionaries>
         <ResourceDictionary Source="pack://application:,,,/LauncherAPP;component/Themes/Shared.xaml" />
     </ResourceDictionary.MergedDictionaries>
-    <!--  Terminal: monitor de fósforo âmbar, tudo numa cor só. A capa selecionada inverte as cores.  -->
+    <!--  Terminal: monitor de fósforo âmbar, tudo numa cor só. As capas ficam na cor do fósforo e a escolhida mostra as cores de verdade. Aplicativos são uma lista de texto.  -->
     <sys:String x:Key="Theme.Id">terminal</sys:String>
     <FontFamily x:Key="Theme.FontDisplay">pack://application:,,,/LauncherAPP;component/Fonts/#VT323</FontFamily>
     <FontFamily x:Key="Theme.FontBody">pack://application:,,,/LauncherAPP;component/Fonts/#IBM Plex Mono</FontFamily>
     <FontFamily x:Key="Theme.FontShelf">pack://application:,,,/LauncherAPP;component/Fonts/#IBM Plex Mono</FontFamily>
     <sys:Double x:Key="Theme.HeroTitleSize">54</sys:Double>
-    <sys:Double x:Key="Theme.ShelfTitleSize">15</sys:Double>
+    <sys:Double x:Key="Theme.ShelfTitleSize">17</sys:Double>
     <CornerRadius x:Key="Theme.Radius">0</CornerRadius>
     <CornerRadius x:Key="Theme.CoverRadius">0</CornerRadius>
     <CornerRadius x:Key="Theme.HeroRadius">0</CornerRadius>
@@ -20,53 +20,273 @@
     <Thickness x:Key="Theme.HeroFrameThickness">1</Thickness>
     <sys:Double x:Key="Theme.RailEdgeWidth">0</sys:Double>
     <sys:Double x:Key="Theme.ShelfTitleAngle">0</sys:Double>
-    <sys:String x:Key="Theme.ShelfTitlePrefix">── </sys:String>
-    <sys:Double x:Key="Theme.ShelfLineThickness">1</sys:Double>
+    <sys:String x:Key="Theme.ShelfTitlePrefix">./</sys:String>
+    <sys:Double x:Key="Theme.ShelfLineThickness">0</sys:Double>
     <Thickness x:Key="Theme.ShelfTitlePadding">0,0,8,0</Thickness>
     <sys:String x:Key="Theme.SearchPrefix">></sys:String>
+    <sys:Double x:Key="Theme.StageTitleSize">86</sys:Double>
 
     <DataTemplate x:Key="Theme.CoverTemplate" DataType="{x:Type vm:AppItemViewModel}">
         <Border
-            x:Name="Ring"
+            x:Name="Card"
             Width="138"
-            Height="243"
-            Padding="9"
             Background="{DynamicResource Theme.CoverBody}"
             BorderBrush="{DynamicResource Theme.Stroke}"
-            BorderThickness="1"
-            TextElement.FontFamily="{DynamicResource Theme.FontBody}"
-            TextElement.Foreground="{DynamicResource Theme.Ink}"
+            BorderThickness="2"
             ToolTip="{Binding Tooltip}">
-            <DockPanel>
-                <DockPanel DockPanel.Dock="Top">
-                    <TextBlock
-                        DockPanel.Dock="Right"
-                        FontSize="11"
-                        Text="*"
-                        Visibility="{Binding IsFavorite, Converter={StaticResource BoolToVisibility}}" />
-                    <TextBlock FontSize="11" TextTrimming="CharacterEllipsis">
-                        <Run Text="[" /><Run Text="{Binding SourceLabel, Mode=OneWay}" /><Run Text="]" />
-                    </TextBlock>
-                </DockPanel>
-                <TextBlock
-                    DockPanel.Dock="Bottom"
-                    FontSize="12"
-                    FontWeight="SemiBold"
-                    Height="32"
-                    Text="{Binding Name}"
-                    TextTrimming="CharacterEllipsis"
-                    TextWrapping="Wrap" />
-                <ContentPresenter x:Name="Art" Content="{Binding}" ContentTemplate="{StaticResource CoverArt}" />
-            </DockPanel>
+            <StackPanel>
+                <Grid Height="201">
+                    <Grid x:Name="Phosphor" Background="Black">
+                        <TextBlock
+                            x:Name="Initials"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            FontFamily="{DynamicResource Theme.FontDisplay}"
+                            FontSize="72"
+                            Foreground="{DynamicResource Theme.Ink2}"
+                            Text="{Binding Initials}" />
+                        <Rectangle x:Name="Icon" Width="84" Height="84" Fill="{DynamicResource Theme.Ink}">
+                            <Rectangle.OpacityMask>
+                                <ImageBrush ImageSource="{Binding IconMask}" Stretch="Uniform" />
+                            </Rectangle.OpacityMask>
+                        </Rectangle>
+                        <Rectangle x:Name="Cover" Fill="{DynamicResource Theme.Ink}" Visibility="Collapsed">
+                            <Rectangle.OpacityMask>
+                                <ImageBrush ImageSource="{Binding CoverMask}" Stretch="Uniform" />
+                            </Rectangle.OpacityMask>
+                        </Rectangle>
+                    </Grid>
+                    <ContentPresenter
+                        x:Name="Color"
+                        Content="{Binding}"
+                        ContentTemplate="{StaticResource GameArt}"
+                        TextElement.Foreground="White"
+                        Visibility="Collapsed" />
+                    <Rectangle IsHitTestVisible="False">
+                        <Rectangle.Fill>
+                            <LinearGradientBrush MappingMode="Absolute" SpreadMethod="Repeat" StartPoint="0,0" EndPoint="0,3">
+                                <GradientStop Offset="0" Color="#59000000" />
+                                <GradientStop Offset="0.34" Color="#59000000" />
+                                <GradientStop Offset="0.34" Color="Transparent" />
+                                <GradientStop Offset="1" Color="Transparent" />
+                            </LinearGradientBrush>
+                        </Rectangle.Fill>
+                    </Rectangle>
+                </Grid>
+                <Border x:Name="Label" Height="40" Padding="7,0">
+                    <DockPanel>
+                        <TextBlock
+                            x:Name="Star"
+                            Margin="4,0,0,0"
+                            VerticalAlignment="Center"
+                            DockPanel.Dock="Right"
+                            FontFamily="{DynamicResource Theme.FontBody}"
+                            FontSize="16"
+                            Foreground="{DynamicResource Theme.Ink}"
+                            Text="*"
+                            Visibility="{Binding IsFavorite, Converter={StaticResource BoolToVisibility}}" />
+                        <TextBlock
+                            x:Name="Title"
+                            MaxHeight="32"
+                            VerticalAlignment="Center"
+                            FontFamily="{DynamicResource Theme.FontBody}"
+                            FontSize="12"
+                            FontWeight="SemiBold"
+                            Foreground="{DynamicResource Theme.Ink}"
+                            LineHeight="16"
+                            LineStackingStrategy="BlockLineHeight"
+                            Text="{Binding Name}"
+                            TextTrimming="CharacterEllipsis"
+                            TextWrapping="Wrap" />
+                    </DockPanel>
+                </Border>
+            </StackPanel>
         </Border>
         <DataTemplate.Triggers>
+            <DataTrigger Binding="{Binding Icon, Converter={x:Static vm:NotNullConverter.Instance}}" Value="True">
+                <Setter TargetName="Initials" Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Icon}" Value="{x:Null}">
+                <Setter TargetName="Icon" Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Cover, Converter={x:Static vm:NotNullConverter.Instance}}" Value="True">
+                <Setter TargetName="Icon" Property="Visibility" Value="Collapsed" />
+                <Setter TargetName="Initials" Property="Visibility" Value="Collapsed" />
+                <Setter TargetName="Cover" Property="Visibility" Value="Visible" />
+            </DataTrigger>
             <DataTrigger Binding="{Binding IsSelected}" Value="True">
-                <Setter TargetName="Ring" Property="Background" Value="{DynamicResource Theme.Accent}" />
-                <Setter TargetName="Ring" Property="BorderBrush" Value="{DynamicResource Theme.Accent}" />
-                <Setter TargetName="Ring" Property="TextElement.Foreground" Value="{DynamicResource Theme.OnAccent}" />
+                <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource Theme.Accent}" />
+                <Setter TargetName="Label" Property="Background" Value="{DynamicResource Theme.Accent}" />
+                <Setter TargetName="Title" Property="Foreground" Value="{DynamicResource Theme.OnAccent}" />
+                <Setter TargetName="Star" Property="Foreground" Value="{DynamicResource Theme.OnAccent}" />
+                <Setter TargetName="Color" Property="Visibility" Value="Visible" />
+                <Setter TargetName="Phosphor" Property="Visibility" Value="Collapsed" />
             </DataTrigger>
             <DataTrigger Binding="{Binding Missing}" Value="True">
-                <Setter TargetName="Ring" Property="Opacity" Value="0.5" />
+                <Setter TargetName="Card" Property="Opacity" Value="0.5" />
+            </DataTrigger>
+        </DataTemplate.Triggers>
+    </DataTemplate>
+
+    <!--  Fora da estante (Coleções e prévias)  -->
+    <DataTemplate x:Key="Theme.AppTemplate" DataType="{x:Type vm:AppItemViewModel}">
+        <Border
+            x:Name="Card"
+            Width="138"
+            Background="{DynamicResource Theme.CoverBody}"
+            BorderBrush="{DynamicResource Theme.Stroke}"
+            BorderThickness="2"
+            ToolTip="{Binding Tooltip}">
+            <StackPanel>
+                <Grid Height="110">
+                    <Grid x:Name="Phosphor" Background="Black">
+                        <TextBlock
+                            x:Name="Initials"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            FontFamily="{DynamicResource Theme.FontDisplay}"
+                            FontSize="72"
+                            Foreground="{DynamicResource Theme.Ink2}"
+                            Text="{Binding Initials}" />
+                        <Rectangle x:Name="Icon" Width="84" Height="84" Fill="{DynamicResource Theme.Ink}">
+                            <Rectangle.OpacityMask>
+                                <ImageBrush ImageSource="{Binding IconMask}" Stretch="Uniform" />
+                            </Rectangle.OpacityMask>
+                        </Rectangle>
+                        <Rectangle x:Name="Cover" Fill="{DynamicResource Theme.Ink}" Visibility="Collapsed">
+                            <Rectangle.OpacityMask>
+                                <ImageBrush ImageSource="{Binding CoverMask}" Stretch="Uniform" />
+                            </Rectangle.OpacityMask>
+                        </Rectangle>
+                    </Grid>
+                    <ContentPresenter
+                        x:Name="Color"
+                        Content="{Binding}"
+                        ContentTemplate="{StaticResource CoverArt}"
+                        TextElement.Foreground="White"
+                        Visibility="Collapsed" />
+                    <Rectangle IsHitTestVisible="False">
+                        <Rectangle.Fill>
+                            <LinearGradientBrush MappingMode="Absolute" SpreadMethod="Repeat" StartPoint="0,0" EndPoint="0,3">
+                                <GradientStop Offset="0" Color="#59000000" />
+                                <GradientStop Offset="0.34" Color="#59000000" />
+                                <GradientStop Offset="0.34" Color="Transparent" />
+                                <GradientStop Offset="1" Color="Transparent" />
+                            </LinearGradientBrush>
+                        </Rectangle.Fill>
+                    </Rectangle>
+                </Grid>
+                <Border x:Name="Label" Height="40" Padding="7,0">
+                    <DockPanel>
+                        <TextBlock
+                            x:Name="Star"
+                            Margin="4,0,0,0"
+                            VerticalAlignment="Center"
+                            DockPanel.Dock="Right"
+                            FontFamily="{DynamicResource Theme.FontBody}"
+                            FontSize="16"
+                            Foreground="{DynamicResource Theme.Ink}"
+                            Text="*"
+                            Visibility="{Binding IsFavorite, Converter={StaticResource BoolToVisibility}}" />
+                        <TextBlock
+                            x:Name="Title"
+                            MaxHeight="32"
+                            VerticalAlignment="Center"
+                            FontFamily="{DynamicResource Theme.FontBody}"
+                            FontSize="12"
+                            FontWeight="SemiBold"
+                            Foreground="{DynamicResource Theme.Ink}"
+                            LineHeight="16"
+                            LineStackingStrategy="BlockLineHeight"
+                            Text="{Binding Name}"
+                            TextTrimming="CharacterEllipsis"
+                            TextWrapping="Wrap" />
+                    </DockPanel>
+                </Border>
+            </StackPanel>
+        </Border>
+        <DataTemplate.Triggers>
+            <DataTrigger Binding="{Binding Icon, Converter={x:Static vm:NotNullConverter.Instance}}" Value="True">
+                <Setter TargetName="Initials" Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Icon}" Value="{x:Null}">
+                <Setter TargetName="Icon" Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Cover, Converter={x:Static vm:NotNullConverter.Instance}}" Value="True">
+                <Setter TargetName="Icon" Property="Visibility" Value="Collapsed" />
+                <Setter TargetName="Initials" Property="Visibility" Value="Collapsed" />
+                <Setter TargetName="Cover" Property="Visibility" Value="Visible" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource Theme.Accent}" />
+                <Setter TargetName="Label" Property="Background" Value="{DynamicResource Theme.Accent}" />
+                <Setter TargetName="Title" Property="Foreground" Value="{DynamicResource Theme.OnAccent}" />
+                <Setter TargetName="Star" Property="Foreground" Value="{DynamicResource Theme.OnAccent}" />
+                <Setter TargetName="Color" Property="Visibility" Value="Visible" />
+                <Setter TargetName="Phosphor" Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Missing}" Value="True">
+                <Setter TargetName="Card" Property="Opacity" Value="0.5" />
+            </DataTrigger>
+        </DataTemplate.Triggers>
+    </DataTemplate>
+
+    <DataTemplate x:Key="Theme.AppRowTemplate" DataType="{x:Type vm:AppItemViewModel}">
+        <Border
+            x:Name="Card"
+            Height="36"
+            Margin="0,0,20,0"
+            Padding="6,0"
+            Background="Transparent"
+            TextElement.FontFamily="{DynamicResource Theme.FontBody}"
+            TextElement.FontSize="14"
+            TextElement.Foreground="{DynamicResource Theme.Ink}"
+            ToolTip="{Binding Tooltip}">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" MaxWidth="190" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Grid Width="20" Height="20" Margin="0,0,10,0">
+                    <TextBlock x:Name="Bullet" HorizontalAlignment="Center" VerticalAlignment="Center" Text="&gt;" />
+                    <Rectangle x:Name="Icon" Fill="{Binding (TextElement.Foreground), RelativeSource={RelativeSource Self}}">
+                        <Rectangle.OpacityMask>
+                            <ImageBrush ImageSource="{Binding IconMask}" Stretch="Uniform" />
+                        </Rectangle.OpacityMask>
+                    </Rectangle>
+                </Grid>
+                <TextBlock Grid.Column="1" VerticalAlignment="Center" TextTrimming="CharacterEllipsis">
+                    <Run Text="{Binding Name, Mode=OneWay}" />
+                </TextBlock>
+                <Line
+                    Grid.Column="2"
+                    Margin="8,0,8,-6"
+                    VerticalAlignment="Center"
+                    Stretch="Fill"
+                    Stroke="{DynamicResource Theme.Stroke}"
+                    StrokeDashArray="1,2"
+                    StrokeThickness="2"
+                    X2="1" />
+                <TextBlock Grid.Column="3" VerticalAlignment="Center" Opacity="0.75">
+                    <Run Text="{Binding SourceLabel, Mode=OneWay}" />
+                </TextBlock>
+            </Grid>
+        </Border>
+        <DataTemplate.Triggers>
+            <DataTrigger Binding="{Binding Icon, Converter={x:Static vm:NotNullConverter.Instance}}" Value="True">
+                <Setter TargetName="Bullet" Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=Button}, FallbackValue=False}" Value="True">
+                <Setter TargetName="Card" Property="Background" Value="{DynamicResource Theme.Surface2}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                <Setter TargetName="Card" Property="Background" Value="{DynamicResource Theme.Accent}" />
+                <Setter TargetName="Card" Property="TextElement.Foreground" Value="{DynamicResource Theme.OnAccent}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Missing}" Value="True">
+                <Setter TargetName="Card" Property="Opacity" Value="0.5" />
             </DataTrigger>
         </DataTemplate.Triggers>
     </DataTemplate>

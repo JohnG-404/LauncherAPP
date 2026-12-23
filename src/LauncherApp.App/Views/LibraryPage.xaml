@@ -11,19 +11,82 @@
     d:DataContext="{d:DesignInstance Type=vm:LibraryViewModel}"
     mc:Ignorable="d">
     <Page.Resources>
-        <!--  Uma capa clicável: clique seleciona (vai para a vitrine), duplo clique abre, botão direito mostra o menu  -->
+        <!--  Um card clicável: clique seleciona (vai para a vitrine), duplo clique abre, botão direito mostra o menu  -->
+        <Style x:Key="ItemButton" BasedOn="{StaticResource BareButton}" TargetType="Button">
+            <Setter Property="Command" Value="{Binding DataContext.SelectCommand, RelativeSource={RelativeSource AncestorType=Page}}" />
+            <Setter Property="CommandParameter" Value="{Binding}" />
+            <EventSetter Event="ContextMenuOpening" Handler="OnItemContextMenu" />
+            <EventSetter Event="MouseDoubleClick" Handler="OnItemDoubleClick" />
+            <EventSetter Event="PreviewKeyDown" Handler="OnCoverKeyDown" />
+        </Style>
         <DataTemplate x:Key="ShelfCover" DataType="{x:Type vm:AppItemViewModel}">
             <Button
-                Margin="0,0,14,18"
+                Margin="0,0,14,0"
+                VerticalAlignment="Bottom"
                 AutomationProperties.Name="{Binding Name}"
-                Command="{Binding DataContext.SelectCommand, RelativeSource={RelativeSource AncestorType=Page}}"
-                CommandParameter="{Binding}"
-                ContextMenuOpening="OnItemContextMenu"
-                MouseDoubleClick="OnItemDoubleClick"
-                PreviewKeyDown="OnCoverKeyDown"
-                Style="{StaticResource BareButton}">
-                <ContentPresenter Content="{Binding}" ContentTemplate="{DynamicResource Theme.CoverTemplate}" />
+                Style="{StaticResource ItemButton}">
+                <ContentPresenter Content="{Binding}" Style="{StaticResource ItemCard}" />
             </Button>
+        </DataTemplate>
+        <DataTemplate x:Key="CompactCover" DataType="{x:Type vm:AppItemViewModel}">
+            <Button
+                Margin="0,0,2,0"
+                VerticalAlignment="Bottom"
+                AutomationProperties.Name="{Binding Name}"
+                Style="{StaticResource ItemButton}">
+                <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource CompactCard}" />
+            </Button>
+        </DataTemplate>
+        <DataTemplate x:Key="AppRow" DataType="{x:Type vm:AppItemViewModel}">
+            <Button
+                Margin="0,0,8,8"
+                AutomationProperties.Name="{Binding Name}"
+                Style="{StaticResource ItemButton}">
+                <ContentPresenter Content="{Binding}" ContentTemplate="{DynamicResource Theme.AppRowTemplate}" />
+            </Button>
+        </DataTemplate>
+        <DataTemplate x:Key="StageCover" DataType="{x:Type vm:AppItemViewModel}">
+            <Button
+                Margin="0,8,16,8"
+                VerticalAlignment="Bottom"
+                AutomationProperties.Name="{Binding Name}"
+                Style="{StaticResource ItemButton}">
+                <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource StageCard}" />
+            </Button>
+        </DataTemplate>
+        <ItemsPanelTemplate x:Key="RowPanel">
+            <StackPanel Orientation="Horizontal" />
+        </ItemsPanelTemplate>
+
+        <!--  Jogar, Abrir pasta, Abrir na origem e o menu (Prateleira e Palco)  -->
+        <DataTemplate x:Key="HeroActions" DataType="{x:Type vm:LibraryViewModel}">
+            <StackPanel Orientation="Horizontal">
+                <Button
+                    Command="{Binding OpenCommand}"
+                    Content="{Binding Selected.LaunchLabel}"
+                    Style="{StaticResource HeroPrimaryButton}"
+                    Tag="Play24" />
+                <Button
+                    Command="{Binding OpenFolderCommand}"
+                    Content="{DynamicResource Action_OpenFolder}"
+                    IsEnabled="{Binding Selected.CanOpenFolder}"
+                    Style="{StaticResource HeroButton}"
+                    Tag="Folder24" />
+                <Button
+                    Command="{Binding OpenOriginCommand}"
+                    Content="{Binding Selected.OriginLabel}"
+                    IsEnabled="{Binding Selected.CanOpenOrigin}"
+                    Style="{StaticResource HeroButton}"
+                    Tag="Open24" />
+                <Button
+                    Width="46"
+                    Padding="0"
+                    AutomationProperties.Name="{DynamicResource Action_More}"
+                    Click="OnHeroMenu"
+                    Content="···"
+                    Style="{StaticResource HeroButton}"
+                    ToolTip="{DynamicResource Action_More}" />
+            </StackPanel>
         </DataTemplate>
 
         <!--  Linha do modo lista  -->
@@ -80,119 +143,66 @@
 
         <!--  AS LINHAS DA ESTANTE  -->
         <DataTemplate DataType="{x:Type vm:HeroRow}">
-            <!--  VITRINE: fundo na cor do item, véu e moldura do tema  -->
+            <!--  VITRINE da Prateleira: de ponta a ponta, com a arte do item. A barra de cima fica sobre ela.  -->
             <Grid
-                Height="300"
-                Margin="0,0,0,26"
+                Height="322"
+                Margin="0,0,0,24"
                 svc:ThemeManager.Region="Vitrine"
+                ClipToBounds="True"
                 DataContext="{Binding Library}"
                 Visibility="{Binding HasSelection, Converter={StaticResource BoolToVisibility}}">
-                <Border
-                    Background="{Binding Selected.HeroBrush}"
-                    CornerRadius="{DynamicResource Theme.HeroRadius}"
+                <ContentPresenter
+                    Content="{Binding Selected}"
+                    ContentTemplate="{StaticResource ItemBackdrop}"
                     Opacity="{DynamicResource Theme.HeroTintOpacity}" />
-                <views:MediaLayer Radius="{DynamicResource Theme.HeroRadius}" Slot="Hero" />
-                <Border Background="{DynamicResource Theme.HeroOverlay}" CornerRadius="{DynamicResource Theme.HeroRadius}" />
-                <Border Background="{DynamicResource Theme.TextureBrush}" CornerRadius="{DynamicResource Theme.HeroRadius}" />
+                <views:MediaLayer Slot="Hero" />
+                <Border Background="{DynamicResource Theme.HeroOverlay}" />
+                <Border Background="{DynamicResource Theme.TextureBrush}" />
+                <!--  Da moldura do tema, só a linha de baixo  -->
                 <Border
+                    Margin="-10,-10,-10,0"
                     BorderBrush="{DynamicResource Theme.HeroFrame}"
-                    BorderThickness="{DynamicResource Theme.HeroFrameThickness}"
-                    CornerRadius="{DynamicResource Theme.HeroRadius}" />
-                <Grid Margin="36,0,36,0" TextElement.Foreground="{DynamicResource Theme.HeroInk}">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <StackPanel VerticalAlignment="Center">
-                        <Border
-                            Padding="10,3"
-                            HorizontalAlignment="Left"
-                            Background="{DynamicResource Theme.HeroBadgeBg}"
-                            CornerRadius="{DynamicResource Theme.ChipRadius}">
-                            <StackPanel Orientation="Horizontal">
-                                <Ellipse
-                                    Width="7"
-                                    Height="7"
-                                    Margin="0,0,6,0"
-                                    Fill="{Binding Selected.SourceBrush}" />
-                                <TextBlock
-                                    FontFamily="{DynamicResource Theme.FontBody}"
-                                    FontSize="12"
-                                    Foreground="{DynamicResource Theme.HeroBadgeInk}"
-                                    Text="{Binding Selected.KindLabel}" />
-                            </StackPanel>
-                        </Border>
-                        <TextBlock
-                            x:Name="HeroTitle"
-                            Margin="0,10,0,4"
-                            FontFamily="{DynamicResource Theme.FontDisplay}"
-                            FontSize="{DynamicResource Theme.HeroTitleSize}"
-                            FontWeight="Bold"
-                            Text="{Binding Selected.Name}"
-                            TextTrimming="CharacterEllipsis" />
-                        <TextBlock
-                            Margin="0,0,0,22"
-                            FontFamily="{DynamicResource Theme.FontBody}"
-                            FontSize="14"
-                            Opacity="0.85"
-                            Text="{Binding Selected.HeroSubtitle}"
-                            TextTrimming="CharacterEllipsis" />
-                        <StackPanel Orientation="Horizontal">
-                            <Button
-                                Command="{Binding OpenCommand}"
-                                Content="{Binding Selected.LaunchLabel}"
-                                Style="{StaticResource HeroPrimaryButton}" />
-                            <Button
-                                Command="{Binding OpenFolderCommand}"
-                                Content="{DynamicResource Action_OpenFolder}"
-                                IsEnabled="{Binding Selected.CanOpenFolder}"
-                                Style="{StaticResource HeroButton}" />
-                            <Button
-                                Command="{Binding OpenOriginCommand}"
-                                Content="{Binding Selected.OriginLabel}"
-                                IsEnabled="{Binding Selected.CanOpenOrigin}"
-                                Style="{StaticResource HeroButton}" />
-                            <Button
-                                Width="46"
-                                Padding="0"
-                                AutomationProperties.Name="{DynamicResource Action_More}"
-                                    Click="OnHeroMenu"
-                                Content="···"
-                                Style="{StaticResource HeroButton}"
-                                ToolTip="{DynamicResource Action_More}" />
-                        </StackPanel>
-                    </StackPanel>
-                    <ContentPresenter
-                        Grid.Column="1"
-                        Margin="24,0,0,0"
-                        VerticalAlignment="Center"
-                        Content="{Binding Selected}"
-                        ContentTemplate="{DynamicResource Theme.CoverTemplate}">
-                        <ContentPresenter.LayoutTransform>
-                            <ScaleTransform ScaleX="1.08" ScaleY="1.08" />
-                        </ContentPresenter.LayoutTransform>
-                    </ContentPresenter>
-                </Grid>
+                    BorderThickness="{DynamicResource Theme.HeroFrameThickness}" />
+                <StackPanel
+                    Margin="28,0,28,26"
+                    VerticalAlignment="Bottom"
+                    TextElement.Foreground="{DynamicResource Theme.HeroInk}">
+                    <TextBlock
+                        x:Name="HeroTitle"
+                        FontFamily="{DynamicResource Theme.FontDisplay}"
+                        FontSize="{DynamicResource Theme.HeroTitleSize}"
+                        FontWeight="Bold"
+                        Text="{Binding Selected.Name}"
+                        TextTrimming="CharacterEllipsis" />
+                    <TextBlock
+                        Margin="0,4,0,20"
+                        FontFamily="{DynamicResource Theme.FontBody}"
+                        FontSize="14"
+                        Opacity="0.85"
+                        Text="{Binding Selected.HeroSubtitle}"
+                        TextTrimming="CharacterEllipsis" />
+                    <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource HeroActions}" />
+                </StackPanel>
             </Grid>
         </DataTemplate>
 
         <DataTemplate DataType="{x:Type vm:ShelfHeaderRow}">
-            <DockPanel Margin="0,0,0,14">
-                <Border
-                    Padding="{DynamicResource Theme.ShelfTitlePadding}"
-                    Background="{DynamicResource Theme.ShelfTitleBg}"
-                    DockPanel.Dock="Left"
-                    RenderTransformOrigin="0.5,0.5">
-                    <Border.RenderTransform>
+            <DockPanel Margin="28,0,28,12">
+                <Grid DockPanel.Dock="Left" RenderTransformOrigin="0.5,0.5">
+                    <Grid.RenderTransform>
                         <RotateTransform Angle="{DynamicResource Theme.ShelfTitleAngle}" />
-                    </Border.RenderTransform>
-                    <TextBlock
-                        FontFamily="{DynamicResource Theme.FontShelf}"
-                        FontSize="{DynamicResource Theme.ShelfTitleSize}"
-                        Foreground="{DynamicResource Theme.ShelfTitleInk}">
-                        <Run Text="{DynamicResource Theme.ShelfTitlePrefix}" /><Run Text="{Binding Title, Mode=OneWay}" />
-                    </TextBlock>
-                </Border>
+                    </Grid.RenderTransform>
+                    <Border Margin="{DynamicResource Theme.ShelfTitleBgInset}" Background="{DynamicResource Theme.ShelfTitleBg}" />
+                    <Border Padding="{DynamicResource Theme.ShelfTitlePadding}">
+                        <TextBlock
+                            FontFamily="{DynamicResource Theme.FontShelf}"
+                            FontSize="{DynamicResource Theme.ShelfTitleSize}"
+                            FontWeight="Bold"
+                            Foreground="{DynamicResource Theme.ShelfTitleInk}">
+                            <Run Text="{DynamicResource Theme.ShelfTitlePrefix}" /><Run Text="{Binding Title, Mode=OneWay}" />
+                        </TextBlock>
+                    </Border>
+                </Grid>
                 <TextBlock
                     Margin="10,0,0,2"
                     VerticalAlignment="Bottom"
@@ -209,14 +219,38 @@
         </DataTemplate>
 
         <!--  Tab passa de fileira em fileira; dentro dela andam as setas  -->
-        <DataTemplate DataType="{x:Type vm:CoverRow}">
+        <DataTemplate DataType="{x:Type vm:ShelfRow}">
+            <Grid Margin="28,0,28,28">
+                <!--  A prateleira: tampo e frente. Os cards ficam em pé no tampo e a etiqueta deles cai na frente.  -->
+                <DockPanel Height="55" VerticalAlignment="Bottom">
+                    <Border Height="7" Background="{DynamicResource Theme.Ledge}" DockPanel.Dock="Top" />
+                    <Border Background="{DynamicResource Theme.LedgeFront}" />
+                </DockPanel>
+                <ItemsControl
+                    Margin="14,10,0,0"
+                    ItemTemplate="{StaticResource ShelfCover}"
+                    ItemsPanel="{StaticResource RowPanel}"
+                    ItemsSource="{Binding Items}"
+                    KeyboardNavigation.TabNavigation="Once" />
+            </Grid>
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:CompactRow}">
             <ItemsControl
-                ItemTemplate="{StaticResource ShelfCover}"
+                Margin="22,0,28,12"
+                ItemTemplate="{StaticResource CompactCover}"
+                ItemsPanel="{StaticResource RowPanel}"
+                ItemsSource="{Binding Items}"
+                KeyboardNavigation.TabNavigation="Once" />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:AppListRow}">
+            <ItemsControl
+                Margin="28,0,20,0"
+                ItemTemplate="{StaticResource AppRow}"
                 ItemsSource="{Binding Items}"
                 KeyboardNavigation.TabNavigation="Once">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
-                        <StackPanel Orientation="Horizontal" />
+                        <UniformGrid Columns="{Binding Columns}" Rows="1" />
                     </ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
             </ItemsControl>
@@ -224,14 +258,23 @@
     </Page.Resources>
 
     <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <!--  TOPO: busca, filtros, origem, modo de exibição, adicionar e reescanear  -->
-        <Grid svc:ThemeManager.Region="Topo" Background="{DynamicResource Theme.TopBg}">
-        <Border Padding="28,14,28,14" Background="{DynamicResource Theme.TextureBrush}">
+        <!--  TOPO: busca, filtros, origem, modo de exibição, adicionar e reescanear. Fica por cima da vitrine e do Palco.  -->
+        <Grid x:Name="TopBar" Grid.ColumnSpan="1" Panel.ZIndex="1" svc:ThemeManager.Region="Topo">
+        <!--  Na Prateleira o fundo aparece conforme a página rola; no Palco, nunca  -->
+        <Grid x:Name="TopBackdrop">
+            <Border Background="{DynamicResource Theme.TopBg}" />
+            <Border Background="{DynamicResource Theme.TextureBrush}" />
+        </Grid>
+        <Border Padding="28,14,28,14">
             <!--  Janela estreita: a busca encolhe e o texto do escaneamento some antes de os botões saírem da tela.  -->
             <Grid SizeChanged="OnTopBarSizeChanged">
                 <Grid.ColumnDefinitions>
@@ -269,6 +312,7 @@
                         IsChecked="{Binding IsApps}"
                         Style="{StaticResource Chip}" />
                     <ComboBox
+                        x:Name="SourceFilter"
                         Width="176"
                         Margin="4,0,0,0"
                         AutomationProperties.Name="{DynamicResource Col_Source}"
@@ -296,11 +340,15 @@
                         VerticalAlignment="Center"
                         Background="{DynamicResource Theme.StatusBg}"
                         CornerRadius="6">
+                        <Grid>
+                        <!--  Sobre a arte da vitrine o texto precisa de um fundo  -->
+                        <Border Margin="-8,-3" Background="{DynamicResource Theme.TopBg}" CornerRadius="6" Opacity="0.75" />
                         <TextBlock
                             MaxWidth="260"
                             Foreground="{DynamicResource Theme.StatusInk}"
                             Text="{Binding StatusText}"
                             TextTrimming="CharacterEllipsis" />
+                        </Grid>
                     </Border>
                     <ui:Button
                         AutomationProperties.Name="{DynamicResource Action_Rescan}"
@@ -333,13 +381,15 @@
         </Border>
         </Grid>
 
-        <!--  MODO ESTANTE: vitrine + estantes de capas  -->
+        <!--  PRATELEIRA E PAINEL: estantes  -->
         <Grid
+            x:Name="ShelvesArea"
             Grid.Row="1"
             svc:ThemeManager.Region="Estantes"
-            Background="{DynamicResource Theme.ShelvesBg}"
-            Visibility="{Binding IsGrid, Converter={StaticResource BoolToVisibility}}">
+            Visibility="{Binding HasRows, Converter={StaticResource BoolToVisibility}}">
+        <Border Background="{DynamicResource Theme.ShelvesBg}" />
         <views:MediaLayer Slot="Background" />
+        <Border Background="{DynamicResource Theme.TextureBrush}" />
         <!--  Uma lista só, virtualizada: vitrine, títulos e fileiras fora da tela não são desenhados  -->
         <ItemsControl
             x:Name="Shelves"
@@ -353,8 +403,6 @@
             <ItemsControl.Template>
                 <ControlTemplate TargetType="ItemsControl">
                     <ScrollViewer
-                        Padding="28,6,28,24"
-                        Background="{DynamicResource Theme.TextureBrush}"
                         CanContentScroll="True"
                         VerticalScrollBarVisibility="Auto">
                         <ItemsPresenter />
@@ -368,7 +416,7 @@
             </ItemsControl.ItemsPanel>
         </ItemsControl>
         <TextBlock
-            Margin="28,46,28,0"
+            Margin="28,110,28,0"
             HorizontalAlignment="Center"
             VerticalAlignment="Top"
             Foreground="{DynamicResource Theme.Ink2}"
@@ -376,10 +424,167 @@
             Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}}" />
         </Grid>
 
+        <!--  PAINEL: os detalhes do escolhido, sempre à direita  -->
+        <Border
+            x:Name="PanelArea"
+            Grid.RowSpan="2"
+            Grid.Column="1"
+            Width="330"
+            svc:ThemeManager.Region="Vitrine"
+            Visibility="{Binding IsPanel, Converter={StaticResource BoolToVisibility}}">
+            <Grid Background="{DynamicResource Theme.PanelBg}" Visibility="{Binding HasSelection, Converter={StaticResource BoolToVisibility}}">
+                <Border Background="{DynamicResource Theme.TextureBrush}" />
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel>
+                        <Grid Height="250" ClipToBounds="True">
+                            <Border Background="{Binding Selected.CoverBrush}" />
+                            <ContentPresenter Margin="0,14" Content="{Binding Selected}" ContentTemplate="{StaticResource CoverArt}" />
+                            <Rectangle>
+                                <Rectangle.Fill>
+                                    <ImageBrush ImageSource="{Binding Selected.HeroArt}" Stretch="UniformToFill" Viewbox="{Binding Selected.HeroArtBox, FallbackValue='0,0,1,1'}" />
+                                </Rectangle.Fill>
+                            </Rectangle>
+                        </Grid>
+                        <StackPanel Margin="22,20,22,24" TextElement.FontFamily="{DynamicResource Theme.FontBody}" TextElement.Foreground="{DynamicResource Theme.Ink}">
+                            <TextBlock
+                                MaxHeight="104"
+                                AutomationProperties.AutomationId="HeroTitle"
+                                FontFamily="{DynamicResource Theme.FontDisplay}"
+                                FontSize="27"
+                                FontWeight="Bold"
+                                Text="{Binding Selected.Name}"
+                                TextTrimming="CharacterEllipsis"
+                                TextWrapping="Wrap" />
+                            <Button
+                                Margin="0,14,0,16"
+                                Command="{Binding OpenCommand}"
+                                Content="{Binding Selected.LaunchLabel}"
+                                Style="{StaticResource HeroPrimaryButton}"
+                                Tag="Play24" />
+                            <DockPanel Margin="0,4">
+                                <TextBlock Foreground="{DynamicResource Theme.Ink2}" Text="{DynamicResource Col_Source}" />
+                                <TextBlock FontWeight="SemiBold" HorizontalAlignment="Right" Text="{Binding Selected.SourceLabel}" />
+                            </DockPanel>
+                            <DockPanel Margin="0,4">
+                                <TextBlock Foreground="{DynamicResource Theme.Ink2}" Text="{DynamicResource Col_Size}" />
+                                <TextBlock FontWeight="SemiBold" HorizontalAlignment="Right" Text="{Binding Selected.SizeText}" />
+                            </DockPanel>
+                            <DockPanel Margin="0,4,0,16">
+                                <TextBlock Foreground="{DynamicResource Theme.Ink2}" Text="{DynamicResource Col_Played}" />
+                                <TextBlock FontWeight="SemiBold" HorizontalAlignment="Right" Text="{Binding Selected.PlayedText}" />
+                            </DockPanel>
+                            <Button
+                                Command="{Binding OpenFolderCommand}"
+                                Content="{DynamicResource Action_OpenFolder}"
+                                IsEnabled="{Binding Selected.CanOpenFolder}"
+                                Style="{StaticResource PanelAction}"
+                                Tag="Folder24" />
+                            <Button
+                                Command="{Binding OpenOriginCommand}"
+                                Content="{Binding Selected.OriginLabel}"
+                                IsEnabled="{Binding Selected.CanOpenOrigin}"
+                                Style="{StaticResource PanelAction}"
+                                Tag="Open24" />
+                            <Button
+                                Click="OnUninstall"
+                                Content="{DynamicResource Action_Uninstall}"
+                                Foreground="{DynamicResource Theme.Danger}"
+                                Style="{StaticResource PanelAction}"
+                                Tag="Delete24"
+                                Visibility="{Binding Selected.CanUninstall, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}" />
+                            <Button
+                                Click="OnHeroMenu"
+                                Content="{DynamicResource Action_More}"
+                                Style="{StaticResource PanelAction}"
+                                Tag="MoreHorizontal24" />
+                        </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
+            </Grid>
+        </Border>
+
+        <!--  PALCO: a arte fica na janela, atrás de tudo (MainWindow); aqui, o título e a fileira  -->
+        <Grid
+            Grid.Row="1"
+            Grid.ColumnSpan="2"
+            svc:ThemeManager.Region="Vitrine"
+            Visibility="{Binding IsStage, Converter={StaticResource BoolToVisibility}}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <DockPanel
+                Margin="28,8,28,14"
+                TextElement.Foreground="{DynamicResource Theme.HeroInk}"
+                Visibility="{Binding HasSelection, Converter={StaticResource BoolToVisibility}}">
+                <DockPanel.Resources>
+                    <!--  No Palco os botões são redondos em todos os temas  -->
+                    <CornerRadius x:Key="Theme.Radius">23</CornerRadius>
+                </DockPanel.Resources>
+                <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource HeroActions}" DockPanel.Dock="Bottom" />
+                <TextBlock
+                    Margin="0,6,0,20"
+                    DockPanel.Dock="Bottom"
+                    FontFamily="{DynamicResource Theme.FontBody}"
+                    FontSize="15"
+                    Opacity="0.85"
+                    Text="{Binding Selected.HeroSubtitle}"
+                    TextTrimming="CharacterEllipsis" />
+                <Viewbox
+                    HorizontalAlignment="Left"
+                    VerticalAlignment="Bottom"
+                    StretchDirection="DownOnly">
+                    <TextBlock
+                        MaxWidth="820"
+                        AutomationProperties.AutomationId="HeroTitle"
+                        FontFamily="{DynamicResource Theme.FontDisplay}"
+                        FontSize="{DynamicResource Theme.StageTitleSize}"
+                        FontWeight="Bold"
+                        Text="{Binding Selected.Name}"
+                        TextWrapping="Wrap" />
+                </Viewbox>
+            </DockPanel>
+            <ItemsControl
+                x:Name="Stage"
+                Grid.Row="1"
+                Height="292"
+                Focusable="False"
+                ItemTemplate="{StaticResource StageCover}"
+                ItemsSource="{Binding StageItems}"
+                KeyboardNavigation.TabNavigation="Once"
+                PreviewMouseWheel="OnStageWheel"
+                VirtualizingPanel.IsVirtualizing="True"
+                VirtualizingPanel.ScrollUnit="Pixel">
+                <ItemsControl.Template>
+                    <ControlTemplate TargetType="ItemsControl">
+                        <ScrollViewer
+                            CanContentScroll="True"
+                            HorizontalScrollBarVisibility="Auto"
+                            VerticalScrollBarVisibility="Disabled">
+                            <ItemsPresenter Margin="28,0,12,14" />
+                        </ScrollViewer>
+                    </ControlTemplate>
+                </ItemsControl.Template>
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <VirtualizingStackPanel Orientation="Horizontal" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+            </ItemsControl>
+            <TextBlock
+                Grid.RowSpan="2"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                Foreground="{DynamicResource Theme.HeroInk}"
+                Text="{DynamicResource Empty_NoResults}"
+                Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}}" />
+        </Grid>
+
         <!--  MODO LISTA  -->
         <ListBox
             x:Name="List"
             Grid.Row="1"
+            Grid.ColumnSpan="2"
             Margin="28,6,28,12"
             svc:ThemeManager.Region="Estantes"
             Background="Transparent"

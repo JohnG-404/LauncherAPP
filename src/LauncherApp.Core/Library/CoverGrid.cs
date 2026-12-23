@@ -10,6 +10,19 @@ public enum GridMove
     RowEnd,
 }
 
+/// <summary>A tela principal, escolhida em Personalizar.</summary>
+public enum LibraryLayout
+{
+    /// <summary>Vitrine no alto e capas em pé sobre prateleiras.</summary>
+    Prateleira,
+
+    /// <summary>A arte do item escolhido enche a janela, com uma fileira só embaixo.</summary>
+    Palco,
+
+    /// <summary>Capas pequenas e aplicativos em linhas, com os detalhes fixos à direita.</summary>
+    Painel,
+}
+
 /// <summary>Contas da estante: quantas capas cabem numa fileira e para onde cada seta leva.</summary>
 public static class CoverGrid
 {

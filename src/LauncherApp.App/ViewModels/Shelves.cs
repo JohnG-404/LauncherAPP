@@ -31,10 +31,29 @@ public sealed class ShelfHeaderRow : ObservableObject
     }
 }
 
-/// <summary>Uma fileira de capas de uma estante.</summary>
-public sealed class CoverRow
+/// <summary>Uma fileira de capas de uma estante. Cada tipo tem o seu desenho na tela.</summary>
+public abstract class CoverRow : ObservableObject
 {
     public ObservableCollection<AppItemViewModel> Items { get; } = [];
+}
+
+/// <summary>Capas em pé sobre uma prateleira (tela Prateleira).</summary>
+public sealed class ShelfRow : CoverRow;
+
+/// <summary>Capas pequenas (tela Painel).</summary>
+public sealed class CompactRow : CoverRow;
+
+/// <summary>Aplicativos em linhas, com o ícone ao lado do nome (tela Painel e tema Terminal).</summary>
+public sealed class AppListRow : CoverRow
+{
+    private int _columns = 1;
+
+    /// <summary>Quantas colunas a fileira tem, mesmo que falte item para preencher todas.</summary>
+    public int Columns
+    {
+        get => _columns;
+        set => SetProperty(ref _columns, value);
+    }
 }
 
 /// <summary>Uma coleção; o mesmo objeto enquanto ela existir.</summary>

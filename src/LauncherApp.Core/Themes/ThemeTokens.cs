@@ -60,6 +60,9 @@ public static class ThemeTokens
         : overrides.Where(kv => Exists(kv.Key) && ThemeColors.IsHex(kv.Value))
             .ToDictionary(kv => kv.Key, kv => kv.Value.ToUpperInvariant());
 
+    /// <summary>Texto claro pede botão escuro atrás dele: a vitrine mostra a arte do jogo, que pode ser de qualquer cor.</summary>
+    private static bool IsLight(string ink) => ThemeColors.Contrast(ink, "#000000") > ThemeColors.Contrast(ink, "#FFFFFF");
+
     private static List<ThemeToken> Build()
     {
         var list = new List<ThemeToken>();
@@ -93,7 +96,7 @@ public static class ThemeTokens
         From(TokenGroup.Rail, "RailItemActiveInk", "Accent");
 
         // Topo: título da janela, busca, filtros
-        From(TokenGroup.Top, "TitleBarBg", "Bg");
+        From(TokenGroup.Top, "TitleBarBg", "Rail");
         From(TokenGroup.Top, "TopBg", "Bg");
         Base(TokenGroup.Top, "SearchBg");
         Base(TokenGroup.Top, "SearchInk");
@@ -132,8 +135,8 @@ public static class ThemeTokens
         From(TokenGroup.Hero, "HeroBadgeInk", "OnAccent");
         From(TokenGroup.Hero, "HeroPlayBg", "Accent");
         From(TokenGroup.Hero, "HeroPlayInk", "OnAccent");
-        Calc(TokenGroup.Hero, "HeroButton", "HeroInk", c => ThemeColors.WithAlpha(c, 0.12));
-        Calc(TokenGroup.Hero, "HeroButtonBorder", "HeroInk", c => ThemeColors.WithAlpha(c, 0.35));
+        Calc(TokenGroup.Hero, "HeroButton", "HeroInk", c => IsLight(c) ? "#A6101216" : ThemeColors.WithAlpha(c, 0.12));
+        Calc(TokenGroup.Hero, "HeroButtonBorder", "HeroInk", c => ThemeColors.WithAlpha(c, IsLight(c) ? 0.18 : 0.35));
         From(TokenGroup.Hero, "HeroButtonInk", "HeroInk");
 
         // Estantes
@@ -142,6 +145,9 @@ public static class ThemeTokens
         Base(TokenGroup.Shelves, "ShelfTitleBg");
         From(TokenGroup.Shelves, "ShelfCountInk", "Ink2");
         Base(TokenGroup.Shelves, "ShelfLine");
+        Base(TokenGroup.Shelves, "Ledge");
+        Base(TokenGroup.Shelves, "LedgeFront");
+        Base(TokenGroup.Shelves, "LedgeInk");
 
         // Capas
         Base(TokenGroup.Covers, "CoverBody");

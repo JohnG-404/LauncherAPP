@@ -94,6 +94,9 @@
                             Text="{DynamicResource We_ThemeOn}"
                             TextWrapping="Wrap" />
                     </Border>
+                    <TextBlock Style="{StaticResource SectionTitle}" Text="{DynamicResource Customize_Layout}" />
+                    <TextBlock Style="{StaticResource Hint}" Text="{DynamicResource Customize_LayoutHelp}" />
+                    <WrapPanel x:Name="LayoutCards" />
                     <TextBlock Style="{StaticResource SectionTitle}" Text="{DynamicResource Customize_MainTheme}" />
                     <WrapPanel x:Name="ThemeCards" />
 
@@ -486,9 +489,10 @@
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
                                             <ContentPresenter
-                                                Margin="0,0,8,0"
+                                                Margin="0,6,8,0"
+                                                VerticalAlignment="Bottom"
                                                 Content="{Binding}"
-                                                ContentTemplate="{DynamicResource Theme.CoverTemplate}">
+                                                Style="{StaticResource ItemCard}">
                                                 <ContentPresenter.LayoutTransform>
                                                     <ScaleTransform ScaleX="0.62" ScaleY="0.62" />
                                                 </ContentPresenter.LayoutTransform>

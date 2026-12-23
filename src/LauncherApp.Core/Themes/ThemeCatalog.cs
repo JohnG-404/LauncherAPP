@@ -17,12 +17,13 @@ public enum AccentMode
 public sealed record ThemeInfo(string Id, string Accent, bool IsLight);
 
 /// <summary>
-/// Os seis temas do protótipo v2 e as cores de cada um. A cor de destaque escolhida pelo usuário
+/// Os sete temas e as cores de cada um. A cor de destaque escolhida pelo usuário
 /// substitui a "cor assinatura" do tema e as cores derivadas dela (no Terminal, a paleta inteira).
 /// </summary>
 public static class ThemeCatalog
 {
     public const string Neutro = "neutro";
+    public const string Claro = "claro";
     public const string Locadora = "locadora";
     public const string Fliperama = "fliperama";
     public const string Terminal = "terminal";
@@ -34,7 +35,8 @@ public static class ThemeCatalog
 
     public static IReadOnlyList<ThemeInfo> All { get; } =
     [
-        new(Neutro, "#8AB4F8", false),
+        new(Neutro, "#FFD23F", false),
+        new(Claro, "#0B5FCC", true),
         new(Locadora, "#FFD23F", false),
         new(Fliperama, "#FF2E88", false),
         new(Terminal, "#FFB000", false),
@@ -45,8 +47,9 @@ public static class ThemeCatalog
     /// <summary>Fundo onde a cor de destaque aparece como texto ou borda; usado no aviso de contraste.</summary>
     private static readonly Dictionary<string, string> ContrastSurface = new()
     {
-        [Neutro] = "#16171B",
-        [Fliperama] = "#2A0E4A",
+        [Neutro] = "#30343C",
+        [Claro] = "#EDF0F3",
+        [Fliperama] = "#22063F",
         [Nave] = "#06202A",
         [Caderno] = "#FFFFFF",
         [Locadora] = "#0E1F4D",
@@ -82,28 +85,30 @@ public static class ThemeCatalog
         {
             Locadora => new Dictionary<string, string>
             {
-                ["Bg"] = "#163A7A", ["Rail"] = "#0E2756", ["RailBorder"] = "#0E2756", ["RailEdge"] = c,
-                ["Surface"] = "#1F4A93", ["Surface2"] = "#2A5AAA", ["Stroke"] = "#0E1F4D", ["ShelfLine"] = "#00000000",
-                ["Ink"] = "#FFFFFF", ["Ink2"] = "#C9D6F2", ["Accent"] = c, ["OnAccent"] = ThemeColors.InkOn(c, "#0E1F4D"),
+                ["Bg"] = "#1D4AA8", ["Rail"] = "#0E2560", ["RailBorder"] = "#0E2560", ["RailEdge"] = c,
+                ["Surface"] = "#2A5ABF", ["Surface2"] = "#376AD2", ["Stroke"] = "#0E1F4D", ["ShelfLine"] = "#00000000",
+                ["Ink"] = "#FFFFFF", ["Ink2"] = "#D5E0F8", ["Accent"] = c, ["OnAccent"] = ThemeColors.InkOn(c, "#0E1F4D"),
                 ["Select"] = c, ["Danger"] = "#E63946", ["Texture"] = "#29000000",
-                ["ShelfTitleInk"] = "#3B2412", ["ShelfTitleBg"] = "#D8B47A",
+                ["ShelfTitleInk"] = "#FFFFFF", ["ShelfTitleBg"] = "#00000000",
                 ["StatusBg"] = "#00000000",
                 ["SearchBg"] = "#FFFFFF", ["SearchInk"] = "#0E1F4D", ["SearchBorder"] = "#0E1F4D",
-                ["HeroInk"] = "#FFFFFF", ["HeroOverlay"] = "#00000000", ["HeroFrame"] = "#0E1F4D",
-                ["CoverBody"] = "#101010", ["CoverLabel"] = "#F4F4F0", ["CoverLabelInk"] = "#101010", ["Sticker"] = "#E63946",
+                ["HeroInk"] = "#FFFFFF", ["HeroOverlay"] = "#00000000", ["HeroFrame"] = c,
+                ["CoverBody"] = "#0C0C0E", ["CoverLabel"] = "#FFFDF0", ["CoverLabelInk"] = "#101010", ["Sticker"] = "#E63946",
+                ["Ledge"] = "#E0B076", ["LedgeFront"] = "#B07A41", ["LedgeInk"] = "#101010",
                 ["MenuBg"] = "#FFFFFF", ["MenuInk"] = "#0E1F4D", ["MenuBorder"] = "#0E1F4D",
             },
             Fliperama => new Dictionary<string, string>
             {
-                ["Bg"] = "#2A0E4A", ["Rail"] = "#1A0830", ["RailBorder"] = "#1A0830", ["RailEdge"] = c,
+                ["Bg"] = "#22063F", ["Rail"] = "#16042B", ["RailBorder"] = "#16042B", ["RailEdge"] = c,
                 ["Surface"] = "#3A1663", ["Surface2"] = "#4B2080", ["Stroke"] = c, ["ShelfLine"] = "#73FFD400",
                 ["Ink"] = "#FFF6E5", ["Ink2"] = "#D7C4F0", ["Accent"] = "#FFD400", ["OnAccent"] = "#1A0830",
                 ["Select"] = "#FFD400", ["Danger"] = "#FF6B8A", ["Texture"] = "#29000000",
-                ["ShelfTitleInk"] = "#FFD400", ["ShelfTitleBg"] = "#00000000",
+                ["ShelfTitleInk"] = "#FFE9A0", ["ShelfTitleBg"] = "#00000000",
                 ["StatusBg"] = "#00000000",
                 ["SearchBg"] = "#120A22", ["SearchInk"] = "#FFF6E5", ["SearchBorder"] = c,
                 ["HeroInk"] = "#FFF6E5", ["HeroOverlay"] = "#33000000", ["HeroFrame"] = c,
-                ["CoverBody"] = "#8E8E99", ["CoverLabel"] = "#FFD400", ["CoverLabelInk"] = "#26262E", ["Sticker"] = c,
+                ["CoverBody"] = "#A9A6B8", ["CoverLabel"] = "#3B1A66", ["CoverLabelInk"] = "#FFE9A0", ["Sticker"] = c,
+                ["Ledge"] = "#3A0F63", ["LedgeFront"] = "#3A0F63", ["LedgeInk"] = "#FFF6E5",
                 ["MenuBg"] = "#120A22", ["MenuInk"] = "#FFF6E5", ["MenuBorder"] = "#FFD400",
             },
             Terminal => new Dictionary<string, string>
@@ -118,6 +123,7 @@ public static class ThemeCatalog
                 ["SearchBg"] = "#00000000", ["SearchInk"] = c, ["SearchBorder"] = ThemeColors.Mix(c, "#000000", 0.52),
                 ["HeroInk"] = c, ["HeroOverlay"] = ThemeColors.WithAlpha(ThemeColors.Mix(c, "#000000", 0.89), 0.88), ["HeroFrame"] = ThemeColors.Mix(c, "#000000", 0.52),
                 ["CoverBody"] = ThemeColors.Mix(c, "#000000", 0.89), ["CoverLabel"] = c, ["CoverLabelInk"] = ThemeColors.Mix(c, "#000000", 0.89), ["Sticker"] = c,
+                ["Ledge"] = "#00000000", ["LedgeFront"] = "#00000000", ["LedgeInk"] = c,
                 ["MenuBg"] = ThemeColors.Mix(c, "#000000", 0.89), ["MenuInk"] = c, ["MenuBorder"] = c,
             },
             Nave => new Dictionary<string, string>
@@ -131,33 +137,50 @@ public static class ThemeCatalog
                 ["SearchBg"] = ThemeColors.WithAlpha(c, 0.06), ["SearchInk"] = "#DFFBFF", ["SearchBorder"] = c,
                 ["HeroInk"] = "#DFFBFF", ["HeroOverlay"] = "#4D06202A", ["HeroFrame"] = c,
                 ["CoverBody"] = "#0A2E3B", ["CoverLabel"] = ThemeColors.WithAlpha(c, 0.55), ["CoverLabelInk"] = "#DFFBFF", ["Sticker"] = "#FF6B35",
+                ["Ledge"] = "#00000000", ["LedgeFront"] = "#00000000", ["LedgeInk"] = "#DFFBFF",
                 ["MenuBg"] = "#0A2E3B", ["MenuInk"] = "#DFFBFF", ["MenuBorder"] = c,
             },
             Caderno => new Dictionary<string, string>
             {
-                ["Bg"] = "#FFFFFF", ["Rail"] = "#F1F4F9", ["RailBorder"] = "#D9E5F4", ["RailEdge"] = "#00000000",
-                ["Surface"] = "#F6F8FC", ["Surface2"] = "#E4EBF6", ["Stroke"] = "#1F2A44", ["ShelfLine"] = "#00000000",
+                ["Bg"] = "#F3F6FB", ["Rail"] = "#E8EDF6", ["RailBorder"] = "#D9E5F4", ["RailEdge"] = "#00000000",
+                ["Surface"] = "#FFFFFF", ["Surface2"] = "#E4EBF6", ["Stroke"] = "#1F2A44", ["ShelfLine"] = "#00000000",
                 ["Ink"] = "#1F2A44", ["Ink2"] = "#4A5675", ["Accent"] = c, ["OnAccent"] = ThemeColors.InkOn(c, "#1F2A44"),
-                ["Select"] = "#E5484D", ["Danger"] = "#C62828", ["Texture"] = "#D9E5F4",
-                ["ShelfTitleInk"] = "#1F2A44", ["ShelfTitleBg"] = "#00000000",
+                ["Select"] = "#E5484D", ["Danger"] = "#C62828", ["Texture"] = "#D5DFEE",
+                ["ShelfTitleInk"] = "#1F2A44", ["ShelfTitleBg"] = "#FFE96B",
                 ["StatusBg"] = "#00000000",
                 ["SearchBg"] = "#00000000", ["SearchInk"] = "#1F2A44", ["SearchBorder"] = "#1F2A44",
-                ["HeroInk"] = "#1F2A44", ["HeroOverlay"] = "#D9FFFFFF", ["HeroFrame"] = "#1F2A44",
+                ["HeroInk"] = "#1F2A44", ["HeroOverlay"] = "#E6F3F6FB", ["HeroFrame"] = "#1F2A44",
                 ["CoverBody"] = "#FFFFFF", ["CoverLabel"] = "#FFFFFF", ["CoverLabelInk"] = "#1F2A44", ["Sticker"] = "#FFF176",
+                ["Ledge"] = "#00000000", ["LedgeFront"] = "#00000000", ["LedgeInk"] = "#1F2A44",
                 ["MenuBg"] = "#FFF59D", ["MenuInk"] = "#1F2A44", ["MenuBorder"] = "#1F2A44",
+            },
+            Claro => new Dictionary<string, string>
+            {
+                ["Bg"] = "#EDF0F3", ["Rail"] = "#DCE2E8", ["RailBorder"] = "#DCE2E8", ["RailEdge"] = "#00000000",
+                ["Surface"] = "#FFFFFF", ["Surface2"] = "#CFE0F7", ["Stroke"] = "#C5CED8", ["ShelfLine"] = "#00000000",
+                ["Ink"] = "#17212B", ["Ink2"] = "#51606E", ["Accent"] = c, ["OnAccent"] = ThemeColors.InkOn(c, "#17212B"),
+                ["Select"] = c, ["Danger"] = "#B3261E", ["Texture"] = "#00000000",
+                ["ShelfTitleInk"] = "#17212B", ["ShelfTitleBg"] = "#00000000",
+                ["StatusBg"] = "#00000000",
+                ["SearchBg"] = "#FFFFFF", ["SearchInk"] = "#17212B", ["SearchBorder"] = "#FFFFFF",
+                ["HeroInk"] = "#FFFFFF", ["HeroOverlay"] = "#00000000", ["HeroFrame"] = "#00000000",
+                ["CoverBody"] = "#FFFFFF", ["CoverLabel"] = "#FFFFFF", ["CoverLabelInk"] = "#17212B", ["Sticker"] = c,
+                ["Ledge"] = "#AEBAC7", ["LedgeFront"] = "#CBD4DD", ["LedgeInk"] = "#17212B",
+                ["MenuBg"] = "#FFFFFF", ["MenuInk"] = "#17212B", ["MenuBorder"] = "#C5CED8",
             },
             _ => new Dictionary<string, string>
             {
-                ["Bg"] = "#16171B", ["Rail"] = "#101114", ["RailBorder"] = "#26282E", ["RailEdge"] = "#00000000",
-                ["Surface"] = "#1F2126", ["Surface2"] = "#25272E", ["Stroke"] = "#2E3138", ["ShelfLine"] = "#2A2C33",
-                ["Ink"] = "#EDEEF2", ["Ink2"] = "#9A9DA8", ["Accent"] = c, ["OnAccent"] = ThemeColors.InkOn(c, "#0F1115"),
-                ["Select"] = c, ["Danger"] = "#FF7B7B", ["Texture"] = "#00000000",
-                ["ShelfTitleInk"] = "#EDEEF2", ["ShelfTitleBg"] = "#00000000",
+                ["Bg"] = "#30343C", ["Rail"] = "#1E2126", ["RailBorder"] = "#1E2126", ["RailEdge"] = "#00000000",
+                ["Surface"] = "#3B404A", ["Surface2"] = "#474D58", ["Stroke"] = "#565D69", ["ShelfLine"] = "#4A505B",
+                ["Ink"] = "#F4F5F7", ["Ink2"] = "#B9BEC8", ["Accent"] = c, ["OnAccent"] = ThemeColors.InkOn(c, "#0F1115"),
+                ["Select"] = c, ["Danger"] = "#FF8A8A", ["Texture"] = "#00000000",
+                ["ShelfTitleInk"] = "#F4F5F7", ["ShelfTitleBg"] = "#00000000",
                 ["StatusBg"] = "#00000000",
-                ["SearchBg"] = "#1F2126", ["SearchInk"] = "#EDEEF2", ["SearchBorder"] = "#2E3138",
+                ["SearchBg"] = "#1E2126", ["SearchInk"] = "#F4F5F7", ["SearchBorder"] = "#1E2126",
                 ["HeroInk"] = "#FFFFFF", ["HeroOverlay"] = "#00000000", ["HeroFrame"] = "#00000000",
-                ["CoverBody"] = "#1F2126", ["CoverLabel"] = "#1F2126", ["CoverLabelInk"] = "#EDEEF2", ["Sticker"] = c,
-                ["MenuBg"] = "#1F2126", ["MenuInk"] = "#EDEEF2", ["MenuBorder"] = "#33363E",
+                ["CoverBody"] = "#1E2126", ["CoverLabel"] = "#454A54", ["CoverLabelInk"] = "#F4F5F7", ["Sticker"] = c,
+                ["Ledge"] = "#626873", ["LedgeFront"] = "#454A54", ["LedgeInk"] = "#F4F5F7",
+                ["MenuBg"] = "#1E2126", ["MenuInk"] = "#F4F5F7", ["MenuBorder"] = "#474D58",
             },
         };
     }

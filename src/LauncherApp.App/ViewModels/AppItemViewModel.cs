@@ -74,7 +74,13 @@ public sealed class AppItemViewModel(LibraryItem item, ArtStamp art = default) :
     public bool IsSelected
     {
         get => _isSelected;
-        set => SetProperty(ref _isSelected, value);
+        set
+        {
+            if (SetProperty(ref _isSelected, value) && !value)
+            {
+                DropHeroArt(); // é grande: só o item escolhido fica com ela na memória
+            }
+        }
     }
 
     public string Initials => MakeInitials(Name);
@@ -107,20 +113,38 @@ public sealed class AppItemViewModel(LibraryItem item, ArtStamp art = default) :
         GradientStops = { new GradientStop(Mix(IconBackColor, Colors.White, IconBackColor == CoverColor ? 0.22 : 0.06), 0), new GradientStop(IconBackColor, 0.55), new GradientStop(IconBackColor, 1) },
     });
 
-    /// <summary>Fundo da vitrine: a cor do item escurecendo para a direita e para baixo.</summary>
-    public Brush HeroBrush => Frozen(new RadialGradientBrush
-    {
-        GradientOrigin = new Point(0.85, 0.2),
-        Center = new Point(0.85, 0.2),
-        RadiusX = 1.2,
-        RadiusY = 1.4,
-        GradientStops =
-        {
-            new GradientStop(Mix(CoverColor, Colors.White, 0.12), 0),
-            new GradientStop(Mix(CoverColor, Colors.Black, 0.35), 0.45),
-            new GradientStop(Mix(CoverColor, Colors.Black, 0.8), 1),
-        },
-    });
+    private Color? _heroColor;
+
+    /// <summary>Cor da vitrine: a da capa, para emendar com a arte ao lado; sem capa, a do ícone.</summary>
+    private Color HeroColor => _heroColor ??= CoverBackdrop is BitmapSource cover ? IconColors.Background(cover) ?? NeutralCover : CoverColor;
+
+    /// <summary>Fundo da vitrine: a cor do item, escura o bastante para o texto claro.</summary>
+    public Brush HeroBrush => Frozen(new LinearGradientBrush(Mix(HeroColor, Colors.Black, 0.6), Mix(HeroColor, Colors.Black, 0.25), 0));
+
+    /// <summary>A mesma cor do lado do texto, sem degradê: escurece a base do Palco.</summary>
+    public Brush HeroShade => Frozen(new SolidColorBrush(Mix(HeroColor, Colors.Black, 0.6)));
+
+    private static readonly Brush[] Paints = [.. new[] { "#E4247A", "#2C6BE0", "#0E9F8E", "#6B3FD4", "#D9541E" }.Select(Paint)];
+    private static readonly Brush[] Tapes = [.. new[] { "#E63946", "#FFD23F", "#2A9D8F", "#F4A261", "#7F9BEA" }.Select(Paint)];
+    private static readonly Brush[] Washis = [.. new[] { "#8EC5FF", "#FFB3C1", "#B7E4A8", "#FFD98A", "#D3BBFF" }.Select(Paint)];
+    private static readonly double[] Tilts = [-2, 1.4, -1, 2, -1.6, 1.2, 0.6];
+
+    /// <summary>Varia de um item para o outro e não muda entre uma abertura e outra.</summary>
+    private int Variant => Math.Abs(StableHash(Name));
+
+    /// <summary>Cor do gabinete, no Fliperama.</summary>
+    public Brush CabinetBrush => Paints[Variant % Paints.Length];
+
+    /// <summary>Lombada da fita, na Locadora.</summary>
+    public Brush SpineBrush => Tapes[Variant % Tapes.Length];
+
+    /// <summary>Fita adesiva, no Caderno.</summary>
+    public Brush WashiBrush => Washis[Variant % Washis.Length];
+
+    /// <summary>Quanto a foto do Caderno está torta, em graus.</summary>
+    public double Tilt => Tilts[Variant % Tilts.Length];
+
+    private static Brush Paint(string hex) => Frozen(new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex)));
 
     public Brush InitialsBrush => Frozen(new SolidColorBrush(CoverColor));
 
@@ -196,6 +220,68 @@ public sealed class AppItemViewModel(LibraryItem item, ArtStamp art = default) :
     /// <summary>A capa reduzida a poucos pixels: ampliada de volta, vira o fundo borrado do card sem o custo de um efeito.</summary>
     public ImageSource? CoverBackdrop => _coverBackdrop ??= Cover is null ? null : LoadIcon(Item.CoverPath, BackdropWidth);
 
+    private const int HeroWidth = 1600;
+    private const int HeroCoverWidth = 900;
+    private ImageSource? _heroArt;
+    private bool _heroArtLoaded;
+    private bool _heroArtIsWide;
+
+    /// <summary>
+    /// Arte grande da vitrine: a horizontal que a Steam já baixou ou, sem ela, a capa em resolução maior. É lida do disco
+    /// fora da thread da interface e aparece quando fica pronta. Null para quem não tem nenhuma das duas.
+    /// </summary>
+    public ImageSource? HeroArt
+    {
+        get
+        {
+            if (!_heroArtLoaded)
+            {
+                _heroArtLoaded = true;
+                _ = LoadHeroArtAsync();
+            }
+
+            return _heroArt;
+        }
+    }
+
+    /// <summary>O pedaço da arte que aparece: ela toda, se for horizontal; numa capa, a faixa acima do meio, onde fica o rosto.</summary>
+    public Rect HeroArtBox => _heroArtIsWide ? new Rect(0, 0, 1, 1) : new Rect(0, 0.1, 1, 0.6);
+
+    private async Task LoadHeroArtAsync()
+    {
+        var (current, stamp) = (Item, _art);
+        var (image, wide) = await Task.Run(() =>
+        {
+            var file = current.Entry.Source == AppSource.Steam && LauncherApp.Detection.Windows.SteamLocator.FindSteamPath() is { } steam
+                ? LauncherApp.Detection.Covers.CoverSources.FindSteamCachedHero(steam, current.Entry.SourceId)
+                : null;
+            return LoadIcon(file, HeroWidth) is { } hero ? (hero, true) : (LoadIcon(current.CoverPath, HeroCoverWidth), false);
+        });
+        if (image is null || !_heroArtLoaded || current != Item || stamp != _art)
+        {
+            return;
+        }
+
+        (_heroArt, _heroArtIsWide) = (image, wide);
+        OnPropertyChanged(nameof(HeroArtBox));
+        OnPropertyChanged(nameof(HeroArt));
+    }
+
+    private void DropHeroArt()
+    {
+        _heroArt = null;
+        _heroArtLoaded = false;
+    }
+
+    private ImageSource? _coverMask;
+    private ImageSource? _iconMask;
+
+    /// <summary>A capa como máscara: as partes claras deixam passar a cor do tema (o fósforo do Terminal).</summary>
+    public ImageSource? CoverMask => _coverMask ??= IconColors.LightMask(Cover as BitmapSource, 0);
+
+    /// <summary>O ícone como máscara. As partes escuras não somem de todo: há ícones inteiros pretos.</summary>
+    public ImageSource? IconMask => _iconMask ??= IconColors.LightMask(Icon as BitmapSource, 0.4);
+
     /// <summary>Troca os dados pelos da recarga. Sem mudança, nada acontece: o card nem é redesenhado.</summary>
     public void Update(LibraryItem item, ArtStamp art)
     {
@@ -210,12 +296,14 @@ public sealed class AppItemViewModel(LibraryItem item, ArtStamp art = default) :
         if (old.DisplayIcon != item.DisplayIcon || oldArt.Icon != art.Icon)
         {
             _icon = null;
+            _iconMask = null;
             _iconLoaded = false;
         }
 
         if (old.CoverPath != item.CoverPath || oldArt.Cover != art.Cover)
         {
             _cover = null;
+            _coverMask = null;
             _coverBackdrop = null;
             _coverLoaded = false;
         }
@@ -223,6 +311,8 @@ public sealed class AppItemViewModel(LibraryItem item, ArtStamp art = default) :
         // Vêm do ícone ou, sem ele, do nome.
         _coverColor = null;
         _iconBackColor = null;
+        _heroColor = null;
+        DropHeroArt();
         OnPropertyChanged(string.Empty); // todas as propriedades
     }
 
@@ -260,10 +350,16 @@ public sealed class AppItemViewModel(LibraryItem item, ArtStamp art = default) :
         }
     }
 
+    /// <summary>O que foi adicionado à mão só sai da biblioteca; não há o que desinstalar.</summary>
+    public bool CanUninstall => !IsManual;
+
     public bool CanElevate => LaunchPlan.CanElevate(Item.Entry);
 
     /// <summary>"12 h 30 min jogados" ou null se nunca foi aberto pelo app.</summary>
     public string? PlayTimeText => Item.PlayTime <= TimeSpan.Zero ? null : LocalizationService.Format("Play_Time", FormatDuration(Item.PlayTime));
+
+    /// <summary>"12 h 30 min", ou um traço para quem nunca foi aberto pelo app.</summary>
+    public string PlayedText => Item.PlayTime <= TimeSpan.Zero ? "—" : FormatDuration(Item.PlayTime);
 
     public string? LastPlayedText => Item.LastPlayed is { } last ? LocalizationService.Format("Play_Last", last.LocalDateTime.ToShortDateString()) : null;
 
@@ -407,6 +503,37 @@ public static class IconColors
 
         var (r, g, b) = LauncherApp.Detection.Icons.IconBackdrop.Adjust(pixels, (background.R, background.G, background.B));
         return Color.FromRgb(r, g, b);
+    }
+
+    /// <summary>Imagem branca em que a transparência é o brilho da original; <paramref name="floor"/> é o mínimo do que era opaco.</summary>
+    public static BitmapSource? LightMask(BitmapSource? image, double floor)
+    {
+        if (image is null)
+        {
+            return null;
+        }
+
+        try
+        {
+            var bgra = new FormatConvertedBitmap(image, PixelFormats.Bgra32, null, 0);
+            var (width, height) = (bgra.PixelWidth, bgra.PixelHeight);
+            var pixels = new byte[width * height * 4];
+            bgra.CopyPixels(pixels, width * 4, 0);
+            for (var i = 0; i < pixels.Length; i += 4)
+            {
+                var light = ((pixels[i] * 0.114) + (pixels[i + 1] * 0.587) + (pixels[i + 2] * 0.299)) / 255;
+                pixels[i + 3] = (byte)(pixels[i + 3] * (floor + ((1 - floor) * light)));
+                pixels[i] = pixels[i + 1] = pixels[i + 2] = 255;
+            }
+
+            var mask = BitmapSource.Create(width, height, 96, 96, PixelFormats.Bgra32, null, pixels, width * 4);
+            mask.Freeze();
+            return mask;
+        }
+        catch (Exception ex) when (ex is NotSupportedException or IOException or OverflowException)
+        {
+            return null;
+        }
     }
 
     private static byte[]? Pixels(BitmapSource icon)

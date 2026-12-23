@@ -49,6 +49,29 @@ public static class CoverSources
         }
     }
 
+    /// <summary>A arte larga do topo da página do jogo na Steam, já baixada por ela; não tem o nome do jogo escrito.</summary>
+    public static string? FindSteamCachedHero(string steamPath, string appId)
+    {
+        var cache = Path.Combine(steamPath, "appcache", "librarycache");
+        var flat = Path.Combine(cache, $"{appId}_library_hero.jpg");
+        if (File.Exists(flat))
+        {
+            return flat;
+        }
+
+        var folder = Path.Combine(cache, appId);
+        try
+        {
+            return Directory.Exists(folder)
+                ? Directory.EnumerateFiles(folder, "library_hero.jpg", SearchOption.AllDirectories).FirstOrDefault()
+                : null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
     /// <summary>
     /// Arte horizontal que a Steam já baixou (hero ou header) e o logo do jogo, para montar uma capa
     /// quando não existe a vertical.

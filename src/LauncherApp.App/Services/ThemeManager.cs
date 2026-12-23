@@ -32,6 +32,7 @@ public static class ThemeManager
     private static readonly Dictionary<string, string> Files = new()
     {
         [ThemeCatalog.Neutro] = "Neutro",
+        [ThemeCatalog.Claro] = "Claro",
         [ThemeCatalog.Locadora] = "Locadora",
         [ThemeCatalog.Fliperama] = "Fliperama",
         [ThemeCatalog.Terminal] = "Terminal",
@@ -78,6 +79,10 @@ public static class ThemeManager
         ["TextControlBackgroundPointerOver"] = "InputHoverBg",
         ["TextControlPlaceholderForeground"] = "Ink2",
         ["ControlElevationBorderBrush"] = "InputBorder",
+        ["ScrollBarTrackFillPointerOver"] = "PanelBg",
+        ["ScrollBarButtonBackground"] = "PanelBg",
+        ["ScrollBarButtonArrowForeground"] = "Ink2",
+        ["ScrollBarThumbFill"] = "Ink2",
         ["SliderTrackFill"] = "Ink2",
         ["SliderTrackFillPointerOver"] = "Ink2",
         ["SliderThumbBackground"] = "ToggleOn",
@@ -335,7 +340,7 @@ public static class ThemeManager
             ThemeCatalog.Fliperama => Tile(1, 4, new RectangleGeometry(new Rect(0, 0, 1, 2)), ink),
             ThemeCatalog.Terminal => Tile(1, 3, new RectangleGeometry(new Rect(0, 0, 1, 1)), ink),
             ThemeCatalog.Nave => Tile(48, 48, new GeometryGroup { Children = { new RectangleGeometry(new Rect(0, 0, 48, 1)), new RectangleGeometry(new Rect(0, 0, 1, 48)) } }, ink),
-            ThemeCatalog.Caderno => Tile(1, 32, new RectangleGeometry(new Rect(0, 0, 1, 1)), ink),
+            ThemeCatalog.Caderno => Tile(26, 26, new GeometryGroup { Children = { new RectangleGeometry(new Rect(0, 0, 26, 1)), new RectangleGeometry(new Rect(0, 0, 1, 26)) } }, ink),
             _ => Brushes.Transparent,
         };
         if (brush.CanFreeze)

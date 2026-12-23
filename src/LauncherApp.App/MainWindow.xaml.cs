@@ -40,6 +40,7 @@ public partial class MainWindow : FluentWindow
     {
         InitializeComponent();
         RestorePlacement();
+        ThemeManager.Changed += (_, _) => ApplyLayout();
 
         // Sem histórico: a lateral é a única navegação (Backspace e botão "voltar" do mouse não trocam de página).
         ContentFrame.Navigated += (_, _) =>
@@ -360,8 +361,62 @@ public partial class MainWindow : FluentWindow
         object page = sender == CollectionsNav ? _collections ??= new CollectionsPage()
             : sender == SettingsNav ? _settings ??= new SettingsPage()
             : sender == CustomizeNav ? _customize ??= new CustomizePage()
-            : _library ??= new LibraryPage();
+            : _library ??= CreateLibrary();
         ContentFrame.Navigate(page);
+        ApplyLayout();
+    }
+
+    private LibraryPage CreateLibrary()
+    {
+        var page = new LibraryPage();
+        StageBackdrop.DataContext = page.ViewModel;
+        page.ViewModel.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName is nameof(ViewModels.LibraryViewModel.IsStage) or nameof(ViewModels.LibraryViewModel.HasSelection))
+            {
+                ApplyLayout();
+            }
+        };
+        return page;
+    }
+
+    /// <summary>
+    /// Com o Palco escolhido a navegação vai para uma faixa no alto, em todas as páginas; na biblioteca, a arte do item fica
+    /// atrás da janela inteira e a faixa e o título ficam direto sobre ela.
+    /// </summary>
+    private void ApplyLayout()
+    {
+        var onTop = App.Settings.Current.Appearance.Layout == Core.Library.LibraryLayout.Palco;
+        var overArt = LibraryNav.IsChecked == true && _library?.ViewModel is { IsStage: true, HasSelection: true };
+        StageBackdrop.Visibility = overArt ? Visibility.Visible : Visibility.Collapsed;
+        TitleBackdrop.Opacity = RailBackdrop.Opacity = overArt ? 0 : 1;
+
+        // Sobre a arte, o texto da navegação é o da vitrine; na lateral normal, o do tema da lateral.
+        Rail.Resources.Remove("Theme.RailItemInk");
+        Rail.Resources.Remove("Theme.RailItemActiveInk");
+        if (overArt)
+        {
+            Rail.Resources["Theme.RailItemInk"] = Rail.Resources["Theme.RailItemActiveInk"] = StageBackdrop.FindResource("Theme.HeroInk");
+        }
+
+        System.Windows.Controls.Grid.SetRowSpan(Rail, onTop ? 1 : 2);
+        System.Windows.Controls.Grid.SetColumnSpan(Rail, onTop ? 2 : 1);
+        System.Windows.Controls.Grid.SetRow(ContentFrame, onTop ? 2 : 1);
+        System.Windows.Controls.Grid.SetRowSpan(ContentFrame, onTop ? 1 : 2);
+        RailEdge.Visibility = onTop ? Visibility.Collapsed : Visibility.Visible;
+        RailBackdrop.BorderThickness = onTop ? new Thickness(0) : new Thickness(0, 0, 1, 0);
+        RailItems.Width = onTop ? double.NaN : 104;
+        RailItems.Margin = onTop ? new Thickness(28, 6, 28, 6) : new Thickness(0, 8, 0, 12);
+        RailLogo.Margin = onTop ? new Thickness(0, 0, 18, 0) : new Thickness(0, 0, 0, 18);
+        System.Windows.Controls.DockPanel.SetDock(RailLogo, onTop ? System.Windows.Controls.Dock.Left : System.Windows.Controls.Dock.Top);
+        System.Windows.Controls.DockPanel.SetDock(SettingsNav, onTop ? System.Windows.Controls.Dock.Right : System.Windows.Controls.Dock.Bottom);
+        RailPages.Orientation = onTop ? System.Windows.Controls.Orientation.Horizontal : System.Windows.Controls.Orientation.Vertical;
+        RailPages.HorizontalAlignment = onTop ? HorizontalAlignment.Left : HorizontalAlignment.Center;
+        var style = (Style)FindResource(onTop ? "StageNavButton" : "RailButton");
+        foreach (var button in new[] { LibraryNav, CollectionsNav, CustomizeNav, SettingsNav })
+        {
+            button.Style = style;
+        }
     }
 
     private void OnFinishFirstRun(object sender, RoutedEventArgs e) => LibraryStore.Instance.IsFirstRun = false;

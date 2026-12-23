@@ -21,8 +21,8 @@ public sealed record SourceOption(AppSource? Source, string Label)
 }
 
 /// <summary>
-/// A estante (layout v2): vitrine com o item selecionado e estantes de capas,
-/// com busca, filtro de tipo, filtro de origem e modo lista.
+/// A biblioteca, em uma das três telas (<see cref="LibraryLayout"/>) ou no modo lista,
+/// com busca, filtro de tipo e filtro de origem.
 /// </summary>
 public sealed class LibraryViewModel : ObservableObject
 {
@@ -33,7 +33,9 @@ public sealed class LibraryViewModel : ObservableObject
     private bool _isGrid = true;
     private IReadOnlyList<SourceOption> _sourceOptions = [];
     private LibrarySort _sort = LibrarySort.Name;
-    private int _columns = 6;
+    private double _shelvesWidth = 980;
+    private LibraryLayout _layout = App.Settings.Current.Appearance.Layout;
+    private bool _appsAsText = AppsAsText();
     private IReadOnlyList<(string Id, string Title, IReadOnlyList<AppItemViewModel> Items)> _shelves = [];
     private Dictionary<(string Shelf, int Row), object> _rowsByPlace = [];
     private readonly HeroRow _hero;
@@ -74,6 +76,7 @@ public sealed class LibraryViewModel : ObservableObject
             }
         };
         LocalizationService.LanguageChanged += (_, _) => OnLanguageChanged();
+        ThemeManager.Changed += (_, _) => OnAppearanceChanged();
 
         RescanCommand = new AsyncRelayCommand(_store.RescanAsync);
         ShowGridCommand = new RelayCommand(() => IsGrid = true);
@@ -88,17 +91,44 @@ public sealed class LibraryViewModel : ObservableObject
     /// <summary>As linhas da estante: vitrine, títulos (<see cref="ShelfHeaderRow"/>) e fileiras de capas (<see cref="CoverRow"/>).</summary>
     public ObservableCollection<object> Rows { get; } = [];
 
-    /// <summary>Quantas capas cabem numa fileira; a tela informa quando a largura muda.</summary>
-    public int Columns
+    /// <summary>Os itens na fileira única do Palco: recentes, jogos e aplicativos, sem repetir.</summary>
+    public ObservableCollection<AppItemViewModel> StageItems { get; } = [];
+
+    /// <summary>Margem da página dos dois lados.</summary>
+    private const double PageMargin = 56;
+
+    /// <summary>Largura de uma capa com a margem dela (138 + 14), igual em todos os temas.</summary>
+    private const double ShelfSlot = 152;
+
+    /// <summary>A prateleira começa um pouco antes da primeira capa.</summary>
+    private const double ShelfInset = 14;
+
+    private const double CompactSlot = 112;
+    private const double AppRowSlot = 190;
+    private const double TextRowSlot = 340;
+
+    /// <summary>Largura disponível para as fileiras; a tela informa quando muda.</summary>
+    public double ShelvesWidth
     {
-        get => _columns;
+        get => _shelvesWidth;
         set
         {
-            if (SetProperty(ref _columns, value))
+            var before = (ColumnsOf<ShelfRow>(), ColumnsOf<CompactRow>(), ColumnsOf<AppListRow>());
+            _shelvesWidth = value;
+            if (before != (ColumnsOf<ShelfRow>(), ColumnsOf<CompactRow>(), ColumnsOf<AppListRow>()))
             {
                 RebuildRows();
             }
         }
+    }
+
+    private int ColumnsOf<T>()
+        where T : CoverRow
+    {
+        var width = _shelvesWidth - PageMargin;
+        return typeof(T) == typeof(ShelfRow) ? CoverGrid.Columns(width - ShelfInset, ShelfSlot)
+            : typeof(T) == typeof(CompactRow) ? CoverGrid.Columns(width, CompactSlot)
+            : CoverGrid.Columns(width, _layout == LibraryLayout.Painel && !_appsAsText ? AppRowSlot : TextRowSlot);
     }
 
     public LibrarySort Sort
@@ -188,13 +218,25 @@ public sealed class LibraryViewModel : ObservableObject
         {
             if (SetProperty(ref _isGrid, value))
             {
-                OnPropertyChanged(nameof(IsList));
+                OnLayoutChanged();
                 SaveView();
             }
         }
     }
 
     public bool IsList => !IsGrid;
+
+    /// <summary>Vitrine no alto e capas sobre prateleiras.</summary>
+    public bool IsShelf => IsGrid && _layout == LibraryLayout.Prateleira;
+
+    /// <summary>A arte do item escolhido na janela inteira.</summary>
+    public bool IsStage => IsGrid && _layout == LibraryLayout.Palco;
+
+    /// <summary>Capas pequenas com os detalhes à direita.</summary>
+    public bool IsPanel => IsGrid && _layout == LibraryLayout.Painel;
+
+    /// <summary>As duas telas feitas de fileiras (<see cref="Rows"/>).</summary>
+    public bool HasRows => IsShelf || IsPanel;
 
     /// <summary>Itens filtrados, na ordem escolhida (modo lista).</summary>
     public ObservableCollection<AppItemViewModel> ListItems { get; } = [];
@@ -338,6 +380,7 @@ public sealed class LibraryViewModel : ObservableObject
         }
 
         _shelves = shelves;
+        CollectionSync.Apply(StageItems, [.. recent, .. games.Except(recent), .. apps.Except(recent)]);
         RebuildRows();
 
         Selected = filtered.FirstOrDefault(i => i.Key == _chosenKey)
@@ -362,21 +405,50 @@ public sealed class LibraryViewModel : ObservableObject
     /// </summary>
     private void RebuildRows()
     {
-        var rows = new List<object> { _hero };
+        var rows = new List<object>();
+        if (_layout == LibraryLayout.Prateleira)
+        {
+            rows.Add(_hero);
+        }
+
         var byPlace = new Dictionary<(string Shelf, int Row), object>();
         foreach (var (id, title, items) in _shelves)
         {
             var header = Row<ShelfHeaderRow>(id, -1);
             header.Title = title;
             header.Count = items.Count;
-            for (var i = 0; i * Columns < items.Count; i++)
+            if (id == "apps" && (_layout == LibraryLayout.Painel || _appsAsText))
             {
-                CollectionSync.Apply(Row<CoverRow>(id, i).Items, items.Skip(i * Columns).Take(Columns).ToList());
+                Fill<AppListRow>(id, items);
+            }
+            else if (_layout == LibraryLayout.Painel)
+            {
+                Fill<CompactRow>(id, items);
+            }
+            else
+            {
+                Fill<ShelfRow>(id, items);
             }
         }
 
         _rowsByPlace = byPlace;
         CollectionSync.Apply(Rows, rows);
+
+        void Fill<T>(string shelf, IReadOnlyList<AppItemViewModel> items)
+            where T : CoverRow, new()
+        {
+            var columns = ColumnsOf<T>();
+            for (var i = 0; i * columns < items.Count; i++)
+            {
+                var row = Row<T>(shelf, i);
+                if (row is AppListRow list)
+                {
+                    list.Columns = columns;
+                }
+
+                CollectionSync.Apply(row.Items, items.Skip(i * columns).Take(columns).ToList());
+            }
+        }
 
         T Row<T>(string shelf, int index)
             where T : class, new()
@@ -385,6 +457,32 @@ public sealed class LibraryViewModel : ObservableObject
             byPlace[(shelf, index)] = row;
             rows.Add(row);
             return row;
+        }
+    }
+
+    /// <summary>No Terminal os aplicativos são uma lista de texto, como num monitor antigo.</summary>
+    private static bool AppsAsText() =>
+        ThemeManager.ThemeFor(ThemeRegion.Estantes, App.Settings.Current.Appearance) == LauncherApp.Core.Themes.ThemeCatalog.Terminal;
+
+    /// <summary>Outra tela principal ou outro tema: refaz as fileiras só se elas mudam.</summary>
+    private void OnAppearanceChanged()
+    {
+        var (layout, text) = (App.Settings.Current.Appearance.Layout, AppsAsText());
+        if (layout == _layout && text == _appsAsText)
+        {
+            return;
+        }
+
+        (_layout, _appsAsText) = (layout, text);
+        RebuildRows();
+        OnLayoutChanged();
+    }
+
+    private void OnLayoutChanged()
+    {
+        foreach (var name in new[] { nameof(IsList), nameof(IsShelf), nameof(IsStage), nameof(IsPanel), nameof(HasRows) })
+        {
+            OnPropertyChanged(name);
         }
     }
 

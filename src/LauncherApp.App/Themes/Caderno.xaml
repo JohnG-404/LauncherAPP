@@ -6,7 +6,7 @@
     <ResourceDictionary.MergedDictionaries>
         <ResourceDictionary Source="pack://application:,,,/LauncherAPP;component/Themes/Shared.xaml" />
     </ResourceDictionary.MergedDictionaries>
-    <!--  Caderno: o tema claro. Folha pautada e capas como polaroides presas com fita.  -->
+    <!--  Caderno: folha quadriculada. Jogos são fotos coladas com fita e aplicativos, adesivos recortados.  -->
     <sys:String x:Key="Theme.Id">caderno</sys:String>
     <FontFamily x:Key="Theme.FontDisplay">pack://application:,,,/LauncherAPP;component/Fonts/#Caveat</FontFamily>
     <FontFamily x:Key="Theme.FontBody">pack://application:,,,/LauncherAPP;component/Fonts/#Nunito</FontFamily>
@@ -22,63 +22,58 @@
     <sys:Double x:Key="Theme.ShelfTitleAngle">0</sys:Double>
     <x:Static x:Key="Theme.ShelfTitlePrefix" Member="sys:String.Empty" />
     <sys:Double x:Key="Theme.ShelfLineThickness">0</sys:Double>
-    <Thickness x:Key="Theme.ShelfTitlePadding">0</Thickness>
+    <Thickness x:Key="Theme.ShelfTitlePadding">8,0</Thickness>
     <x:Static x:Key="Theme.SearchPrefix" Member="sys:String.Empty" />
+    <Thickness x:Key="Theme.ShelfTitleBgInset">0,22,0,4</Thickness>
+    <sys:Double x:Key="Theme.StageTitleSize">88</sys:Double>
 
     <DataTemplate x:Key="Theme.CoverTemplate" DataType="{x:Type vm:AppItemViewModel}">
         <Grid
-            x:Name="Ring"
+            x:Name="Card"
             Width="138"
-            Height="226"
+            Height="236"
             ToolTip="{Binding Tooltip}">
+            <Grid Margin="4,8,4,2" RenderTransformOrigin="0.5,0.5">
+                <Grid.RenderTransform>
+                    <RotateTransform Angle="{Binding Tilt}" />
+                </Grid.RenderTransform>
+                <Border Margin="3,4,-3,-4" Background="#1F1F2A44" />
+                <Border
+                    Padding="7,7,7,0"
+                    Background="{DynamicResource Theme.CoverBody}"
+                    BorderBrush="#DDE4EF"
+                    BorderThickness="1">
+                    <DockPanel>
+                        <TextBlock
+                            Height="44"
+                            Padding="0,8,0,0"
+                            HorizontalAlignment="Center"
+                            DockPanel.Dock="Bottom"
+                            FontFamily="{DynamicResource Theme.FontDisplay}"
+                            FontSize="19"
+                            FontWeight="Bold"
+                            Foreground="{DynamicResource Theme.CoverLabelInk}"
+                            Text="{Binding Name}"
+                            TextTrimming="CharacterEllipsis" />
+                        <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource GameArt}" />
+                    </DockPanel>
+                </Border>
+                <Rectangle
+                    Width="46"
+                    Height="17"
+                    Margin="0,-8,0,0"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Top"
+                    Fill="{Binding WashiBrush}"
+                    Opacity="0.85"
+                    RenderTransformOrigin="0.5,0.5">
+                    <Rectangle.RenderTransform>
+                        <RotateTransform Angle="-4" />
+                    </Rectangle.RenderTransform>
+                </Rectangle>
+            </Grid>
             <Border
-                Margin="4,10,4,2"
-                Padding="7,7,7,0"
-                Background="{DynamicResource Theme.CoverBody}"
-                BorderBrush="#E3E8F0"
-                BorderThickness="1"
-                RenderTransformOrigin="0.5,0.5">
-                <Border.RenderTransform>
-                    <RotateTransform Angle="-1.5" />
-                </Border.RenderTransform>
-                <Border.Effect>
-                    <DropShadowEffect BlurRadius="14" Opacity="0.18" ShadowDepth="5" Color="#1F2A44" />
-                </Border.Effect>
-                <Grid>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="*" />
-                        <RowDefinition Height="34" />
-                    </Grid.RowDefinitions>
-                    <Border Background="{Binding CoverBrush}">
-                        <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource CoverArt}" TextElement.Foreground="White" />
-                    </Border>
-                    <TextBlock
-                        Grid.Row="1"
-                        HorizontalAlignment="Center"
-                        VerticalAlignment="Center"
-                        FontFamily="{DynamicResource Theme.FontDisplay}"
-                        FontSize="18"
-                        FontWeight="Bold"
-                        Foreground="{DynamicResource Theme.CoverLabelInk}"
-                        Text="{Binding Name}"
-                        TextTrimming="CharacterEllipsis" />
-                </Grid>
-            </Border>
-            <Rectangle
-                Width="56"
-                Height="18"
-                Margin="0,2,0,0"
-                HorizontalAlignment="Center"
-                VerticalAlignment="Top"
-                Fill="{Binding SourceBrush}"
-                Opacity="0.85"
-                RenderTransformOrigin="0.5,0.5">
-                <Rectangle.RenderTransform>
-                    <RotateTransform Angle="-4" />
-                </Rectangle.RenderTransform>
-            </Rectangle>
-            <Border
-                Margin="0,22,4,0"
+                Margin="0,18,-2,0"
                 Padding="6,1"
                 HorizontalAlignment="Right"
                 VerticalAlignment="Top"
@@ -88,21 +83,105 @@
                 <Border.RenderTransform>
                     <RotateTransform Angle="8" />
                 </Border.RenderTransform>
-                <TextBlock FontFamily="{DynamicResource Theme.FontDisplay}" FontSize="16" FontWeight="Bold" Foreground="#1F2A44" Text="♥" />
+                <TextBlock
+                    FontFamily="{DynamicResource Theme.FontDisplay}"
+                    FontSize="16"
+                    FontWeight="Bold"
+                    Foreground="#1F2A44"
+                    Text="♥" />
             </Border>
-            <Ellipse
-                x:Name="Circle"
-                Margin="-8,-4,-8,-6"
+            <!--  Volta de caneta em torno do escolhido  -->
+            <Path
+                x:Name="Loop"
+                Margin="-7,-5,-7,-7"
+                Data="M22,14 C80,2 182,4 196,28 C204,90 203,210 197,268 C150,286 40,286 14,270 C4,200 4,90 10,30 C24,14 60,10 96,9"
+                Stretch="Fill"
                 Stroke="{DynamicResource Theme.Select}"
-                StrokeThickness="2"
+                StrokeEndLineCap="Round"
+                StrokeStartLineCap="Round"
+                StrokeThickness="3"
                 Visibility="Collapsed" />
         </Grid>
         <DataTemplate.Triggers>
             <DataTrigger Binding="{Binding IsSelected}" Value="True">
-                <Setter TargetName="Circle" Property="Visibility" Value="Visible" />
+                <Setter TargetName="Loop" Property="Visibility" Value="Visible" />
             </DataTrigger>
             <DataTrigger Binding="{Binding Missing}" Value="True">
-                <Setter TargetName="Ring" Property="Opacity" Value="0.5" />
+                <Setter TargetName="Card" Property="Opacity" Value="0.5" />
+            </DataTrigger>
+        </DataTemplate.Triggers>
+    </DataTemplate>
+
+    <DataTemplate x:Key="Theme.AppTemplate" DataType="{x:Type vm:AppItemViewModel}">
+        <Grid
+            x:Name="Card"
+            Width="138"
+            Height="140"
+            ToolTip="{Binding Tooltip}">
+            <StackPanel>
+                <Grid
+                    Width="98"
+                    Height="98"
+                    Margin="0,6,0,0"
+                    RenderTransformOrigin="0.5,0.5">
+                    <Grid.RenderTransform>
+                        <RotateTransform Angle="{Binding Tilt}" />
+                    </Grid.RenderTransform>
+                    <Border Margin="2,4,-2,-4" Background="#2E1F2A44" CornerRadius="28" />
+                    <Border Background="{DynamicResource Theme.CoverBody}" CornerRadius="28" />
+                    <Border Margin="6" Background="{Binding CoverBrush}" CornerRadius="22" />
+                    <ContentPresenter
+                        Margin="6"
+                        Content="{Binding}"
+                        ContentTemplate="{StaticResource CoverArt}"
+                        TextElement.Foreground="White" />
+                </Grid>
+                <TextBlock
+                    Margin="4,6,4,0"
+                    HorizontalAlignment="Center"
+                    FontFamily="{DynamicResource Theme.FontDisplay}"
+                    FontSize="20"
+                    FontWeight="Bold"
+                    Foreground="{DynamicResource Theme.Ink}"
+                    Text="{Binding Name}"
+                    TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+            <Border
+                Margin="0,18,-2,0"
+                Padding="6,1"
+                HorizontalAlignment="Right"
+                VerticalAlignment="Top"
+                Background="{DynamicResource Theme.Sticker}"
+                RenderTransformOrigin="0.5,0.5"
+                Visibility="{Binding IsFavorite, Converter={StaticResource BoolToVisibility}}">
+                <Border.RenderTransform>
+                    <RotateTransform Angle="8" />
+                </Border.RenderTransform>
+                <TextBlock
+                    FontFamily="{DynamicResource Theme.FontDisplay}"
+                    FontSize="16"
+                    FontWeight="Bold"
+                    Foreground="#1F2A44"
+                    Text="♥" />
+            </Border>
+            <!--  Volta de caneta em torno do escolhido  -->
+            <Path
+                x:Name="Loop"
+                Margin="-7,-5,-7,-7"
+                Data="M22,14 C80,2 182,4 196,28 C204,90 203,210 197,268 C150,286 40,286 14,270 C4,200 4,90 10,30 C24,14 60,10 96,9"
+                Stretch="Fill"
+                Stroke="{DynamicResource Theme.Select}"
+                StrokeEndLineCap="Round"
+                StrokeStartLineCap="Round"
+                StrokeThickness="3"
+                Visibility="Collapsed" />
+        </Grid>
+        <DataTemplate.Triggers>
+            <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                <Setter TargetName="Loop" Property="Visibility" Value="Visible" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Missing}" Value="True">
+                <Setter TargetName="Card" Property="Opacity" Value="0.5" />
             </DataTrigger>
         </DataTemplate.Triggers>
     </DataTemplate>

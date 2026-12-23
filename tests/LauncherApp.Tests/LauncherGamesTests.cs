@@ -113,6 +113,22 @@ public class CoverSourcesTests
     }
 
     [Fact]
+    public void Finds_steam_cached_hero_in_old_and_new_layout()
+    {
+        using var temp = new TempDir();
+        var cache = Path.Combine(temp.Path, "appcache", "librarycache");
+        Directory.CreateDirectory(Path.Combine(cache, "570", "abc123"));
+        Directory.CreateDirectory(Path.Combine(cache, "730"));
+        File.WriteAllText(Path.Combine(cache, "440_library_hero.jpg"), "x");
+        File.WriteAllText(Path.Combine(cache, "570", "abc123", "library_hero.jpg"), "x");
+
+        Assert.EndsWith("440_library_hero.jpg", LauncherApp.Detection.Covers.CoverSources.FindSteamCachedHero(temp.Path, "440"));
+        Assert.EndsWith("library_hero.jpg", LauncherApp.Detection.Covers.CoverSources.FindSteamCachedHero(temp.Path, "570"));
+        Assert.Null(LauncherApp.Detection.Covers.CoverSources.FindSteamCachedHero(temp.Path, "730"));
+        Assert.Null(LauncherApp.Detection.Covers.CoverSources.FindSteamCachedHero(temp.Path, "10"));
+    }
+
+    [Fact]
     public void Parses_steamgriddb_answers()
     {
         Assert.Equal(12345, LauncherApp.Detection.Covers.CoverSources.ParseSteamGridSearch("""{"success":true,"data":[{"id":12345,"name":"Hades"}]}"""));

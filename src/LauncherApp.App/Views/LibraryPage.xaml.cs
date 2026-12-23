@@ -10,13 +10,25 @@ using LauncherApp.Core.Library;
 
 namespace LauncherApp.App.Views;
 
-/// <summary>A estante: topo com filtros, vitrine do item selecionado e estantes de capas (ou lista).</summary>
+/// <summary>
+/// A biblioteca: topo com filtros e uma das três telas (Prateleira, Palco ou Painel) ou a lista. A arte do Palco fica em
+/// <see cref="MainWindow"/>, porque ocupa a janela inteira.
+/// </summary>
 public partial class LibraryPage : Page
 {
     public LibraryPage()
     {
         InitializeComponent();
+        SizeChanged += OnPageSizeChanged;
         DataContext = ViewModel;
+        ViewModel.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName is nameof(LibraryViewModel.IsShelf) or nameof(LibraryViewModel.HasSelection))
+            {
+                UpdateTopBar();
+            }
+        };
+        UpdateTopBar();
 
         // Na janela, e não na página: valem também quando o foco está na lateral, como logo ao abrir.
         Window? window = null;
@@ -47,10 +59,28 @@ public partial class LibraryPage : Page
     }
 
     /// <summary>Abaixo desta largura o texto do último escaneamento não cabe junto com os filtros e os botões.</summary>
-    private const double ScanStatusMinWidth = 1060;
+    private const double ScanStatusMinWidth = 1180;
 
-    private void OnTopBarSizeChanged(object sender, SizeChangedEventArgs e) =>
+    /// <summary>Abaixo desta largura a lista de origens encolhe para os últimos botões não saírem da tela.</summary>
+    private const double WideFilterMinWidth = 840;
+
+    /// <summary>Página mais estreita que isto: no Painel, os detalhes descem e a barra de cima usa a largura toda.</summary>
+    private const double SideBySideMinWidth = 1160;
+
+    private void OnTopBarSizeChanged(object sender, SizeChangedEventArgs e)
+    {
         ScanStatus.Visibility = e.NewSize.Width < ScanStatusMinWidth ? Visibility.Collapsed : Visibility.Visible;
+        SourceFilter.Width = e.NewSize.Width < WideFilterMinWidth ? 132 : 176;
+    }
+
+    private void OnPageSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        var sideBySide = e.NewSize.Width >= SideBySideMinWidth;
+        Grid.SetColumnSpan(TopBar, sideBySide ? 1 : 2);
+        Grid.SetRow(PanelArea, sideBySide ? 0 : 1);
+        Grid.SetRowSpan(PanelArea, sideBySide ? 2 : 1);
+        PanelArea.Width = sideBySide ? 330 : 280;
+    }
 
     private void OnItemContextMenu(object sender, ContextMenuEventArgs e)
     {
@@ -104,6 +134,10 @@ public partial class LibraryPage : Page
                 (List.ItemContainerGenerator.ContainerFromItem(item) as UIElement)?.Focus();
             }
         }
+        else if (ViewModel.IsStage)
+        {
+            FocusStage(ViewModel.Selected is { } chosen ? ViewModel.StageItems.IndexOf(chosen) : 0);
+        }
         else if (ViewModel.Rows.ToList().FindIndex(r => r is CoverRow) is >= 0 and var row)
         {
             FocusCover(row, 0);
@@ -140,7 +174,18 @@ public partial class LibraryPage : Page
     /// <summary>As setas andam pelas capas e levam a escolhida para a vitrine, como no modo lista.</summary>
     private async void OnCoverKeyDown(object sender, KeyEventArgs e)
     {
-        if (sender is not FrameworkElement { DataContext: AppItemViewModel item } cover || PlaceOf(cover) is not { } place)
+        if (sender is not FrameworkElement { DataContext: AppItemViewModel item } cover)
+        {
+            return;
+        }
+
+        if (ViewModel.IsStage)
+        {
+            await OnStageKeyAsync(item, e);
+            return;
+        }
+
+        if (PlaceOf(cover) is not { } place)
         {
             return;
         }
@@ -190,6 +235,75 @@ public partial class LibraryPage : Page
         }
     }
 
+    /// <summary>No Palco há uma fileira só: as setas para os lados, Home e End andam por ela.</summary>
+    private async Task OnStageKeyAsync(AppItemViewModel item, KeyEventArgs e)
+    {
+        var index = ViewModel.StageItems.IndexOf(item);
+        if (e.Key == Key.Delete)
+        {
+            e.Handled = true;
+            if (!e.IsRepeat)
+            {
+                await ItemActions.HideAsync(item);
+                await Dispatcher.InvokeAsync(() => FocusStage(index), DispatcherPriority.Loaded);
+            }
+
+            return;
+        }
+
+        if (RunItemKey(item, e))
+        {
+            e.Handled = true;
+            return;
+        }
+
+        int? target = Keyboard.Modifiers != ModifierKeys.None ? null : e.Key switch
+        {
+            Key.Left => index - 1,
+            Key.Right => index + 1,
+            Key.Home => 0,
+            Key.End => ViewModel.StageItems.Count - 1,
+            _ => null,
+        };
+        if (target is { } next)
+        {
+            e.Handled = true;
+            FocusStage(next);
+        }
+    }
+
+    private void FocusStage(int index)
+    {
+        if (ViewModel.StageItems.Count == 0)
+        {
+            return;
+        }
+
+        index = Math.Clamp(index, 0, ViewModel.StageItems.Count - 1);
+        if (Stage.ItemContainerGenerator.ContainerFromIndex(index) is null)
+        {
+            FindChild<VirtualizingStackPanel>(Stage)?.BringIndexIntoViewPublic(index);
+        }
+
+        ViewModel.Selected = ViewModel.StageItems[index];
+        Stage.UpdateLayout(); // o escolhido cresce: só depois disso dá para saber se ele cabe na tela
+        if (Stage.ItemContainerGenerator.ContainerFromIndex(index) is { } container && FindChild<Button>(container) is { } button)
+        {
+            button.Focus();
+            button.BringIntoView();
+        }
+    }
+
+    /// <summary>A roda do mouse anda para os lados na fileira do Palco.</summary>
+    private void OnStageWheel(object sender, MouseWheelEventArgs e)
+    {
+        if (FindChild<ScrollViewer>(Stage) is { } scroll)
+        {
+            e.Handled = true;
+            scroll.ScrollToHorizontalOffset(scroll.HorizontalOffset - e.Delta);
+        }
+    }
+
     private List<int> RowLengths() => ViewModel.Rows.Select(r => (r as CoverRow)?.Items.Count ?? 0).ToList();
 
     private (int Row, int Column)? PlaceOf(FrameworkElement cover)
@@ -229,6 +343,7 @@ public partial class LibraryPage : Page
         {
             button.Focus();
             button.BringIntoView();
+            KeepBelowTopBar(button);
             ViewModel.Selected = covers.Items[column];
         }
     }
@@ -248,15 +363,47 @@ public partial class LibraryPage : Page
         return null;
     }
 
-    /// <summary>Largura de uma capa com a margem dela (138 + 14), igual em todos os temas.</summary>
-    private const double CoverSlot = 152;
+    /// <summary>Na Prateleira a barra de cima cobre o começo da lista: a capa com o foco não pode parar embaixo dela.</summary>
+    private void KeepBelowTopBar(FrameworkElement cover)
+    {
+        if (!ViewModel.IsShelf || FindChild<ScrollViewer>(Shelves) is not { } scroll)
+        {
+            return;
+        }
+
+        Shelves.UpdateLayout();
+        var hidden = TopBar.ActualHeight + 12 - cover.TranslatePoint(new Point(0, 0), scroll).Y;
+        if (hidden > 0)
+        {
+            scroll.ScrollToVerticalOffset(scroll.VerticalOffset - hidden);
+        }
+    }
 
     private void OnShelvesScrollChanged(object sender, ScrollChangedEventArgs e)
     {
         if (e.ViewportWidthChange != 0 && e.ViewportWidth > 0)
         {
-            ViewModel.Columns = CoverGrid.Columns(e.ViewportWidth, CoverSlot);
+            ViewModel.ShelvesWidth = e.ViewportWidth;
         }
+
+        if (e.VerticalChange != 0)
+        {
+            UpdateTopBar();
+        }
+    }
+
+    /// <summary>
+    /// Na Prateleira a lista começa atrás da barra de cima, que ganha fundo conforme a vitrine sai da tela. No Palco a barra
+    /// fica direto sobre a arte. Nas outras telas ela é uma faixa normal.
+    /// </summary>
+    private void UpdateTopBar()
+    {
+        var overHero = ViewModel.IsShelf && ViewModel.HasSelection;
+        Grid.SetRow(ShelvesArea, overHero ? 0 : 1);
+        Grid.SetRowSpan(ShelvesArea, overHero ? 2 : 1);
+        TopBackdrop.Opacity = ViewModel.IsStage ? 0
+            : overHero ? Math.Clamp(((FindChild<ScrollViewer>(Shelves)?.VerticalOffset ?? 0) - 40) / 70, 0, 1)
+            : 1;
     }
 
     /// <summary>A vitrine fica pronta mesmo fora da tela: a imagem ou o vídeo dela não recomeça a cada rolagem.</summary>
@@ -280,6 +427,14 @@ public partial class LibraryPage : Page
         if (sender is FrameworkElement anchor && ViewModel.Selected is { } item)
         {
             ItemActions.ShowMenu(anchor, item);
+        }
+    }
+
+    private void OnUninstall(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel.Selected is { } item)
+        {
+            _ = ItemActions.ConfirmUninstallAsync(item);
         }
     }
 
