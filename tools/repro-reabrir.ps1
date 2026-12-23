@@ -35,6 +35,8 @@ for ($n = 1; $n -le $Times; $n++) {
     $p = Get-Process LauncherAPP -ErrorAction Ignore
     $ok = [bool]($p | Where-Object MainWindowHandle)
     "#$n antes=$before códigos=$c0/$c instalação=$([int]($t1 - $t0).TotalSeconds)s depois=$($p.Id) janela=$ok"
+    $again = @(Select-String -Path new.log -SimpleMatch 'abrindo de novo').Count
+    if ($again) { "    o instalador precisou abrir de novo: $again vez(es)" }
     if (-not $ok) { $bad++ }
     if (-not $ok -or $n -eq 1) {
         "--- processos entre $($t0.ToString('HH:mm:ss.fff')) e agora; instalador saiu $($t1.ToString('HH:mm:ss.fff'))"
