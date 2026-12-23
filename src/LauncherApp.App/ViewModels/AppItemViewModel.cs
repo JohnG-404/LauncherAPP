@@ -167,6 +167,11 @@ public sealed class AppItemViewModel(LibraryItem item) : ObservableObject
         }
     }
 
+    private ImageSource? _coverBackdrop;
+
+    /// <summary>A capa reduzida a poucos pixels: ampliada de volta, vira o fundo borrado do card sem o custo de um efeito.</summary>
+    public ImageSource? CoverBackdrop => _coverBackdrop ??= Cover is null ? null : LoadIcon(Item.CoverPath, 16);
+
     public bool CanElevate => LaunchPlan.CanElevate(Item.Entry);
 
     /// <summary>"12 h 30 min jogados" ou null se nunca foi aberto pelo app.</summary>
