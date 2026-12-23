@@ -9,8 +9,13 @@ public sealed class RescanSchedule
     /// <summary>Uma instalação mexe em vários arquivos: espera ela sossegar.</summary>
     public static readonly TimeSpan Quiet = TimeSpan.FromSeconds(20);
 
-    /// <summary>Um download longo mexe nos arquivos o tempo todo: não escaneia mais que isto por causa dele.</summary>
-    public static readonly TimeSpan MinGap = TimeSpan.FromMinutes(3);
+    /// <summary>
+    /// Um download longo mexe nos arquivos o tempo todo: este é o intervalo mínimo entre escaneamentos por causa dele,
+    /// menor com a janela à vista.
+    /// </summary>
+    public static readonly TimeSpan GapInBackground = TimeSpan.FromMinutes(10);
+
+    public static readonly TimeSpan GapOnScreen = TimeSpan.FromMinutes(1);
 
     public static readonly TimeSpan OnFocus = TimeSpan.FromMinutes(30);
 
@@ -24,16 +29,21 @@ public sealed class RescanSchedule
     /// <summary>Um escaneamento começou: ele já vê o que mudou até aqui.</summary>
     public void Scanned() => _changedAt = null;
 
-    /// <param name="lastScan">Fim do último escaneamento; null = ainda não houve nesta abertura.</param>
-    public bool IsDue(DateTimeOffset now, DateTimeOffset? lastScan)
+    /// <param name="lastScan">Início do último escaneamento; null = ainda não houve nesta abertura.</param>
+    /// <param name="onScreen">A janela está à vista.</param>
+    public bool IsDue(DateTimeOffset now, DateTimeOffset? lastScan, bool onScreen)
     {
         if (lastScan is not { } last)
         {
             return false; // o da abertura ainda vai rodar
         }
 
-        return IsOlder(last, now, Every) || (_changedAt is { } changed && IsOlder(changed, now, Quiet) && IsOlder(last, now, MinGap));
+        return IsOlder(last, now, Every) || (_changedAt is { } changed && IsOlder(changed, now, Quiet) && IsOlder(last, now, onScreen ? GapOnScreen : GapInBackground));
     }
+
+    /// <summary>O usuário voltou para a janela: o que mudou aparece já, sem esperar os intervalos.</summary>
+    public bool IsDueOnFocus(DateTimeOffset now, DateTimeOffset? lastScan) =>
+        lastScan is { } last && (_changedAt is not null || IsOlder(last, now, OnFocus));
 
     /// <summary>Passou o tempo, ou o relógio do computador andou para trás.</summary>
     public static bool IsOlder(DateTimeOffset since, DateTimeOffset now, TimeSpan time) => now - since >= time || now < since;

@@ -81,28 +81,43 @@ public class LibraryViewTests
     {
         var schedule = new RescanSchedule();
         var last = Now.AddHours(-1);
-        Assert.False(schedule.IsDue(Now, last));
+        Assert.False(schedule.IsDue(Now, last, onScreen: true));
 
         schedule.Changed(Now);
-        Assert.False(schedule.IsDue(Now.AddSeconds(5), last));
+        Assert.False(schedule.IsDue(Now.AddSeconds(5), last, onScreen: true));
         schedule.Changed(Now.AddSeconds(15));
-        Assert.False(schedule.IsDue(Now.AddSeconds(25), last));
-        Assert.True(schedule.IsDue(Now.AddSeconds(40), last));
-        Assert.False(schedule.IsDue(Now.AddSeconds(40), Now)); // escaneou agora há pouco: espera o intervalo mínimo
-        Assert.True(schedule.IsDue(Now.AddMinutes(4), Now));
+        Assert.False(schedule.IsDue(Now.AddSeconds(25), last, onScreen: true));
+        Assert.True(schedule.IsDue(Now.AddSeconds(40), last, onScreen: true));
+
+        // Escaneou agora há pouco: espera o intervalo, maior na bandeja.
+        Assert.False(schedule.IsDue(Now.AddSeconds(40), Now, onScreen: true));
+        Assert.True(schedule.IsDue(Now.AddMinutes(2), Now, onScreen: true));
+        Assert.False(schedule.IsDue(Now.AddMinutes(2), Now, onScreen: false));
+        Assert.True(schedule.IsDue(Now.AddMinutes(11), Now, onScreen: false));
 
         schedule.Scanned();
-        Assert.False(schedule.IsDue(Now.AddMinutes(4), Now));
+        Assert.False(schedule.IsDue(Now.AddMinutes(11), Now, onScreen: true));
     }
 
     [Fact]
     public void Rescan_runs_from_time_to_time_but_not_before_the_first()
     {
         var schedule = new RescanSchedule();
-        Assert.False(schedule.IsDue(Now, null));
-        Assert.False(schedule.IsDue(Now, Now.AddHours(-5)));
-        Assert.True(schedule.IsDue(Now, Now.AddHours(-7)));
-        Assert.True(schedule.IsDue(Now, Now.AddHours(2))); // o relógio andou para trás
+        Assert.False(schedule.IsDue(Now, null, onScreen: false));
+        Assert.False(schedule.IsDue(Now, Now.AddHours(-5), onScreen: false));
+        Assert.True(schedule.IsDue(Now, Now.AddHours(-7), onScreen: false));
+        Assert.True(schedule.IsDue(Now, Now.AddHours(2), onScreen: false)); // o relógio andou para trás
+    }
+
+    [Fact]
+    public void Coming_back_to_the_window_rescans_when_something_changed_or_it_has_been_a_while()
+    {
+        var schedule = new RescanSchedule();
+        Assert.False(schedule.IsDueOnFocus(Now, null));
+        Assert.False(schedule.IsDueOnFocus(Now, Now.AddMinutes(-20)));
+        Assert.True(schedule.IsDueOnFocus(Now, Now.AddMinutes(-31)));
+        schedule.Changed(Now);
+        Assert.True(schedule.IsDueOnFocus(Now, Now.AddMinutes(-20)));
     }
 
     private static LibraryItem Item(string name, long? size, DateTimeOffset? installed, DateTimeOffset? played, int time) => new()
