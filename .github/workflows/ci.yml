@@ -21,13 +21,6 @@ jobs:
       - name: Compilar
         run: dotnet build LauncherAPP.sln -c Release --no-restore
 
-      - name: TEMP resolução
-        shell: pwsh
-        continue-on-error: true
-        run: |
-          Set-DisplayResolution -Width 1920 -Height 1080 -Force
-          Get-DisplayResolution
-
       - name: Testes
         run: dotnet test LauncherAPP.sln -c Release --no-build --verbosity normal
         env:
@@ -40,18 +33,3 @@ jobs:
           name: telas
           path: telas
           if-no-files-found: ignore
-
-      - name: TEMP imagens no log
-        if: always()
-        shell: pwsh
-        run: |
-          Add-Type -AssemblyName System.Drawing
-          $codec = [System.Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object MimeType -eq 'image/jpeg'
-          $q = [System.Drawing.Imaging.EncoderParameters]::new(1)
-          $q.Param[0] = [System.Drawing.Imaging.EncoderParameter]::new([System.Drawing.Imaging.Encoder]::Quality, [long]60)
-          Get-ChildItem telas -Filter *.png | ForEach-Object {
-            $m = [IO.MemoryStream]::new(); $i = [System.Drawing.Image]::FromFile($_.FullName); $i.Save($m, $codec, $q)
-            $b = [Convert]::ToBase64String($m.ToArray())
-            "IMG>$($_.BaseName)"
-            for ($k = 0; $k -lt $b.Length; $k += 4000) { "B64>" + $b.Substring($k, [Math]::Min(4000, $b.Length - $k)) }
-          }
