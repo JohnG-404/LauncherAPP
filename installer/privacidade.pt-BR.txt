@@ -3,6 +3,8 @@
 Para mostrar capas e ícones, o app envia nomes de jogos, de aplicativos e de fabricantes a estes serviços, conforme o caso:
 
 - Steam
+- Microsoft Store
+- Blizzard e Riot Games (só o pedido da imagem)
 - Wikipedia, Wikidata e Wikimedia Commons
 - Dashboard Icons (cdn.jsdelivr.net)
 - SteamGridDB, só se você informar uma chave

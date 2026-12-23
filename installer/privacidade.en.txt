@@ -3,6 +3,8 @@
 To show covers and icons, the app sends names of games, apps and publishers to these services, as needed:
 
 - Steam
+- Microsoft Store
+- Blizzard and Riot Games (just the image request)
 - Wikipedia, Wikidata and Wikimedia Commons
 - Dashboard Icons (cdn.jsdelivr.net)
 - SteamGridDB, only if you enter a key
