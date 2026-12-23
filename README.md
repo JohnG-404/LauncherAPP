@@ -40,7 +40,7 @@ então o Windows pode mostrar um aviso do SmartScreen. Baixe sempre por esta pá
 
 ## Temas
 
-São seis: Sem tema, Locadora, Fliperama, Terminal, Nave e Caderno. Dá para trocar a cor de destaque, misturar temas em
+São sete: Sem tema, Claro, Locadora, Fliperama, Terminal, Nave e Caderno. Dá para trocar a cor de destaque, misturar temas em
 partes diferentes da janela, usar suas próprias imagens ou os papéis de parede do Wallpaper Engine.
 [Saiba mais sobre os temas](docs/temas.md).
 
@@ -50,7 +50,7 @@ partes diferentes da janela, usar suas próprias imagens ou os papéis de parede
 
 | Personalizar | Meu tema |
 | --- | --- |
-| ![Tela Personalizar com os seis temas](docs/imagens/personalizar.png) | ![Aba Meu tema com imagens próprias](docs/imagens/meu-tema.png) |
+| ![Tela Personalizar com os temas](docs/imagens/personalizar.png) | ![Aba Meu tema com imagens próprias](docs/imagens/meu-tema.png) |
 
 ## Privacidade
 

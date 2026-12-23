@@ -142,6 +142,9 @@ public static class WallpaperTheme
             ["CoverLabel"] = ThemeColors.WithAlpha(panel, Math.Min(0.95, glass + 0.2)),
             ["CoverLabelInk"] = ink,
             ["Sticker"] = c,
+            ["Ledge"] = ThemeColors.WithAlpha("#FFFFFF", 0.3),
+            ["LedgeFront"] = ThemeColors.WithAlpha(panel, Math.Min(0.95, glass + 0.2)),
+            ["LedgeInk"] = ink,
             ["MenuBg"] = panel, // menus e listas abrem fora da janela: precisam ser opacos
             ["MenuInk"] = ink,
             ["MenuBorder"] = ThemeColors.Mix(b, "#FFFFFF", 0.22),

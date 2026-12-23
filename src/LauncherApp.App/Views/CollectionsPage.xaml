@@ -113,13 +113,14 @@
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate DataType="{x:Type vm:AppItemViewModel}">
                                             <Button
-                                                Margin="0,0,14,18"
+                                                Margin="0,10,14,14"
+                                                VerticalAlignment="Bottom"
                                                 AutomationProperties.Name="{Binding Name}"
                                                 Click="OnCoverClick"
                                                 ContextMenuOpening="OnCoverContextMenu"
                                                 Style="{StaticResource BareButton}"
                                                 Tag="{Binding DataContext.Id, RelativeSource={RelativeSource AncestorType=ItemsControl, AncestorLevel=2}}">
-                                                <ContentPresenter Content="{Binding}" ContentTemplate="{DynamicResource Theme.CoverTemplate}" />
+                                                <ContentPresenter Content="{Binding}" Style="{StaticResource ItemCard}" />
                                             </Button>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>

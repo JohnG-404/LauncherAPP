@@ -22,12 +22,11 @@ public class CoverTests
     [UiFact]
     public void Covers_show_whole_in_every_theme()
     {
-        string[] themes = [ThemeCatalog.Neutro, ThemeCatalog.Locadora, ThemeCatalog.Fliperama, ThemeCatalog.Terminal, ThemeCatalog.Nave, ThemeCatalog.Caderno];
         var cut = new List<string>();
-        foreach (var theme in themes)
+        foreach (var theme in ThemeCatalog.All.Select(t => t.Id))
         {
             using var app = new AppSession { Theme = theme };
-            app.Seed("Vertical", "Horizontal");
+            app.Seed(AppKind.Game, "Vertical", "Horizontal");
             AddCover(app, "Vertical", 600, 900);
             AddCover(app, "Horizontal", 920, 430);
             app.Start();
@@ -38,6 +37,7 @@ public class CoverTests
                 AutomationElement? card = null;
                 app.Until(() => (card = app.Main.FindFirstDescendant(c => c.ByName(name).And(c.ByControlType(ControlType.Button)))) is not null, "o card " + name);
                 card!.Focus(); // rola até o card
+                card.AsButton().Invoke(); // no Terminal, só a capa escolhida aparece com as cores dela
 
                 var missing = new List<string>();
                 try

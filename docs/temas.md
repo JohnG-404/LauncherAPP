@@ -1,9 +1,28 @@
 # Temas, Meu tema e Wallpaper Engine
 
+## Tela principal
+
+No alto da tela **Personalizar** dá para escolher como a biblioteca aparece. Vale com qualquer tema, e a troca é na hora:
+
+- **Prateleira** (padrão): capas em pé sobre prateleiras, com a vitrine do escolhido no alto.
+- **Palco**: a arte do escolhido enche a janela, com uma fileira embaixo. A navegação passa da lateral para o alto.
+- **Painel**: capas pequenas, aplicativos em linhas e os detalhes do escolhido sempre à direita.
+
+Jogos aparecem como a capa inteira. Aplicativos têm um card próprio, com o ícone e o nome.
+
 ## Temas
 
-Seis temas: Sem tema, Locadora, Fliperama, Terminal, Nave e Caderno (o claro). Cada um muda a capa, a vitrine,
+Sete temas: Sem tema, Claro, Locadora, Fliperama, Terminal, Nave e Caderno. Cada um muda o desenho dos cards, a vitrine,
 o topo, os títulos das estantes e o fundo, não só as cores.
+
+| Tema | Jogos | Aplicativos |
+| --- | --- | --- |
+| Sem tema e Claro | Capa sobre uma prateleira lisa | Ícone sobre a cor dele |
+| Locadora | Caixa de fita com lombada, em prateleira de madeira | Fita cassete |
+| Fliperama | Gabinete com letreiro e botões | Cartucho |
+| Terminal | Capa em âmbar; a escolhida aparece colorida | Linha de texto |
+| Nave | Módulo de cantos cortados | Hexágono |
+| Caderno | Foto colada com fita | Adesivo |
 
 A tela **Personalizar** escolhe o tema principal, a cor de destaque (original, uma para todos ou uma por tema)
 e o tema de cada parte do app, com prévia. Tudo vale na hora e fica salvo em `settings.json`.
@@ -36,8 +55,9 @@ tema neutro.
   contraste (menos de 3:1)
 - `src/LauncherApp.Core/Themes/ThemeTokens.cs`: as cores que a aba Detalhes permite trocar
 - `src/LauncherApp.Core/Themes/WallpaperTheme.cs`: as cores tiradas do papel de parede
-- `src/LauncherApp.App/Themes/<Tema>.xaml`: fontes, raios e o modelo de capa (`Theme.CoverTemplate`)
+- `src/LauncherApp.App/Themes/<Tema>.xaml`: fontes, raios e os cards de jogo (`Theme.CoverTemplate`) e de aplicativo (`Theme.AppTemplate`)
 - `ThemeManager` junta tudo e aplica por região (`Lateral`, `Topo`, `Vitrine`, `Estantes`)
+- `src/LauncherApp.App/Views/LibraryPage.xaml`: as três telas principais (`LibraryLayout`)
 - As telas só usam recursos `Theme.*`, então um tema novo não mexe nelas
 - `src/LauncherApp.Detection/Wallpapers/WallpaperLibrary.cs`: leitura dos papéis de parede
 - `src/LauncherApp.App/Services/MediaService.cs`: o que mostrar e quando pausar

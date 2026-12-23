@@ -1,0 +1,34 @@
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:sys="clr-namespace:System;assembly=System.Runtime"
+    xmlns:vm="clr-namespace:LauncherApp.App.ViewModels">
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="pack://application:,,,/LauncherAPP;component/Themes/Shared.xaml" />
+    </ResourceDictionary.MergedDictionaries>
+    <!--  Claro: o "Sem tema" de dia, com fundo claro e destaque azul. Cores em ThemeCatalog (Core).  -->
+    <sys:String x:Key="Theme.Id">claro</sys:String>
+    <FontFamily x:Key="Theme.FontDisplay">pack://application:,,,/LauncherAPP;component/Fonts/#Bricolage Grotesque</FontFamily>
+    <FontFamily x:Key="Theme.FontBody">pack://application:,,,/LauncherAPP;component/Fonts/#Hanken Grotesk</FontFamily>
+    <FontFamily x:Key="Theme.FontShelf">pack://application:,,,/LauncherAPP;component/Fonts/#Bricolage Grotesque</FontFamily>
+    <sys:Double x:Key="Theme.HeroTitleSize">48</sys:Double>
+    <sys:Double x:Key="Theme.ShelfTitleSize">24</sys:Double>
+    <CornerRadius x:Key="Theme.Radius">8</CornerRadius>
+    <CornerRadius x:Key="Theme.CoverRadius">10</CornerRadius>
+    <CornerRadius x:Key="Theme.HeroRadius">14</CornerRadius>
+    <CornerRadius x:Key="Theme.ChipRadius">8</CornerRadius>
+    <Thickness x:Key="Theme.HeroFrameThickness">0</Thickness>
+    <sys:Double x:Key="Theme.RailEdgeWidth">0</sys:Double>
+    <sys:Double x:Key="Theme.ShelfTitleAngle">0</sys:Double>
+    <x:Static x:Key="Theme.ShelfTitlePrefix" Member="sys:String.Empty" />
+    <sys:Double x:Key="Theme.ShelfLineThickness">0</sys:Double>
+    <Thickness x:Key="Theme.ShelfTitlePadding">0</Thickness>
+    <x:Static x:Key="Theme.SearchPrefix" Member="sys:String.Empty" />
+
+    <DataTemplate x:Key="Theme.CoverTemplate" DataType="{x:Type vm:AppItemViewModel}">
+        <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource PlainGameCard}" />
+    </DataTemplate>
+    <DataTemplate x:Key="Theme.AppTemplate" DataType="{x:Type vm:AppItemViewModel}">
+        <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource PlainAppCard}" />
+    </DataTemplate>
+</ResourceDictionary>

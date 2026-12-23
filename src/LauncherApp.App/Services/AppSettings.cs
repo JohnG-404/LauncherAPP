@@ -58,9 +58,12 @@ public sealed record LibraryViewSettings
     public LauncherApp.Core.Library.LibrarySort Sort { get; init; } = LauncherApp.Core.Library.LibrarySort.Name;
 }
 
-/// <summary>Aparência: tema principal, tema por região, cor de destaque, imagens próprias e Wallpaper Engine.</summary>
+/// <summary>Aparência: tela principal, tema principal, tema por região, cor de destaque, imagens próprias e Wallpaper Engine.</summary>
 public sealed record AppearanceSettings
 {
+    /// <summary>A tela principal: Prateleira, Palco ou Painel.</summary>
+    public LauncherApp.Core.Library.LibraryLayout Layout { get; init; } = LauncherApp.Core.Library.LibraryLayout.Prateleira;
+
     public string MainTheme { get; init; } = ThemeManager.DefaultTheme;
 
     /// <summary>Tema por região (Lateral, Topo, Vitrine, Estantes). Sem entrada = tema principal.</summary>

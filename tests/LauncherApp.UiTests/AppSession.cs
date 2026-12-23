@@ -7,7 +7,9 @@ using FlaUI.Core.Definitions;
 using FlaUI.Core.Tools;
 using FlaUI.UIA3;
 using LauncherApp.Core;
+using LauncherApp.Core.Library;
 using LauncherApp.Core.Models;
+using LauncherApp.Core.Themes;
 using LauncherApp.Data;
 
 // O app só abre uma vez por usuário: dois testes ao mesmo tempo disputariam a mesma janela.
@@ -38,14 +40,19 @@ public sealed class AppSession : IDisposable
     /// <summary>Tema com que o app abre pela primeira vez; null deixa o padrão.</summary>
     public string? Theme { get; init; }
 
+    /// <summary>Tela principal com que o app abre pela primeira vez; null deixa a Prateleira.</summary>
+    public string? Layout { get; init; }
+
     public Window Main { get; private set; } = null!;
 
-    public void Seed(params string[] names)
+    public void Seed(params string[] names) => Seed(AppKind.App, names);
+
+    public void Seed(AppKind kind, params string[] names)
     {
         Library.Initialize();
         foreach (var name in names)
         {
-            Library.AddManual(new AppEntry { Source = AppSource.Manual, SourceId = name, Name = name, ExePath = $@"C:\Teste\{name}.exe" }, null, DateTimeOffset.Now);
+            Library.AddManual(new AppEntry { Source = AppSource.Manual, SourceId = name, Name = name, Kind = kind, ExePath = $@"C:\Teste\{name}.exe" }, null, DateTimeOffset.Now);
         }
     }
 
@@ -77,9 +84,9 @@ public sealed class AppSession : IDisposable
             ["Hotkey"] = "",
             ["DisabledSources"] = Enum.GetValues<AppSource>().Except(_sources).Select(s => s.ToString()),
         };
-        if (Theme is not null)
+        if (Theme is not null || Layout is not null)
         {
-            settings["Appearance"] = new { MainTheme = Theme };
+            settings["Appearance"] = new { MainTheme = Theme ?? ThemeCatalog.Neutro, Layout = Layout ?? nameof(LibraryLayout.Prateleira) };
         }
 
         File.WriteAllText(file, JsonSerializer.Serialize(settings));

@@ -20,6 +20,7 @@
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
         <Grid.ColumnDefinitions>
@@ -28,12 +29,38 @@
         </Grid.ColumnDefinitions>
         <!--  Tema do Wallpaper Engine: o papel de parede atrás da janela inteira (título, lateral e páginas)  -->
         <views:MediaLayer
-            Grid.RowSpan="2"
+            Grid.RowSpan="3"
             Grid.ColumnSpan="2"
             Slot="Window" />
 
+        <!--  Palco: a arte do item escolhido atrás da janela inteira, escurecida embaixo para a fileira aparecer  -->
+        <Grid
+            x:Name="StageBackdrop"
+            Grid.RowSpan="3"
+            Grid.ColumnSpan="2"
+            svc:ThemeManager.Region="Vitrine"
+            Visibility="Collapsed">
+            <Grid Opacity="{DynamicResource Theme.HeroTintOpacity}">
+                <ContentPresenter Content="{Binding Selected}" ContentTemplate="{StaticResource ItemBackdrop}" />
+                <Border Background="{Binding Selected.HeroShade}">
+                    <Border.OpacityMask>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                            <GradientStop Offset="0" Color="#D9000000" />
+                            <GradientStop Offset="0.22" Color="Transparent" />
+                            <GradientStop Offset="0.4" Color="Transparent" />
+                            <GradientStop Offset="0.85" Color="#F0000000" />
+                        </LinearGradientBrush>
+                    </Border.OpacityMask>
+                </Border>
+            </Grid>
+            <views:MediaLayer Slot="Hero" />
+            <Border Background="{DynamicResource Theme.HeroOverlay}" />
+            <Border Background="{DynamicResource Theme.TextureBrush}" />
+        </Grid>
+
         <!--  O FluentWindow pinta o próprio fundo; a faixa do título usa o do tema principal.  -->
         <Border
+            x:Name="TitleBackdrop"
             Grid.Row="0"
             Grid.ColumnSpan="2"
             Background="{DynamicResource Theme.TitleBarBg}" />
@@ -46,22 +73,28 @@
             </ui:TitleBar.Icon>
         </ui:TitleBar>
 
-        <!--  LATERAL  -->
+        <!--  LATERAL. No Palco vira uma faixa no alto, em cima da arte (ver ApplyLayout).  -->
         <!--  A faixa decorativa do tema (RailEdge) fica ao lado dos botões, nunca por cima:
               a lateral cresce a largura da faixa e a área dos botões continua com 104 px.  -->
-        <Border
+        <Grid
+            x:Name="Rail"
             Grid.Row="1"
-            svc:ThemeManager.Region="Lateral"
-            Background="{DynamicResource Theme.Rail}"
-            BorderBrush="{DynamicResource Theme.RailBorder}"
-            BorderThickness="0,0,1,0">
+            Grid.RowSpan="2"
+            svc:ThemeManager.Region="Lateral">
+            <Border
+                x:Name="RailBackdrop"
+                Background="{DynamicResource Theme.Rail}"
+                BorderBrush="{DynamicResource Theme.RailBorder}"
+                BorderThickness="0,0,1,0" />
             <DockPanel LastChildFill="True">
             <Border
+                x:Name="RailEdge"
                 Width="{DynamicResource Theme.RailEdgeWidth}"
                 Background="{DynamicResource Theme.RailEdge}"
                 DockPanel.Dock="Right" />
-            <DockPanel Width="104" Margin="0,8,0,12">
+            <DockPanel x:Name="RailItems" Width="104" Margin="0,8,0,12">
                 <Border
+                    x:Name="RailLogo"
                     Width="38"
                     Height="38"
                     Margin="0,0,0,18"
@@ -81,7 +114,7 @@
                     DockPanel.Dock="Bottom"
                     Style="{StaticResource RailButton}"
                     Tag="{ui:SymbolIcon Settings24, FontSize=22}" />
-                <StackPanel HorizontalAlignment="Center">
+                <StackPanel x:Name="RailPages" HorizontalAlignment="Center">
                     <RadioButton
                         x:Name="LibraryNav"
                         Checked="OnNavigate"
@@ -103,11 +136,12 @@
                 </StackPanel>
             </DockPanel>
             </DockPanel>
-        </Border>
+        </Grid>
 
         <Frame
             x:Name="ContentFrame"
             Grid.Row="1"
+            Grid.RowSpan="2"
             Grid.Column="1"
             Focusable="False"
             NavigationUIVisibility="Hidden" />
@@ -115,6 +149,7 @@
         <!--  PRIMEIRA EXECUÇÃO: andamento por origem até o primeiro escaneamento terminar  -->
         <Grid
             Grid.Row="1"
+            Grid.RowSpan="2"
             Grid.Column="1"
             Background="{DynamicResource Theme.SolidBg}"
             DataContext="{x:Static svc:LibraryStore.Instance}"
@@ -183,7 +218,7 @@
 
         <!--  Rodapé: andamento do download da atualização e aviso curto  -->
         <StackPanel
-            Grid.Row="1"
+            Grid.Row="2"
             Grid.Column="1"
             MaxWidth="640"
             Margin="0,0,0,24"

@@ -2,17 +2,18 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:sys="clr-namespace:System;assembly=System.Runtime"
+    xmlns:views="clr-namespace:LauncherApp.App.Views"
     xmlns:vm="clr-namespace:LauncherApp.App.ViewModels">
     <ResourceDictionary.MergedDictionaries>
         <ResourceDictionary Source="pack://application:,,,/LauncherAPP;component/Themes/Shared.xaml" />
     </ResourceDictionary.MergedDictionaries>
-    <!--  Nave: painel de nave espacial. Cantos cortados e mira no item selecionado.  -->
+    <!--  Nave: painel de nave espacial. Jogos em painéis de canto cortado, aplicativos em módulos hexagonais.  -->
     <sys:String x:Key="Theme.Id">nave</sys:String>
-    <FontFamily x:Key="Theme.FontDisplay">pack://application:,,,/LauncherAPP;component/Fonts/#Orbitron</FontFamily>
+    <FontFamily x:Key="Theme.FontDisplay">pack://application:,,,/LauncherAPP;component/Fonts/#Oxanium</FontFamily>
     <FontFamily x:Key="Theme.FontBody">pack://application:,,,/LauncherAPP;component/Fonts/#Rajdhani Medium, pack://application:,,,/LauncherAPP;component/Fonts/#Rajdhani</FontFamily>
-    <FontFamily x:Key="Theme.FontShelf">pack://application:,,,/LauncherAPP;component/Fonts/#Orbitron</FontFamily>
-    <sys:Double x:Key="Theme.HeroTitleSize">38</sys:Double>
-    <sys:Double x:Key="Theme.ShelfTitleSize">16</sys:Double>
+    <FontFamily x:Key="Theme.FontShelf">pack://application:,,,/LauncherAPP;component/Fonts/#Oxanium</FontFamily>
+    <sys:Double x:Key="Theme.HeroTitleSize">44</sys:Double>
+    <sys:Double x:Key="Theme.ShelfTitleSize">21</sys:Double>
     <CornerRadius x:Key="Theme.Radius">0</CornerRadius>
     <CornerRadius x:Key="Theme.CoverRadius">0</CornerRadius>
     <CornerRadius x:Key="Theme.HeroRadius">0</CornerRadius>
@@ -20,123 +21,116 @@
     <Thickness x:Key="Theme.HeroFrameThickness">1</Thickness>
     <sys:Double x:Key="Theme.RailEdgeWidth">0</sys:Double>
     <sys:Double x:Key="Theme.ShelfTitleAngle">0</sys:Double>
-    <sys:String x:Key="Theme.ShelfTitlePrefix">// </sys:String>
+    <x:Static x:Key="Theme.ShelfTitlePrefix" Member="sys:String.Empty" />
     <sys:Double x:Key="Theme.ShelfLineThickness">1</sys:Double>
     <Thickness x:Key="Theme.ShelfTitlePadding">0</Thickness>
     <sys:String x:Key="Theme.SearchPrefix">◇</sys:String>
     <FontFamily x:Key="Theme.FontLabel">pack://application:,,,/LauncherAPP;component/Fonts/#Rajdhani</FontFamily>
 
     <DataTemplate x:Key="Theme.CoverTemplate" DataType="{x:Type vm:AppItemViewModel}">
-        <Grid
-            x:Name="Ring"
-            Width="138"
-            Height="245"
-            ToolTip="{Binding Tooltip}">
-            <Path
-                x:Name="Frame"
-                Data="M0.5,0.5 L121.5,0.5 L137.5,16.5 L137.5,244.5 L16.5,244.5 L0.5,228.5 Z"
-                Fill="{DynamicResource Theme.CoverBody}"
-                Stroke="{DynamicResource Theme.CoverLabel}"
-                StrokeThickness="1" />
-            <Border
-                Margin="7,7,7,42"
-                Background="{Binding CoverBrush}">
-                <Border.Clip>
-                    <PathGeometry Figures="M0,0 L114,0 L124,10 L124,196 L0,196 Z" />
-                </Border.Clip>
-                <Grid>
-                    <Rectangle>
-                        <Rectangle.Fill>
-                            <LinearGradientBrush MappingMode="Absolute" SpreadMethod="Repeat" StartPoint="0,0" EndPoint="6,6">
-                                <GradientStop Offset="0" Color="#33000000" />
-                                <GradientStop Offset="0.25" Color="#33000000" />
-                                <GradientStop Offset="0.25" Color="Transparent" />
-                                <GradientStop Offset="1" Color="Transparent" />
-                            </LinearGradientBrush>
-                        </Rectangle.Fill>
-                    </Rectangle>
-                    <TextBlock
-                        Margin="6,6,0,0"
-                        HorizontalAlignment="Left"
-                        VerticalAlignment="Top"
-                        FontFamily="{DynamicResource Theme.FontDisplay}"
-                        FontSize="8"
-                        Foreground="#DFFBFF"
-                        Text="{Binding SourceLabel}" />
-                    <ContentPresenter
-                        Margin="0,10,0,0"
-                        Content="{Binding}"
-                        ContentTemplate="{StaticResource CoverArt}"
-                        TextElement.Foreground="White" />
-                    <TextBlock
-                        Margin="0,4,6,0"
-                        HorizontalAlignment="Right"
-                        VerticalAlignment="Top"
-                        Foreground="{DynamicResource Theme.Select}"
-                        Text="◆"
-                        Visibility="{Binding IsFavorite, Converter={StaticResource BoolToVisibility}}" />
-                </Grid>
-            </Border>
+        <StackPanel x:Name="Card" Width="138" ToolTip="{Binding Tooltip}">
+            <Grid Height="207" views:CardMotion.Lift="8">
+                <Path
+                    x:Name="Frame"
+                    Data="M1,1 L121,1 L137,17 L137,206 L17,206 L1,190 Z"
+                    Fill="{DynamicResource Theme.CoverBody}"
+                    Stroke="{DynamicResource Theme.CoverLabel}"
+                    StrokeThickness="2" />
+                <!--  A capa cabe entre os dois cantos cortados, sem perder nada  -->
+                <ContentPresenter
+                    Margin="9,12,9,12"
+                    Content="{Binding}"
+                    ContentTemplate="{StaticResource GameArt}" />
+            </Grid>
+            <StackPanel Margin="0,9,0,0" HorizontalAlignment="Left" Orientation="Horizontal">
+                <TextBlock
+                    x:Name="Title"
+                    MaxWidth="122"
+                    FontFamily="{DynamicResource Theme.FontLabel}"
+                    FontSize="15"
+                    FontWeight="Bold"
+                    Foreground="{DynamicResource Theme.CoverLabelInk}"
+                    Text="{Binding Name}"
+                    TextTrimming="CharacterEllipsis" />
+                <TextBlock
+                    Margin="5,0,0,0"
+                    VerticalAlignment="Center"
+                    FontSize="10"
+                    Foreground="{DynamicResource Theme.Sticker}"
+                    Text="◆"
+                    Visibility="{Binding IsFavorite, Converter={StaticResource BoolToVisibility}}" />
+            </StackPanel>
             <TextBlock
-                Height="32"
-                Margin="9,0,9,6"
-                VerticalAlignment="Bottom"
+                HorizontalAlignment="Left"
                 FontFamily="{DynamicResource Theme.FontLabel}"
-                FontSize="14"
-                FontWeight="Bold"
-                Foreground="{DynamicResource Theme.CoverLabelInk}"
-                LineHeight="15"
-                LineStackingStrategy="BlockLineHeight"
-                Text="{Binding Name}"
-                TextTrimming="CharacterEllipsis"
-                TextWrapping="Wrap" />
-                <Path
-                    x:Name="CLeftTop"
-                    Margin="-7"
-                    HorizontalAlignment="Left"
-                    VerticalAlignment="Top"
-                    Data="M0,14 L0,0 L14,0"
-                    Stroke="{DynamicResource Theme.Select}"
-                    StrokeThickness="2"
-                    Visibility="Collapsed" />
-                <Path
-                    x:Name="CRightTop"
-                    Margin="-7"
-                    HorizontalAlignment="Right"
-                    VerticalAlignment="Top"
-                    Data="M0,0 L14,0 L14,14"
-                    Stroke="{DynamicResource Theme.Select}"
-                    StrokeThickness="2"
-                    Visibility="Collapsed" />
-                <Path
-                    x:Name="CLeftBottom"
-                    Margin="-7"
-                    HorizontalAlignment="Left"
-                    VerticalAlignment="Bottom"
-                    Data="M0,0 L0,14 L14,14"
-                    Stroke="{DynamicResource Theme.Select}"
-                    StrokeThickness="2"
-                    Visibility="Collapsed" />
-                <Path
-                    x:Name="CRightBottom"
-                    Margin="-7"
-                    HorizontalAlignment="Right"
-                    VerticalAlignment="Bottom"
-                    Data="M14,0 L14,14 L0,14"
-                    Stroke="{DynamicResource Theme.Select}"
-                    StrokeThickness="2"
-                    Visibility="Collapsed" />
-        </Grid>
+                FontSize="13"
+                Foreground="{DynamicResource Theme.Ink2}"
+                Text="{Binding SourceLabel}" />
+        </StackPanel>
         <DataTemplate.Triggers>
             <DataTrigger Binding="{Binding IsSelected}" Value="True">
                 <Setter TargetName="Frame" Property="Stroke" Value="{DynamicResource Theme.Select}" />
-                <Setter TargetName="CLeftTop" Property="Visibility" Value="Visible" />
-                <Setter TargetName="CRightTop" Property="Visibility" Value="Visible" />
-                <Setter TargetName="CLeftBottom" Property="Visibility" Value="Visible" />
-                <Setter TargetName="CRightBottom" Property="Visibility" Value="Visible" />
+                <Setter TargetName="Title" Property="Foreground" Value="{DynamicResource Theme.Select}" />
             </DataTrigger>
             <DataTrigger Binding="{Binding Missing}" Value="True">
-                <Setter TargetName="Ring" Property="Opacity" Value="0.5" />
+                <Setter TargetName="Card" Property="Opacity" Value="0.5" />
+            </DataTrigger>
+        </DataTemplate.Triggers>
+    </DataTemplate>
+
+    <DataTemplate x:Key="Theme.AppTemplate" DataType="{x:Type vm:AppItemViewModel}">
+        <StackPanel x:Name="Card" Width="138" ToolTip="{Binding Tooltip}">
+            <Grid
+                Width="124"
+                Height="107"
+                views:CardMotion.Lift="8">
+                <Path
+                    x:Name="Frame"
+                    Data="M31,1 L93,1 L123,53.5 L93,106 L31,106 L1,53.5 Z"
+                    Fill="{DynamicResource Theme.CoverBody}"
+                    Stroke="{DynamicResource Theme.CoverLabel}"
+                    StrokeThickness="2" />
+                <Grid Clip="M31,1 L93,1 L123,53.5 L93,106 L31,106 L1,53.5 Z">
+                    <ContentPresenter
+                        Width="92"
+                        Height="92"
+                        Content="{Binding}"
+                        ContentTemplate="{StaticResource CoverArt}"
+                        TextElement.Foreground="{DynamicResource Theme.CoverLabelInk}" />
+                </Grid>
+            </Grid>
+            <StackPanel Margin="0,9,0,0" HorizontalAlignment="Center" Orientation="Horizontal">
+                <TextBlock
+                    x:Name="Title"
+                    MaxWidth="122"
+                    FontFamily="{DynamicResource Theme.FontLabel}"
+                    FontSize="15"
+                    FontWeight="Bold"
+                    Foreground="{DynamicResource Theme.CoverLabelInk}"
+                    Text="{Binding Name}"
+                    TextTrimming="CharacterEllipsis" />
+                <TextBlock
+                    Margin="5,0,0,0"
+                    VerticalAlignment="Center"
+                    FontSize="10"
+                    Foreground="{DynamicResource Theme.Sticker}"
+                    Text="◆"
+                    Visibility="{Binding IsFavorite, Converter={StaticResource BoolToVisibility}}" />
+            </StackPanel>
+            <TextBlock
+                HorizontalAlignment="Center"
+                FontFamily="{DynamicResource Theme.FontLabel}"
+                FontSize="13"
+                Foreground="{DynamicResource Theme.Ink2}"
+                Text="{Binding SourceLabel}" />
+        </StackPanel>
+        <DataTemplate.Triggers>
+            <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                <Setter TargetName="Frame" Property="Stroke" Value="{DynamicResource Theme.Select}" />
+                <Setter TargetName="Title" Property="Foreground" Value="{DynamicResource Theme.Select}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Missing}" Value="True">
+                <Setter TargetName="Card" Property="Opacity" Value="0.5" />
             </DataTrigger>
         </DataTemplate.Triggers>
     </DataTemplate>
