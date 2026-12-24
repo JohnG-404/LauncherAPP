@@ -12,6 +12,9 @@
     <!--  Opacidade da arte do item atrás do Palco (o tema do Wallpaper Engine diminui)  -->
     <sys:Double x:Key="Theme.StageArtOpacity">1</sys:Double>
 
+    <!--  A tela dos cards do Terminal; no tema do Wallpaper Engine com painéis claros ela é clara  -->
+    <SolidColorBrush x:Key="Theme.ScreenBg" Color="Black" />
+
     <!--  Título do Palco; ele encolhe sozinho quando a janela é baixa  -->
     <sys:Double x:Key="Theme.StageTitleSize">72</sys:Double>
 
@@ -87,7 +90,7 @@
                         x:Name="Bd"
                         Height="34"
                         Padding="14,0"
-                        Background="{DynamicResource Theme.TopBg}"
+                        Background="{DynamicResource Theme.ChipBg}"
                         BorderBrush="{DynamicResource Theme.ChipBorder}"
                         BorderThickness="1"
                         CornerRadius="{DynamicResource Theme.ChipRadius}">

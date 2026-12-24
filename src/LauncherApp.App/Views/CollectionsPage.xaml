@@ -142,11 +142,16 @@
                                         VerticalAlignment="Center"
                                         Background="{DynamicResource Theme.ShelfLine}" />
                                 </DockPanel>
-                                <TextBlock
-                                    Margin="0,-8,0,12"
-                                    Foreground="{DynamicResource Theme.Ink2}"
-                                    Text="{Binding RuleText}"
-                                    Visibility="{Binding RuleText, Converter={x:Static vm:NotNullToVisibilityConverter.Instance}}" />
+                                <!--  StatusBg só existe no tema do Wallpaper Engine, em que o texto fica direto sobre a imagem  -->
+                                <Border
+                                    Margin="-6,-8,0,12"
+                                    Padding="6,1"
+                                    HorizontalAlignment="Left"
+                                    Background="{DynamicResource Theme.StatusBg}"
+                                    CornerRadius="6"
+                                    Visibility="{Binding RuleText, Converter={x:Static vm:NotNullToVisibilityConverter.Instance}}">
+                                    <TextBlock Foreground="{DynamicResource Theme.Ink2}" Text="{Binding RuleText}" />
+                                </Border>
                                 <TextBlock
                                     Margin="0,0,0,12"
                                     Foreground="{DynamicResource Theme.Ink2}"
