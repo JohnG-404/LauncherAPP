@@ -88,9 +88,27 @@ public sealed class CollectionViewModel(long id) : ObservableObject
 
     public ObservableCollection<AppItemViewModel> Items { get; } = [];
 
+    public bool CanMoveUp { get; private set; }
+
+    public bool CanMoveDown { get; private set; }
+
+    public string MoveUpLabel => LocalizationService.Format("Collection_MoveUp", Name);
+
+    public string MoveDownLabel => LocalizationService.Format("Collection_MoveDown", Name);
+
+    /// <summary>Onde ela está na lista: a primeira não sobe e a última não desce.</summary>
+    public void SetPlace(int index, int count)
+    {
+        (CanMoveUp, CanMoveDown) = (index > 0, index < count - 1);
+        OnPropertyChanged(nameof(CanMoveUp));
+        OnPropertyChanged(nameof(CanMoveDown));
+    }
+
     public void Update(Collection collection, IReadOnlyList<AppItemViewModel> items)
     {
         Name = collection.Name;
+        OnPropertyChanged(nameof(MoveUpLabel));
+        OnPropertyChanged(nameof(MoveDownLabel));
         if ((IsAutomatic, Rule) != (collection.IsAutomatic, collection.Rule))
         {
             (IsAutomatic, Rule) = (collection.IsAutomatic, collection.Rule);

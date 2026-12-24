@@ -74,6 +74,6 @@ public class WinGetUpdatesTests
     }
 
     [Fact]
-    public void The_last_line_says_why_it_failed() =>
-        Assert.Equal("Installer failed with exit code: 1603", WinGetUpdates.LastLine("Starting...\r\n██████  50%\rInstaller failed with exit code: 1603\r\n\r\n  \r\n"));
+    public void The_last_message_says_why_it_failed() =>
+        Assert.Equal("Installer failed with exit code: 1603", WinGetUpdates.LastMessage("Starting...\r\n██████  50%\rInstaller failed with exit code: 1603\r\nInstaller log is available at: C:\\Temp\\a.log\r\n\r\n  \r\n"));
 }

@@ -57,9 +57,9 @@ public static partial class WinGetUpdates
         return found.DistinctBy(u => u.Id).ToList();
     }
 
-    /// <summary>A última linha com texto: é onde o WinGet diz por que não conseguiu.</summary>
-    public static string? LastLine(string output) =>
-        output.Split('\n').Select(Visible).LastOrDefault(l => l.Any(char.IsLetter));
+    /// <summary>A última frase do WinGet, que é onde ele diz por que não conseguiu. O caminho do log vem depois dela e não conta.</summary>
+    public static string? LastMessage(string output) =>
+        output.Split('\n').Select(Visible).Select(l => l.Trim()).LastOrDefault(l => l.Any(char.IsLetter) && !l.Contains(@":\", StringComparison.Ordinal));
 
     /// <summary>O que fica na tela: a barra de progresso volta ao começo da linha e escreve por cima.</summary>
     private static string Visible(string line)

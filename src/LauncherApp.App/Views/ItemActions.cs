@@ -4,6 +4,7 @@ using LauncherApp.App.Services;
 using LauncherApp.App.ViewModels;
 using LauncherApp.App.Views.Dialogs;
 using LauncherApp.Core.Actions;
+using LauncherApp.Core.Library;
 using LauncherApp.Core.Models;
 
 namespace LauncherApp.App.Views;
@@ -47,6 +48,11 @@ public static class ItemActions
             menu.Items.Add(Entry(LocalizationService.Get("Action_SelectMany"), select));
         }
 
+        if (item.IsGame)
+        {
+            menu.Items.Add(BuildStatusMenu(item));
+        }
+
         menu.Items.Add(BuildCustomizeMenu(item));
         menu.Items.Add(Entry(LocalizationService.Get("Action_Shortcut"), () => CreateShortcut(item), LaunchPlan.Open(item.Item.Entry) is not null));
         if (item.IsGame)
@@ -78,6 +84,27 @@ public static class ItemActions
         }
 
         return menu;
+    }
+
+    /// <summary>Submenu "Situação": a troca rápida, e o diálogo com a nota e as anotações.</summary>
+    private static MenuItem BuildStatusMenu(AppItemViewModel item)
+    {
+        var sub = new MenuItem { Header = LocalizationService.Get("Status_Menu") };
+        AddStatuses(sub, [item], status => _ = LibraryStore.Instance.SetStatusAsync([item.Key], status));
+        sub.Items.Add(new Separator());
+        sub.Items.Add(Entry(LocalizationService.Get("Review_Action"), () => _ = ReviewDialog.ShowAsync(item)));
+        return sub;
+    }
+
+    /// <summary>Uma opção por situação, marcada quando é a de todos estes jogos.</summary>
+    public static void AddStatuses(ItemsControl menu, IReadOnlyList<AppItemViewModel> items, Action<GameStatus?> set)
+    {
+        foreach (var status in Enum.GetValues<GameStatus>().Cast<GameStatus?>().Append(null))
+        {
+            var entry = Entry(LocalizationService.Get("Status_" + (status?.ToString() ?? "None")), () => set(status));
+            entry.IsChecked = items.All(i => i.Item.Status == status);
+            menu.Items.Add(entry);
+        }
     }
 
     /// <summary>Uma opção por coleção, marcada quando todos estes itens já estão nela, e a de criar outra.</summary>
@@ -133,7 +160,14 @@ public static class ItemActions
         }
 
         sub.Items.Add(admin);
-        sub.Items.Add(Entry(LocalizationService.Get("Action_LaunchArgs"), () => EditLaunchArgs(item), item.CanElevate));
+        var arguments = Entry(LocalizationService.Get("Action_LaunchArgs"), () => EditLaunchArgs(item), item.CanTakeArguments);
+        if (!item.CanTakeArguments)
+        {
+            arguments.ToolTip = LocalizationService.Get("LaunchArgs_No");
+            ToolTipService.SetShowOnDisabled(arguments, true);
+        }
+
+        sub.Items.Add(arguments);
         sub.Items.Add(new Separator());
 
         // Trocar para o tipo que a detecção já deu volta ao automático.
@@ -153,7 +187,7 @@ public static class ItemActions
 
     private static void EditLaunchArgs(AppItemViewModel item)
     {
-        var args = DialogWindow.Prompt(LocalizationService.Get("Action_LaunchArgs"), LocalizationService.Get("LaunchArgs_Label"), item.Item.LaunchArgs ?? "", allowEmpty: true);
+        var args = DialogWindow.Prompt(LocalizationService.Get("Action_LaunchArgs"), LocalizationService.Get(item.CanElevate ? "LaunchArgs_Label" : "LaunchArgs_SteamLabel"), item.Item.LaunchArgs ?? "", allowEmpty: true);
         if (args is not null)
         {
             _ = LibraryStore.Instance.SetLaunchArgsAsync(item, args);
@@ -316,6 +350,9 @@ public static class ItemActions
             (LocalizationService.Get("Prop_Arguments"), item.Item.LaunchArgs),
             (LocalizationService.Get("Prop_PlayTime"), item.Item.PlayTime > TimeSpan.Zero ? AppItemViewModel.FormatDuration(item.Item.PlayTime) : null),
             (LocalizationService.Get("Prop_LastPlayed"), item.Item.LastPlayed?.LocalDateTime.ToString("g")),
+            (LocalizationService.Get("Status_Menu"), item.IsGame && item.Item.Status is not null ? item.StatusText : null),
+            (LocalizationService.Get("Review_Rating"), item.IsGame && item.Item.Rating is not null ? item.RatingText : null),
+            (LocalizationService.Get("Review_Notes"), item.Notes),
             (LocalizationService.Get("Prop_RunAsAdmin"), item.Item.RunAsAdmin ? LocalizationService.Get("Yes") : null),
             (LocalizationService.Get("Prop_Uninstall"), entry.UninstallCommand),
             (LocalizationService.Get("Prop_Id"), entry.Key),

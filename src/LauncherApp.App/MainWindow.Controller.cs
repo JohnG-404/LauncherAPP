@@ -15,7 +15,7 @@ public partial class MainWindow
 {
     private GamepadNavigator? _navigator;
 
-    private RadioButton[] Sections => [LibraryNav, CollectionsNav, SpaceNav, CustomizeNav, SettingsNav];
+    private RadioButton[] Sections => [LibraryNav, CollectionsNav, RunningNav, UpdatesNav, SpaceNav, CustomizeNav, SettingsNav];
 
     private void StartGamepad()
     {

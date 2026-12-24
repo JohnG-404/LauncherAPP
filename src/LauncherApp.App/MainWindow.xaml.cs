@@ -14,6 +14,8 @@ public partial class MainWindow : FluentWindow
     private LibraryPage? _library;
     private CollectionsPage? _collections;
     private StoragePage? _storage;
+    private RunningPage? _running;
+    private UpdatesPage? _updates;
     private SettingsPage? _settings;
     private CustomizePage? _customize;
     private TrayIcon? _tray;
@@ -404,6 +406,8 @@ public partial class MainWindow : FluentWindow
     private void OnNavigate(object sender, RoutedEventArgs e)
     {
         object page = sender == CollectionsNav ? _collections ??= new CollectionsPage()
+            : sender == RunningNav ? _running ??= new RunningPage()
+            : sender == UpdatesNav ? _updates ??= new UpdatesPage()
             : sender == SpaceNav ? _storage ??= new StoragePage()
             : sender == SettingsNav ? _settings ??= new SettingsPage()
             : sender == CustomizeNav ? _customize ??= new CustomizePage()

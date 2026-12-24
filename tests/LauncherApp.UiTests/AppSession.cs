@@ -48,6 +48,8 @@ public sealed class AppSession : IDisposable
 
     public Window Main { get; private set; } = null!;
 
+    public int ProcessId => _app!.ProcessId;
+
     public void Seed(params string[] names) => Seed(AppKind.App, names);
 
     public void Seed(AppKind kind, params string[] names)

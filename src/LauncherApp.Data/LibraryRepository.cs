@@ -573,6 +573,14 @@ public sealed class LibraryRepository(string databasePath)
     /// <param name="rating">De 1 a 5; null tira a nota.</param>
     public void SetRating(string key, int? rating) => UpsertPref(key, "rating", rating is { } r ? Math.Clamp(r, 1, LibraryItem.MaxRating) : null);
 
+    /// <summary>Grava a situação, a nota e as anotações de uma vez.</summary>
+    public void SetReview(string key, GameStatus? status, int? rating, string? notes)
+    {
+        SetStatus([key], status);
+        SetRating(key, rating);
+        SetNotes(key, notes);
+    }
+
     public void SetNotes(string key, string? notes) => UpsertPref(key, "notes", string.IsNullOrWhiteSpace(notes) ? null : notes.Trim());
 
     public void SetRunAsAdmin(string key, bool runAsAdmin) => UpsertPref(key, "run_as_admin", runAsAdmin ? 1 : 0);

@@ -189,7 +189,26 @@ public sealed class AppItemViewModel(LibraryItem item, ArtStamp art = default) :
     /// <summary>Linha embaixo do título da vitrine: "Valve, Steam. Tamanho 33,4 GB".</summary>
     public string HeroSubtitle => string.Join(", ", new[] { Publisher, SourceLabel }.Where(s => !string.IsNullOrWhiteSpace(s)))
         + (Item.SizeBytes is null ? "" : ". " + LocalizationService.Get("Col_Size") + " " + SizeText)
-        + (PlayTimeText is null ? "" : ". " + PlayTimeText);
+        + (PlayTimeText is null ? "" : ". " + PlayTimeText)
+        + (ReviewText is null ? "" : ". " + ReviewText);
+
+    /// <summary>"Zerado, nota 4 de 5"; null quando o usuário não disse nada do jogo.</summary>
+    public string? ReviewText
+    {
+        get
+        {
+            var rating = Item.Rating is { } value ? LocalizationService.Format("Review_RatingText", value, LibraryItem.MaxRating) : null;
+            var text = !IsGame ? "" : string.Join(", ", new[] { Item.Status is null ? null : StatusText, rating }.OfType<string>());
+            return text.Length == 0 ? null : char.ToUpper(text[0], System.Globalization.CultureInfo.CurrentCulture) + text[1..];
+        }
+    }
+
+    public string StatusText => Item.Status is { } status ? LocalizationService.Get("Status_" + status) : "—";
+
+    public string RatingText => Item.Rating is { } rating ? LocalizationService.Format("Review_RatingValue", rating, LibraryItem.MaxRating) : "—";
+
+    /// <summary>As anotações, só num jogo; null sem nenhuma.</summary>
+    public string? Notes => IsGame ? Item.Notes : null;
 
     public string Tooltip => string.Join(Environment.NewLine, new[] { Name, Publisher, InstallPath }.Where(s => !string.IsNullOrWhiteSpace(s)));
 
@@ -368,6 +387,8 @@ public sealed class AppItemViewModel(LibraryItem item, ArtStamp art = default) :
 
     public bool CanElevate => LaunchPlan.CanElevate(Item.Entry);
 
+    public bool CanTakeArguments => LaunchPlan.CanTakeArguments(Item.Entry);
+
     /// <summary>"12 h 30 min jogados" ou null se nunca foi aberto pelo app.</summary>
     public string? PlayTimeText => Item.PlayTime <= TimeSpan.Zero ? null : LocalizationService.Format("Play_Time", FormatDuration(Item.PlayTime));
 
@@ -395,7 +416,7 @@ public sealed class AppItemViewModel(LibraryItem item, ArtStamp art = default) :
     /// <summary>Textos que dependem do idioma.</summary>
     public void RefreshTexts()
     {
-        foreach (var name in new[] { nameof(SourceLabel), nameof(KindLabel), nameof(LaunchLabel), nameof(OriginLabel), nameof(FavoriteLabel), nameof(HeroSubtitle), nameof(OriginName), nameof(PlayTimeText), nameof(LastPlayedText), nameof(UseText) })
+        foreach (var name in new[] { nameof(SourceLabel), nameof(KindLabel), nameof(LaunchLabel), nameof(OriginLabel), nameof(FavoriteLabel), nameof(HeroSubtitle), nameof(OriginName), nameof(PlayTimeText), nameof(LastPlayedText), nameof(UseText), nameof(StatusText), nameof(RatingText) })
         {
             OnPropertyChanged(name);
         }

@@ -65,13 +65,16 @@ public partial class LibraryPage : Page
     }
 
     /// <summary>Abaixo desta largura o texto do último escaneamento não cabe junto com os filtros e os botões.</summary>
-    private const double ScanStatusMinWidth = 1224;
+    private const double ScanStatusMinWidth = 1264;
 
     /// <summary>Abaixo desta largura a lista de origens encolhe para os últimos botões não saírem da tela.</summary>
     private const double WideFilterMinWidth = 880;
 
     /// <summary>Abaixo desta largura não cabe o botão de selecionar vários; o menu de um item e o Ctrl+clique continuam.</summary>
     private const double SelectButtonMinWidth = 930;
+
+    /// <summary>Abaixo desta largura não cabe o botão do sorteio; o Ctrl+J continua.</summary>
+    private const double SurpriseButtonMinWidth = 970;
 
     /// <summary>Página mais estreita que isto: no Painel, os detalhes descem e a barra de cima usa a largura toda.</summary>
     private const double SideBySideMinWidth = 1160;
@@ -80,6 +83,7 @@ public partial class LibraryPage : Page
     {
         ScanStatus.Visibility = e.NewSize.Width < ScanStatusMinWidth ? Visibility.Collapsed : Visibility.Visible;
         SelectButton.Visibility = e.NewSize.Width < SelectButtonMinWidth ? Visibility.Collapsed : Visibility.Visible;
+        SurpriseButton.Visibility = e.NewSize.Width < SurpriseButtonMinWidth ? Visibility.Collapsed : Visibility.Visible;
         SourceFilter.Width = e.NewSize.Width < WideFilterMinWidth ? 132 : 176;
     }
 
@@ -134,7 +138,7 @@ public partial class LibraryPage : Page
         }
     }
 
-    /// <summary>Ctrl+F leva à busca e F5 reescaneia, como no protótipo.</summary>
+    /// <summary>Ctrl+F leva à busca, Ctrl+J sorteia um jogo e F5 reescaneia.</summary>
     private void OnWindowKeyDown(object sender, KeyEventArgs e)
     {
         if (RunSelectionWindowKey(e))
@@ -145,6 +149,11 @@ public partial class LibraryPage : Page
         {
             e.Handled = true;
             FocusSearch();
+        }
+        else if (e.Key == Key.J && Keyboard.Modifiers == ModifierKeys.Control && !e.IsRepeat)
+        {
+            e.Handled = true;
+            Surprise();
         }
         else if (e.Key == Key.F5)
         {
@@ -489,6 +498,7 @@ public partial class LibraryPage : Page
     private void OnSort(object sender, RoutedEventArgs e)
     {
         var menu = new ContextMenu { PlacementTarget = SortButton, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
+        menu.Items.Add(new MenuItem { Header = LocalizationService.Get("Sort_Header"), IsEnabled = false });
         foreach (var sort in Enum.GetValues<LibrarySort>())
         {
             var entry = new MenuItem { Header = LocalizationService.Get("Sort_" + sort), IsCheckable = true, IsChecked = sort == ViewModel.Sort };
@@ -496,8 +506,35 @@ public partial class LibraryPage : Page
             menu.Items.Add(entry);
         }
 
+        menu.Items.Add(new Separator());
+        menu.Items.Add(new MenuItem { Header = LocalizationService.Get("Status_Menu"), IsEnabled = false });
+        foreach (var status in Enum.GetValues<StatusFilter>())
+        {
+            var entry = new MenuItem { Header = LocalizationService.Get("Status_" + status), IsCheckable = true, IsChecked = status == ViewModel.Status };
+            entry.Click += (_, _) => ViewModel.Status = status;
+            menu.Items.Add(entry);
+        }
+
         ItemActions.Enlarge(menu);
         menu.IsOpen = true;
+    }
+
+    private void OnClearStatus(object sender, RoutedEventArgs e) => ViewModel.Status = StatusFilter.Any;
+
+    private void OnSurprise(object sender, RoutedEventArgs e) => Surprise();
+
+    /// <summary>Leva um jogo sorteado para a vitrine. Quem abre é o usuário, pelo aviso ou pela vitrine: sortear de novo é só repetir.</summary>
+    private void Surprise()
+    {
+        var store = LibraryStore.Instance;
+        if (ViewModel.PickRandom() is not { } item)
+        {
+            store.ShowNotice(LocalizationService.Get("Surprise_None"));
+            return;
+        }
+
+        FocusSelected();
+        store.ShowNotice(LocalizationService.Format("Surprise_Notice", item.Name), LocalizationService.Get("Surprise_Play"), () => ActionRunner.Open(item));
     }
 
     private void OnHeroMenu(object sender, RoutedEventArgs e)
