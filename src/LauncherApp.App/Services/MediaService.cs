@@ -34,6 +34,9 @@ public enum MediaKind
 /// <summary>O que mostrar num espaço: o arquivo, como tocar, a imagem parada de reserva e o escurecimento.</summary>
 public sealed record MediaSource(MediaKind Kind, string Path, string? StillPath, double Dim, bool Mute)
 {
+    /// <summary>O véu é branco em vez de preto: painéis claros sobre o papel de parede.</summary>
+    public bool LightVeil { get; init; }
+
     /// <summary>Imagem já decodificada na memória (arte em resolução total de uma cena). Tem prioridade sobre <see cref="Path"/>.</summary>
     public BitmapSource? Bitmap { get; init; }
 }
@@ -43,13 +46,14 @@ public sealed record WallpaperArt(string Folder, BitmapSource? Image, WallpaperC
 
 /// <summary>
 /// "Meu tema" e Wallpaper Engine: decide o que aparece no fundo e na vitrine, guarda cópias das imagens
-/// do usuário, lê os papéis de parede instalados e pausa tudo quando não deve gastar GPU
+/// do usuário, lê os papéis de parede instalados, acompanha a área de trabalho e pausa tudo quando não deve gastar GPU
 /// (janela minimizada, jogo aberto, Windows pedindo menos animações).
 /// </summary>
 public sealed class MediaService
 {
     private static readonly string[] ImageExtensions = [".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif"];
     private readonly DispatcherTimer _followTimer = new() { Interval = TimeSpan.FromSeconds(20) };
+    private readonly DispatcherTimer _configSaved = new() { Interval = TimeSpan.FromMilliseconds(400) };
     private readonly HashSet<int> _runningGames = [];
     private bool _minimized;
     private bool _awayForGame;
@@ -57,10 +61,20 @@ public sealed class MediaService
     private string? _installDir;
     private WallpaperArt? _art;
     private string? _artLoading;
+    private Task<string?>? _install;
+    private FileSystemWatcher? _configWatcher;
+    private string? _following;
+    private bool _checking;
+    private bool _checkAgain;
 
     private MediaService()
     {
         _followTimer.Tick += async (_, _) => await FollowDesktopAsync();
+        _configSaved.Tick += async (_, _) =>
+        {
+            _configSaved.Stop();
+            await FollowDesktopAsync();
+        };
         ThemeManager.Changed += (_, _) => OnSettingsChanged();
         SystemParameters.StaticPropertyChanged += (_, e) =>
         {
@@ -100,8 +114,12 @@ public sealed class MediaService
 
     private static AppearanceSettings Appearance => App.Settings.Current.Appearance;
 
+    /// <summary>O que o Wallpaper Engine tem em cada monitor, da última leitura.</summary>
+    public IReadOnlyList<DesktopWallpaper> Monitors { get; private set; } = [];
+
     public void RefreshWallpapers()
     {
+        _install = null;
         _wallpapers = null;
         _ = Wallpapers;
     }
@@ -140,21 +158,22 @@ public sealed class MediaService
             return null;
         }
 
-        var dim = Math.Clamp(we.Dim, 0, 90) / 100.0;
+        var look = ThemeManager.WallpaperLook(we);
+        var dim = look.Dim;
         var art = _art is { } loaded && string.Equals(loaded.Folder, project.Folder, StringComparison.OrdinalIgnoreCase) ? loaded.Image : null;
         var still = project.PreviewFile is { } p && File.Exists(p) ? p : null;
         if (project.Animates && File.Exists(project.MainFile))
         {
-            return new MediaSource(project.Type == WallpaperType.Web ? MediaKind.Web : MediaKind.Video, project.MainFile!, still, dim, we.Mute);
+            return new MediaSource(project.Type == WallpaperType.Web ? MediaKind.Web : MediaKind.Video, project.MainFile!, still, dim, we.Mute) { LightVeil = look.Light };
         }
 
         if (art is not null)
         {
             // Cena ou aplicativo: a arte original em resolução total, tirada do scene.pkg.
-            return new MediaSource(MediaKind.Image, project.Folder + "#art", project.Folder + "#art", dim, true) { Bitmap = art };
+            return new MediaSource(MediaKind.Image, project.Folder + "#art", project.Folder + "#art", dim, true) { Bitmap = art, LightVeil = look.Light };
         }
 
-        return still is not null ? new MediaSource(KindOfImage(still), still, still, dim, true) : null;
+        return still is not null ? new MediaSource(KindOfImage(still), still, still, dim, true) { LightVeil = look.Light } : null;
     }
 
     /// <summary>Copia a imagem escolhida para a pasta do app e devolve o caminho da cópia.</summary>
@@ -197,6 +216,7 @@ public sealed class MediaService
         if (_minimized != minimized)
         {
             _minimized = minimized;
+            UpdateFollowing();
             Changed?.Invoke(this, EventArgs.Empty);
         }
     }
@@ -238,6 +258,11 @@ public sealed class MediaService
             _awayForGame = false;
             Resume();
         }
+
+        if (_following is not null)
+        {
+            _ = FollowDesktopAsync(); // voltou para cá: talvez depois de trocar o papel de parede
+        }
     }
 
     private void Resume()
@@ -250,12 +275,52 @@ public sealed class MediaService
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
-    /// <summary>A pasta do papel de parede que está na área de trabalho agora, pela linha de comando do Wallpaper Engine.</summary>
+    /// <summary>
+    /// A pasta do papel de parede que está no monitor escolhido agora. Com o Wallpaper Engine aberto quem responde é a linha
+    /// de comando dele, que sabe até o item atual de uma playlist; senão vale o último guardado no config.json.
+    /// </summary>
     public async Task<string?> CurrentDesktopWallpaperAsync()
     {
-        var output = await RunControlAsync("getWallpaper");
-        return WallpaperLibrary.ParseCurrentWallpaper(output);
+        if (await InstallAsync() is not { } dir)
+        {
+            return null;
+        }
+
+        var monitors = await Task.Run(() => WallpaperConfig.Read(dir, Environment.UserName));
+        if (!monitors.SequenceEqual(Monitors))
+        {
+            Monitors = monitors;
+            Changed?.Invoke(this, EventArgs.Empty);
+        }
+
+        var wanted = Appearance.Wallpaper.Monitor;
+        var monitor = monitors.FirstOrDefault(m => m.Monitor == wanted) ?? monitors.FirstOrDefault();
+        var output = await RunControlAsync(monitor is null ? "getWallpaper" : $"getWallpaper -monitor {monitor.Index}");
+        var file = output?.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).FirstOrDefault()?.Trim('"');
+        return WallpaperLibrary.ProjectFolder(file) ?? monitor?.Folder;
     }
+
+    /// <summary>A pasta do Wallpaper Engine, procurada uma vez, fora da interface.</summary>
+    private Task<string?> InstallAsync() => _install ??= Task.Run(() =>
+    {
+        try
+        {
+            return FindInstall(Libraries());
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or FormatException)
+        {
+            return null;
+        }
+    });
+
+    private static string? FindInstall(IReadOnlyList<string> libraries)
+    {
+        // Os testes de tela põem um Wallpaper Engine de mentira na pasta de dados deles.
+        var fake = Path.Combine(LauncherApp.Core.AppPaths.DataDir, "wallpaper_engine");
+        return LauncherApp.Core.AppPaths.IsCustom && Directory.Exists(fake) ? fake : WallpaperLibrary.FindInstall(libraries);
+    }
+
+    private static IReadOnlyList<string> Libraries() => SteamLocator.FindSteamPath() is { } steam ? [.. SteamLibraryReader.Libraries(steam)] : [];
 
     public static MediaKind KindOfImage(string path) =>
         Path.GetExtension(path).Equals(".gif", StringComparison.OrdinalIgnoreCase) ? MediaKind.Gif : MediaKind.Image;
@@ -270,25 +335,105 @@ public sealed class MediaService
             _ = LoadArtAsync(folder);
         }
 
-        if (we.Enabled && we.FollowDesktop)
-        {
-            _followTimer.Start();
-        }
-        else
-        {
-            _followTimer.Stop();
-        }
-
+        UpdateFollowing();
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
+    /// <summary>Liga ou desliga o acompanhamento da área de trabalho; ao ligar ou trocar de monitor, já confere uma vez.</summary>
+    private void UpdateFollowing()
+    {
+        var we = Appearance.Wallpaper;
+        var following = we.Enabled && we.FollowDesktop && !Appearance.OnlyMine && !_minimized ? we.Monitor ?? "" : null;
+        if (following == _following)
+        {
+            return;
+        }
+
+        _following = following;
+        if (following is null)
+        {
+            _followTimer.Stop();
+            _configSaved.Stop();
+            _configWatcher?.Dispose();
+            _configWatcher = null;
+            return;
+        }
+
+        _followTimer.Start(); // a troca de item de uma playlist nem sempre passa pelo config.json
+        _ = StartFollowingAsync();
+    }
+
+    private async Task StartFollowingAsync()
+    {
+        if (await InstallAsync() is { } dir && _following is not null && _configWatcher is null)
+        {
+            try
+            {
+                var watcher = new FileSystemWatcher(dir, WallpaperConfig.FileName) { NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.FileName | NotifyFilters.Size };
+                watcher.Changed += OnConfigSaved;
+                watcher.Created += OnConfigSaved;
+                watcher.Renamed += OnConfigSaved;
+                watcher.EnableRaisingEvents = true;
+                _configWatcher = watcher;
+            }
+            catch (Exception ex) when (ex is IOException or ArgumentException or UnauthorizedAccessException)
+            {
+                // sem aviso de mudança fica a conferência de tempos em tempos
+            }
+        }
+
+        await FollowDesktopAsync();
+    }
+
+    /// <summary>O Wallpaper Engine grava em mais de uma vez: espera ele parar.</summary>
+    private void OnConfigSaved(object sender, FileSystemEventArgs e) => Application.Current?.Dispatcher.BeginInvoke(() =>
+    {
+        if (_following is not null)
+        {
+            _configSaved.Stop();
+            _configSaved.Start();
+        }
+    });
+
     private async Task FollowDesktopAsync()
     {
-        var folder = await CurrentDesktopWallpaperAsync();
-        var a = Appearance;
-        if (folder is not null && Directory.Exists(folder) && !string.Equals(folder, a.Wallpaper.Folder, StringComparison.OrdinalIgnoreCase))
+        if (_checking)
         {
-            ThemeManager.Update(a with { Wallpaper = a.Wallpaper with { Folder = folder } });
+            _checkAgain = true;
+            return;
+        }
+
+        _checking = true;
+        try
+        {
+            do
+            {
+                _checkAgain = false;
+                var folder = await CurrentDesktopWallpaperAsync();
+                if (_following is null || folder is null || string.Equals(folder, Appearance.Wallpaper.Folder, StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                // Lê tudo antes de trocar: imagem, cores e estilo mudam de uma vez, sem passar pela prévia.
+                var monitor = _following;
+                var art = await Task.Run(() => SafeReadArt(folder));
+                if (_following != monitor)
+                {
+                    continue; // desligado ou trocado de monitor enquanto lia
+                }
+
+                _artLoading = null;
+                _art = art;
+                ThemeManager.SetWallpaperColors(art.Colors, apply: false);
+                var a = Appearance;
+                ThemeManager.Update(a with { Wallpaper = a.Wallpaper with { Folder = folder, ColorsFolder = folder, Colors = art.Colors } });
+            }
+            while (_checkAgain);
+        }
+        finally
+        {
+            _checking = false;
         }
     }
 
@@ -303,8 +448,10 @@ public sealed class MediaService
 
     private async Task<string?> RunControlAsync(string command)
     {
-        var exe = InstallDir is { } dir ? Path.Combine(dir, "wallpaper64.exe") : null;
-        if (exe is null || !File.Exists(exe) || Process.GetProcessesByName("wallpaper64").Length == 0)
+        var dir = await InstallAsync();
+        var name = new[] { "wallpaper64", "wallpaper32" }.FirstOrDefault(IsRunning);
+        var exe = dir is null || name is null ? null : Path.Combine(dir, name + ".exe");
+        if (exe is null || !File.Exists(exe))
         {
             return null; // a linha de comando só funciona com o Wallpaper Engine aberto
         }
@@ -333,20 +480,22 @@ public sealed class MediaService
         }
     }
 
+    private static bool IsRunning(string name)
+    {
+        var found = Process.GetProcessesByName(name);
+        foreach (var process in found)
+        {
+            process.Dispose();
+        }
+
+        return found.Length > 0;
+    }
+
     /// <summary>Lê a arte em resolução total (cenas) e as cores do papel de parede fora da tela, e reaplica o tema.</summary>
     private async Task LoadArtAsync(string folder)
     {
         _artLoading = folder;
-        WallpaperArt art;
-        try
-        {
-            art = await Task.Run(() => ReadArt(folder));
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException or ArgumentException or InvalidOperationException or OutOfMemoryException)
-        {
-            art = new WallpaperArt(folder, null, WallpaperColors.Fallback);
-        }
-
+        var art = await Task.Run(() => SafeReadArt(folder));
         if (!string.Equals(_artLoading, folder, StringComparison.OrdinalIgnoreCase))
         {
             return; // trocou de papel de parede enquanto lia
@@ -356,17 +505,29 @@ public sealed class MediaService
         _art = art;
         var we = Appearance.Wallpaper;
         if (string.Equals(we.Folder, folder, StringComparison.OrdinalIgnoreCase)
-            && (we.ColorsFolder != folder || we.BaseColor != art.Colors.Base || we.AccentColor != art.Colors.Accent))
+            && (we.ColorsFolder != folder || we.Colors != art.Colors))
         {
             // Guarda as cores para a próxima abertura já sair com o tema certo.
             App.Settings.Save(App.Settings.Current with
             {
-                Appearance = Appearance with { Wallpaper = we with { ColorsFolder = folder, BaseColor = art.Colors.Base, AccentColor = art.Colors.Accent } },
+                Appearance = Appearance with { Wallpaper = we with { ColorsFolder = folder, Colors = art.Colors } },
             });
         }
 
         ThemeManager.SetWallpaperColors(art.Colors);
         Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    private static WallpaperArt SafeReadArt(string folder)
+    {
+        try
+        {
+            return ReadArt(folder);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException or ArgumentException or InvalidOperationException or OutOfMemoryException)
+        {
+            return new WallpaperArt(folder, null, WallpaperColors.Fallback);
+        }
     }
 
     /// <summary>Roda fora da interface. Nada é gravado em disco.</summary>
@@ -376,7 +537,8 @@ public sealed class MediaService
         BitmapSource? image = null;
         if (project is { Type: WallpaperType.Scene or WallpaperType.Application or WallpaperType.Unknown })
         {
-            var scene = SceneArt.Load(folder);
+            // A cena montada com todas as camadas; sem ela, a maior textura.
+            var scene = SceneComposer.Compose(folder, Decode) ?? SceneArt.Load(folder);
             image = scene switch
             {
                 { Bgra: { } bgra, Width: var w, Height: var h } => BitmapSource.Create(w, h, 96, 96, PixelFormats.Bgra32, null, bgra, w * 4),
@@ -388,10 +550,34 @@ public sealed class MediaService
 
         // As cores saem da arte grande ou, sem ela, da prévia.
         var sample = image ?? (project?.PreviewFile is { } preview && File.Exists(preview) ? Small(new Uri(preview)) : null);
+        var words = project is null ? null : string.Join(' ', project.Tags.Prepend(project.Title));
         var colors = sample is null
             ? (project?.SchemeColor is { } scheme ? WallpaperTheme.FromAccent(scheme) : WallpaperColors.Fallback)
-            : ColorsOf(sample, project?.SchemeColor);
+            : ColorsOf(sample, project?.SchemeColor, words);
         return new WallpaperArt(folder, image, colors);
+    }
+
+    /// <summary>PNG ou JPG de uma camada, em pixels BGRA. O arquivo vem de um desconhecido: confere o tamanho antes de abrir.</summary>
+    private static SceneImage? Decode(byte[] bytes)
+    {
+        try
+        {
+            var decoder = BitmapDecoder.Create(new MemoryStream(bytes), BitmapCreateOptions.DelayCreation | BitmapCreateOptions.IgnoreColorProfile, BitmapCacheOption.None);
+            var frame = decoder.Frames[0];
+            if ((long)frame.PixelWidth * frame.PixelHeight is 0 or > 100_000_000)
+            {
+                return null;
+            }
+
+            var bgra = new FormatConvertedBitmap(frame, PixelFormats.Bgra32, null, 0);
+            var pixels = new byte[bgra.PixelWidth * bgra.PixelHeight * 4];
+            bgra.CopyPixels(pixels, bgra.PixelWidth * 4, 0);
+            return new SceneImage(bgra.PixelWidth, bgra.PixelHeight, pixels, null);
+        }
+        catch (Exception ex) when (ex is NotSupportedException or IOException or ArgumentException or InvalidOperationException or FileFormatException or OverflowException)
+        {
+            return null;
+        }
     }
 
     private static BitmapSource? FromBytes(byte[] bytes)
@@ -432,7 +618,7 @@ public sealed class MediaService
     }
 
     /// <summary>Reduz a imagem para uns 256 px, converte para BGRA e tira as cores.</summary>
-    private static WallpaperColors ColorsOf(BitmapSource source, string? scheme)
+    private static WallpaperColors ColorsOf(BitmapSource source, string? scheme, string? words)
     {
         var scale = Math.Min(1.0, 256.0 / Math.Max(1, source.PixelWidth));
         BitmapSource small = scale < 1 ? new TransformedBitmap(source, new ScaleTransform(scale, scale)) : source;
@@ -441,16 +627,15 @@ public sealed class MediaService
         var h = bgra.PixelHeight;
         var pixels = new byte[w * h * 4];
         bgra.CopyPixels(pixels, w * 4, 0);
-        return WallpaperTheme.Extract(pixels, w, h, scheme);
+        return WallpaperTheme.Extract(pixels, w, h, scheme, words);
     }
 
     private IReadOnlyList<WallpaperProject> ScanWallpapers()
     {
         try
         {
-            var steam = SteamLocator.FindSteamPath();
-            var libraries = steam is null ? [] : SteamLibraryReader.Libraries(steam);
-            _installDir = WallpaperLibrary.FindInstall(libraries);
+            var libraries = Libraries();
+            _installDir = FindInstall(libraries);
             return WallpaperLibrary.Scan(libraries, _installDir);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or FormatException)

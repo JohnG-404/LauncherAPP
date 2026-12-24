@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
@@ -6,6 +7,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using LauncherApp.App.Services;
+using LauncherApp.Core.Themes;
 using LauncherApp.Detection.Wallpapers;
 using Microsoft.Win32;
 using TextBlock = System.Windows.Controls.TextBlock;
@@ -21,6 +23,7 @@ public partial class CustomizePage
     private readonly Dictionary<string, Border> _weRings = new(StringComparer.OrdinalIgnoreCase);
     private readonly DispatcherTimer _dimSave = new() { Interval = TimeSpan.FromMilliseconds(300) };
     private IReadOnlyList<WallpaperProject>? _weBuiltFor;
+    private (WallpaperSettings, WallpaperColors, IReadOnlyList<DesktopWallpaper>)? _weShown;
     private (int Background, int Hero) _pendingDim;
 
     private void InitMedia()
@@ -162,7 +165,9 @@ public partial class CustomizePage
         WeEnabled.IsChecked = we.Enabled;
         WeOptions.IsEnabled = we.Enabled;
         WeOptions.Opacity = we.Enabled ? 1 : 0.5;
+        _weShown = (we, ThemeManager.WallpaperColors, media.Monitors);
         BuildWallpaperLook(we);
+        BuildMonitors(we, media.Monitors);
         WeMute.IsChecked = we.Mute;
         WePause.IsChecked = we.PauseWhenGame;
         WeFollow.IsChecked = we.FollowDesktop;
@@ -182,7 +187,25 @@ public partial class CustomizePage
         UpdateWallpaperMessage();
     }
 
-    private void OnMediaChanged(object? sender, EventArgs e) => Dispatcher.BeginInvoke(UpdateWallpaperMessage);
+    private void OnMediaChanged(object? sender, EventArgs e) => Dispatcher.BeginInvoke(() =>
+    {
+        if (_weShown == (Current.Wallpaper, ThemeManager.WallpaperColors, MediaService.Instance.Monitors))
+        {
+            UpdateWallpaperMessage();
+            return;
+        }
+
+        // As cores chegam depois da escolha, quando a arte termina de ser lida; os monitores, quando o config.json é lido.
+        _building = true;
+        try
+        {
+            RefreshWallpaperTab(Current);
+        }
+        finally
+        {
+            _building = false;
+        }
+    });
 
     /// <summary>O que está aparecendo agora. Muda também quando a arte termina de carregar, depois da escolha.</summary>
     private void UpdateWallpaperMessage()
@@ -198,16 +221,20 @@ public partial class CustomizePage
             : LocalizationService.Format("We_ChosenStill", current.Title, TypeName(current.Type));
     }
 
-    /// <summary>Cores lidas do papel de parede e os dois controles do tema: escurecer e cobertura dos painéis.</summary>
+    /// <summary>Cores lidas do papel de parede e o que dá para escolher por cima delas: tom, estilo, escurecimento e cobertura dos painéis.</summary>
     private void BuildWallpaperLook(WallpaperSettings we)
     {
         WeLook.Children.Clear();
 
         var colors = ThemeManager.WallpaperColors;
+        var look = ThemeManager.WallpaperLook(we);
+        var shown = look.Light
+            ? new[] { (colors.LightBase, "We_ColorBase"), (colors.LightAccent, "We_ColorAccent"), (colors.LightSecond, "We_ColorSecond") }
+            : [(colors.Base, "We_ColorBase"), (colors.Accent, "We_ColorAccent"), (colors.Second, "We_ColorSecond")];
         var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 4, 0, 4) };
-        foreach (var (hex, label) in new[] { (colors.Base, "We_ColorBase"), (colors.Accent, "We_ColorAccent") })
+        foreach (var (hex, label) in shown[2].Item1 == shown[1].Item1 ? shown[..2] : shown)
         {
-            var (_, r, g, b) = LauncherApp.Core.Themes.ThemeColors.Parse(hex);
+            var (_, r, g, b) = ThemeColors.Parse(hex);
             var dot = new Border { Width = 22, Height = 22, CornerRadius = new CornerRadius(11), Background = new SolidColorBrush(Color.FromRgb(r, g, b)), BorderThickness = new Thickness(1) };
             dot.SetResourceReference(Border.BorderBrushProperty, "Theme.Stroke");
             var text = new TextBlock { Text = $"{LocalizationService.Get(label)} {hex}", Margin = new Thickness(8, 0, 20, 0), VerticalAlignment = VerticalAlignment.Center };
@@ -217,8 +244,80 @@ public partial class CustomizePage
         }
 
         WeLook.Children.Add(row);
-        WeLook.Children.Add(LookSlider("We_Dim", we.Dim, 0, 90, v => Current.Wallpaper with { Dim = v }));
-        WeLook.Children.Add(LookSlider("We_Glass", we.Glass, 20, 95, v => Current.Wallpaper with { Glass = v }));
+
+        var auto = LocalizationService.Get("We_Auto");
+        WeLook.Children.Add(Choice(
+            "We_Tone",
+            [
+                (WallpaperTone.Auto.ToString(), $"{auto} ({LocalizationService.Get(colors.IsLight ? "We_ToneLight" : "We_ToneDark").ToLower(CultureInfo.CurrentCulture)})"),
+                (WallpaperTone.Dark.ToString(), LocalizationService.Get("We_ToneDark")),
+                (WallpaperTone.Light.ToString(), LocalizationService.Get("We_ToneLight")),
+            ],
+            we.Tone.ToString(),
+            id => Current.Wallpaper with { Tone = Enum.Parse<WallpaperTone>(id) }));
+        WeLook.Children.Add(Choice(
+            "We_Style",
+            [("", $"{auto} ({StyleName(ThemeManager.WallpaperLook(we with { Style = null }).Style)})"), .. WallpaperStyle.All.Select(s => (s, StyleName(s)))],
+            WallpaperStyle.Exists(we.Style) ? we.Style! : "",
+            id => Current.Wallpaper with { Style = id.Length == 0 ? null : id }));
+
+        var autoLook = new CheckBox { Content = LocalizationService.Get("We_AutoLook"), IsChecked = we.UsesAutoLook, Margin = new Thickness(0, 14, 0, 0) };
+        autoLook.SetResourceReference(ForegroundProperty, "Theme.Ink");
+        System.Windows.Automation.AutomationProperties.SetAutomationId(autoLook, "WeAutoLook");
+
+        // Mexer num dos dois guarda os valores que estão na tela: o outro não pula.
+        var (dim, glass) = ((int)Math.Round(look.Dim * 100), (int)Math.Round(look.Glass * 100));
+        autoLook.Click += (_, _) => Save(Current with { Wallpaper = Current.Wallpaper with { AutoLook = autoLook.IsChecked == true, Dim = dim, Glass = glass } });
+        WeLook.Children.Add(autoLook);
+        WeLook.Children.Add(LookSlider("We_Dim", dim, 0, 90, v => Current.Wallpaper with { AutoLook = false, Dim = v, Glass = glass }));
+        WeLook.Children.Add(LookSlider("We_Glass", glass, 20, 95, v => Current.Wallpaper with { AutoLook = false, Dim = dim, Glass = v }));
+    }
+
+    /// <summary>De qual monitor copiar. Mostra o que está em cada um, porque o número do Wallpaper Engine nem sempre é o do Windows.</summary>
+    private void BuildMonitors(WallpaperSettings we, IReadOnlyList<DesktopWallpaper> monitors)
+    {
+        WeMonitor.Children.Clear();
+        if (monitors.Count < 2)
+        {
+            return;
+        }
+
+        var options = monitors.Select(m =>
+        {
+            var title = m.Folder is null ? null : WallpaperLibrary.Read(m.Folder, isOwn: false)?.Title;
+            var name = LocalizationService.Format("We_MonitorN", m.Index + 1);
+            return (m.Monitor, title is null ? name : $"{name}: {title}");
+        }).ToList();
+        WeMonitor.Children.Add(Choice(
+            "We_Monitor",
+            options,
+            monitors.Any(m => m.Monitor == we.Monitor) ? we.Monitor! : monitors[0].Monitor,
+            id => Current.Wallpaper with { Monitor = id, FollowDesktop = true }));
+    }
+
+    private static string StyleName(string id) => LocalizationService.Get(id == ThemeCatalog.Wallpaper ? "We_StyleGlass" : "ThemeName_" + id);
+
+    private StackPanel Choice(string key, IReadOnlyList<(string Id, string Text)> options, string selected, Func<string, WallpaperSettings> apply)
+    {
+        var label = new TextBlock { Margin = new Thickness(0, 12, 0, 4), Text = LocalizationService.Get(key) };
+        label.SetResourceReference(TextBlock.ForegroundProperty, "Theme.Ink2");
+        var box = new ComboBox { Width = 320, HorizontalAlignment = HorizontalAlignment.Left };
+        System.Windows.Automation.AutomationProperties.SetName(box, label.Text);
+        System.Windows.Automation.AutomationProperties.SetAutomationId(box, key.Replace("_", "", StringComparison.Ordinal) + "Box");
+        foreach (var (id, text) in options)
+        {
+            box.Items.Add(new ComboBoxItem { Content = text, Tag = id, IsSelected = id == selected });
+        }
+
+        box.SelectionChanged += (_, _) =>
+        {
+            if (!_building && box.SelectedItem is ComboBoxItem { Tag: string id } && id != selected)
+            {
+                // Depois que a lista fechar: salvar refaz esta parte da página.
+                Dispatcher.BeginInvoke(() => Save(Current with { Wallpaper = apply(id) }));
+            }
+        };
+        return new StackPanel { Children = { label, box } };
     }
 
     private StackPanel LookSlider(string key, int value, int min, int max, Func<int, WallpaperSettings> apply)
@@ -236,14 +335,14 @@ public partial class CustomizePage
         };
 
         // Salva ao soltar: cada gravação reaplica o tema na janela inteira.
-        slider.PreviewMouseLeftButtonUp += (_, _) => SaveLook(slider, apply);
-        slider.KeyUp += (_, _) => SaveLook(slider, apply);
+        slider.PreviewMouseLeftButtonUp += (_, _) => SaveLook(slider, value, apply);
+        slider.KeyUp += (_, _) => SaveLook(slider, value, apply);
         return new StackPanel { Children = { label, slider } };
     }
 
-    private void SaveLook(Slider slider, Func<int, WallpaperSettings> apply)
+    private void SaveLook(Slider slider, int start, Func<int, WallpaperSettings> apply)
     {
-        if (_building)
+        if (_building || (int)slider.Value == start)
         {
             return;
         }
@@ -352,10 +451,11 @@ public partial class CustomizePage
 
     private static string TypeName(WallpaperType type) => LocalizationService.Get("We_Type" + type);
 
-    private void ChooseWallpaper(string folder)
+    /// <summary>Escolher um na lista para de acompanhar a área de trabalho: senão ela trocaria de volta.</summary>
+    private void ChooseWallpaper(string folder, bool follow = false)
     {
         var a = Current;
-        Save(a with { Wallpaper = a.Wallpaper with { Enabled = true, Folder = folder } });
+        Save(a with { Wallpaper = a.Wallpaper with { Enabled = true, Folder = folder, FollowDesktop = follow } });
     }
 
     private void OnWeOption(object sender, RoutedEventArgs e)
@@ -387,7 +487,7 @@ public partial class CustomizePage
             return;
         }
 
-        ChooseWallpaper(folder);
+        ChooseWallpaper(folder, follow: true);
     }
 
     private void OnWeRefresh(object sender, RoutedEventArgs e)

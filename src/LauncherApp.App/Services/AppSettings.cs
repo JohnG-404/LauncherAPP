@@ -148,12 +148,25 @@ public sealed record WallpaperSettings
     /// <summary>O quanto os painéis (lateral, botões, capas) cobrem o papel de parede, em %.</summary>
     public int Glass { get; init; } = 60;
 
+    /// <summary>
+    /// Escurecimento e cobertura calculados para cada papel de parede, em vez de <see cref="Dim"/> e <see cref="Glass"/>.
+    /// Null, em configurações antigas, liga só para quem nunca mexeu nos dois.
+    /// </summary>
+    public bool? AutoLook { get; init; }
+
+    [JsonIgnore]
+    public bool UsesAutoLook => AutoLook ?? (Dim == 25 && Glass == 60);
+
+    /// <summary>Painéis escuros, claros ou o que combinar com a imagem.</summary>
+    public LauncherApp.Core.Themes.WallpaperTone Tone { get; init; }
+
+    /// <summary>Desenho dos cards e letras (WallpaperStyle); null escolhe pelo papel de parede.</summary>
+    public string? Style { get; init; }
+
     /// <summary>Cores já lidas do papel de parede em <see cref="ColorsFolder"/>, para abrir o app sem piscar.</summary>
     public string? ColorsFolder { get; init; }
 
-    public string? BaseColor { get; init; }
-
-    public string? AccentColor { get; init; }
+    public LauncherApp.Core.Themes.WallpaperColors? Colors { get; init; }
 
     public bool Mute { get; init; } = true;
 
@@ -161,7 +174,10 @@ public sealed record WallpaperSettings
     public bool PauseWhenGame { get; init; } = true;
 
     /// <summary>Troca junto quando o papel de parede da área de trabalho muda.</summary>
-    public bool FollowDesktop { get; init; }
+    public bool FollowDesktop { get; init; } = true;
+
+    /// <summary>De qual monitor copiar o papel de parede ("Monitor0"); null é o primeiro.</summary>
+    public string? Monitor { get; init; }
 }
 
 /// <summary>Grava um texto protegido pelo Windows: só o mesmo usuário, neste computador, consegue ler.</summary>

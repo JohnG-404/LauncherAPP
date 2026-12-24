@@ -57,7 +57,8 @@ Escolha em Personalizar: Prateleira, como na imagem do alto, Palco ou Painel.
 ## Temas
 
 São sete: Sem tema, Claro, Locadora, Fliperama, Terminal, Nave e Caderno. Dá para trocar a cor de destaque, misturar temas em
-partes diferentes da janela, usar suas próprias imagens ou os papéis de parede do Wallpaper Engine.
+partes diferentes da janela, usar suas próprias imagens ou o tema do Wallpaper Engine, que muda de
+cor, tom e estilo junto com o papel de parede da área de trabalho.
 [Saiba mais sobre os temas](docs/temas.md).
 
 | Locadora | Caderno |
@@ -140,6 +141,7 @@ como `v1.3.4`. Só a tag publica uma release, com o instalador completo, o de at
 - [Code signing policy (assinatura de código)](docs/assinatura.md)
 - [WinGet](docs/winget.md)
 - [Notas da versão 1.11.0](docs/notas/v1.11.0.md)
+- [Notas da versão 1.10.0](docs/notas/v1.10.0.md)
 - [Notas da versão 1.9.1](docs/notas/v1.9.1.md)
 - [Notas da versão 1.9.0](docs/notas/v1.9.0.md)
 - [Notas da versão 1.8.1](docs/notas/v1.8.1.md)
