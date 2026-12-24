@@ -428,7 +428,7 @@ public static class SceneArt
         }
     }
 
-    private static byte[] ReadRange(string file, int offset, int length)
+    internal static byte[] ReadRange(string file, int offset, int length)
     {
         using var stream = File.OpenRead(file);
         stream.Position = offset;
@@ -530,6 +530,8 @@ public static class SceneArt
 
         return output;
     }
+
+    internal static SceneImage Cropped(SceneImage image, int w, int h) => new(w, h, Crop(image.Bgra!, image.Width, w, h), null);
 
     private static byte[] Crop(byte[] bgra, int stride, int w, int h)
     {

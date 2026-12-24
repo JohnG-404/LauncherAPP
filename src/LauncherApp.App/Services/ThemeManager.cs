@@ -13,6 +13,11 @@ public enum ThemeRegion
     Estantes,
 }
 
+/// <summary>Como o tema do Wallpaper Engine está agora: o que foi escolhido à mão ou calculado para o papel de parede.</summary>
+/// <param name="Dim">Véu sobre a imagem, de 0 a 1.</param>
+/// <param name="Glass">Cobertura dos painéis, de 0 a 1.</param>
+public sealed record WallpaperView(double Dim, double Glass, bool Light, string Style);
+
 /// <summary>
 /// Motor de temas. Um tema = um dicionário XAML (fontes, raios, modelo de capa) + a paleta de
 /// <see cref="ThemeCatalog"/> com a cor de destaque do usuário. Cada região da janela se registra com
@@ -122,12 +127,21 @@ public static class ThemeManager
     /// <summary>As cores guardadas da última leitura, se forem do papel de parede escolhido.</summary>
     private static WallpaperColors Cached(WallpaperSettings we) =>
         we.Folder is not null && string.Equals(we.ColorsFolder, we.Folder, StringComparison.OrdinalIgnoreCase)
-            && ThemeColors.IsHex(we.BaseColor) && ThemeColors.IsHex(we.AccentColor)
-            ? new WallpaperColors(we.BaseColor!, we.AccentColor!)
+            && we.Colors is { } c && new[] { c.Base, c.Accent, c.Second, c.LightBase, c.LightAccent, c.LightSecond }.All(ThemeColors.IsHex)
+            ? c
             : WallpaperColors.Fallback;
 
+    public static WallpaperView WallpaperLook(WallpaperSettings we)
+    {
+        var colors = WallpaperColors;
+        var style = WallpaperStyle.Exists(we.Style) ? we.Style! : WallpaperStyle.Exists(colors.Style) ? colors.Style : ThemeCatalog.Wallpaper;
+        var (dim, glass) = we.UsesAutoLook ? WallpaperTheme.AutoLook(colors, we.Tone, style) : (Math.Clamp(we.Dim, 0, 90) / 100.0, we.Glass / 100.0);
+        return new WallpaperView(dim, glass, colors.UseLight(we.Tone), style);
+    }
+
     /// <summary>Novas cores lidas do papel de parede: reaplica o tema se ele estiver valendo.</summary>
-    public static void SetWallpaperColors(WallpaperColors colors)
+    /// <param name="apply">False quando quem chama vai aplicar a aparência logo em seguida.</param>
+    public static void SetWallpaperColors(WallpaperColors colors, bool apply = true)
     {
         if (colors == WallpaperColors)
         {
@@ -135,7 +149,7 @@ public static class ThemeManager
         }
 
         WallpaperColors = colors;
-        if (App.Settings.Current.Appearance.UsesWallpaperTheme)
+        if (apply && App.Settings.Current.Appearance.UsesWallpaperTheme)
         {
             ApplyAll();
         }
@@ -167,13 +181,18 @@ public static class ThemeManager
         }
 
         // No tema do Wallpaper Engine, "original" é a cor tirada do papel de parede.
-        return appearance.AccentMode switch
+        return CustomWallpaperAccent(appearance)
+            ?? (WallpaperColors.UseLight(appearance.Wallpaper.Tone) ? WallpaperColors.LightAccent : WallpaperColors.Accent);
+    }
+
+    /// <summary>O destaque escolhido à mão para o tema do Wallpaper Engine, ou null para usar as cores do papel de parede.</summary>
+    private static string? CustomWallpaperAccent(AppearanceSettings appearance) =>
+        appearance.AccentMode switch
         {
             AccentMode.One when ThemeColors.IsHex(appearance.OneAccent) => appearance.OneAccent!.ToUpperInvariant(),
             AccentMode.Each when appearance.Accents.TryGetValue(ThemeCatalog.Wallpaper, out var c) && ThemeColors.IsHex(c) => c.ToUpperInvariant(),
-            _ => WallpaperColors.Accent,
+            _ => null,
         };
-    }
 
     /// <summary>Salva e aplica a aparência na janela inteira, na hora.</summary>
     public static void Update(AppearanceSettings appearance)
@@ -217,12 +236,19 @@ public static class ThemeManager
 
         // Tema do Wallpaper Engine: paleta tirada do papel de parede, com as mesmas sobreposições dos outros temas.
         var overrides = OverridesFor(themeId, appearance);
-        var basePalette = WallpaperTheme.Palette(WallpaperColors, AccentFor(themeId, appearance), appearance.Wallpaper.Glass / 100.0);
+        var look = WallpaperLook(appearance.Wallpaper);
+        var basePalette = WallpaperTheme.Palette(WallpaperColors, CustomWallpaperAccent(appearance), look.Glass, look.Light, look.Style);
         var palette = new Dictionary<string, string>(ThemeTokens.Resolve(basePalette, overrides));
         if (!overrides.ContainsKey("DropdownBg"))
         {
             // Listas abrem numa janela à parte, sem o papel de parede atrás: ficam opacas.
             palette["DropdownBg"] = palette["MenuBg"];
+        }
+
+        if (look.Style != ThemeCatalog.Wallpaper && !overrides.ContainsKey("ShelvesBg") && !overrides.ContainsKey("Bg"))
+        {
+            // Nesses desenhos o nome do item fica solto na estante, e não dentro de um painel.
+            palette["ShelvesBg"] = WallpaperTheme.ShelfVeil(WallpaperColors, look.Light, look.Glass);
         }
 
         return palette;
@@ -231,19 +257,18 @@ public static class ThemeManager
     /// <summary>O dicionário pronto de um tema com as escolhas do usuário.</summary>
     public static ResourceDictionary Build(string themeId, AppearanceSettings appearance)
     {
-        var isWallpaper = themeId == ThemeCatalog.Wallpaper;
-        var glass = appearance.Wallpaper.Glass / 100.0;
+        var look = themeId == ThemeCatalog.Wallpaper ? WallpaperLook(appearance.Wallpaper) : null;
         var accent = AccentFor(themeId, appearance);
         var overrides = OverridesFor(themeId, appearance);
         var key = themeId + accent + string.Concat(overrides.OrderBy(kv => kv.Key, StringComparer.Ordinal).Select(kv => $"|{kv.Key}={kv.Value}"))
-            + (isWallpaper ? $"|{WallpaperColors.Base}|{glass}" : "");
+            + (look is null ? "" : $"|{WallpaperColors}|{look}");
         if (Built.TryGetValue(key, out var built))
         {
             return built;
         }
 
         built = new ResourceDictionary();
-        built.MergedDictionaries.Add(LoadXaml(themeId));
+        built.MergedDictionaries.Add(LoadXaml(look?.Style ?? themeId));
         var palette = PaletteFor(themeId, appearance);
         foreach (var (name, hex) in palette)
         {
@@ -254,9 +279,14 @@ public static class ThemeManager
         built["Theme.SolidBg"] = Brush(ThemeColors.Parse(palette["Bg"]).A == 255 ? palette["Bg"] : palette["MenuBg"]);
 
         // No Palco o papel de parede aparece atrás do texto: precisa de um véu, a não ser que o usuário tenha escolhido o dele.
-        built["Theme.StageOverlay"] = isWallpaper && !overrides.ContainsKey("HeroOverlay")
-            ? Brush(ThemeColors.WithAlpha(WallpaperColors.Base, Math.Clamp(glass, 0.2, 0.95) * 0.8))
+        built["Theme.StageOverlay"] = look is not null && !overrides.ContainsKey("HeroOverlay")
+            ? Brush(ThemeColors.WithAlpha(WallpaperColors.Base, Math.Clamp(look.Glass, 0.2, 0.95) * 0.8))
             : built["Theme.HeroOverlay"];
+        if (look is not null)
+        {
+            built["Theme.StageArtOpacity"] = 0.25; // no Palco a arte do item quase some, para o papel de parede aparecer
+        }
+
         built["Theme.AccentColor"] = ToColor(palette["Accent"]);
 
         // Os controles do WPF-UI têm cores próprias, do tema escuro dele: aqui passam a usar as do nosso tema.
@@ -265,7 +295,7 @@ public static class ThemeManager
             built[resource] = built["Theme." + color];
         }
 
-        built["Theme.TextureBrush"] = Texture(themeId, palette);
+        built["Theme.TextureBrush"] = Texture(look?.Style ?? themeId, palette);
         if (Built.Count > 64)
         {
             Built.Clear();

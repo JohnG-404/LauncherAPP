@@ -24,6 +24,9 @@ public sealed record WallpaperProject(
     /// <summary>Cor-tema que o autor escolheu (general.properties.schemecolor), em #RRGGBB.</summary>
     public string? SchemeColor { get; init; }
 
+    /// <summary>Etiquetas da Oficina, como "Anime" ou "Pixel art".</summary>
+    public IReadOnlyList<string> Tags { get; init; } = [];
+
     /// <summary>Vídeo e web tocam dentro do app; cena e aplicativo mostram só a prévia.</summary>
     public bool Animates => Type is WallpaperType.Video or WallpaperType.Web && MainFile is not null;
 }
@@ -112,6 +115,9 @@ public static class WallpaperLibrary
                 isOwn)
             {
                 SchemeColor = SchemeColorOf(root),
+                Tags = root.TryGetProperty("tags", out var tags) && tags.ValueKind == JsonValueKind.Array
+                    ? tags.EnumerateArray().Where(t => t.ValueKind == JsonValueKind.String).Take(20).Select(t => t.GetString()!).ToList()
+                    : [],
             };
         }
         catch (JsonException)
@@ -136,6 +142,35 @@ public static class WallpaperLibrary
         var cut = line.LastIndexOfAny(['\\', '/']);
         var lastPart = line[(cut + 1)..];
         return lastPart.Contains('.', StringComparison.Ordinal) && cut > 0 ? line[..cut] : line;
+    }
+
+    /// <summary>A pasta com o project.json de um arquivo de papel de parede, que pode estar numa subpasta. Null se não for um projeto.</summary>
+    public static string? ProjectFolder(string? file)
+    {
+        if (string.IsNullOrWhiteSpace(file) || !Path.IsPathFullyQualified(file))
+        {
+            return null;
+        }
+
+        try
+        {
+            var folder = Path.GetFullPath(file);
+            for (var i = 0; i < 5 && folder is not null; i++)
+            {
+                if (File.Exists(Path.Combine(folder, "project.json")))
+                {
+                    return Path.TrimEndingDirectorySeparator(folder);
+                }
+
+                folder = Path.GetDirectoryName(folder);
+            }
+        }
+        catch (Exception ex) when (ex is ArgumentException or IOException or NotSupportedException)
+        {
+            // caminho que o Windows não aceita
+        }
+
+        return null;
     }
 
     private static IEnumerable<WallpaperProject> ScanFolder(string root, bool isOwn)

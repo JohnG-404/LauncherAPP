@@ -2,6 +2,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
 using LauncherApp.App.Services;
@@ -28,6 +29,7 @@ public sealed class MediaLayer : Grid
 
     private readonly Rectangle _dim = new() { Fill = Brushes.Black, IsHitTestVisible = false };
     private UIElement? _content;
+    private Image? _leaving;
     private string? _key;
 
     public MediaLayer()
@@ -94,6 +96,7 @@ public sealed class MediaLayer : Grid
         }
 
         Visibility = Visibility.Visible;
+        _dim.Fill = source.LightVeil ? Brushes.White : Brushes.Black;
         _dim.Opacity = Math.Clamp(source.Dim, 0, 0.95);
 
         var paused = StaticOnly || MediaService.Instance.IsPaused;
@@ -121,7 +124,16 @@ public sealed class MediaLayer : Grid
             return;
         }
 
-        Clear();
+        // De uma imagem para outra: a antiga fica embaixo até a nova aparecer.
+        var old = !paused && kind is MediaKind.Image or MediaKind.Gif ? _content as Image : null;
+        if (old is not null)
+        {
+            DropLeaving();
+            _leaving = old;
+            _content = null;
+        }
+
+        ClearContent();
         _key = key;
         try
         {
@@ -142,7 +154,26 @@ public sealed class MediaLayer : Grid
 
         if (_content is not null)
         {
-            Children.Insert(0, _content);
+            Children.Insert(_leaving is null ? 0 : 1, _content);
+        }
+
+        if (_leaving is { } leaving)
+        {
+            if (_content is null)
+            {
+                DropLeaving();
+                return;
+            }
+
+            var fade = new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(400)) { FillBehavior = FillBehavior.Stop };
+            fade.Completed += (_, _) =>
+            {
+                if (ReferenceEquals(_leaving, leaving))
+                {
+                    DropLeaving();
+                }
+            };
+            _content.BeginAnimation(OpacityProperty, fade);
         }
     }
 
@@ -225,13 +256,34 @@ public sealed class MediaLayer : Grid
 
     private void Clear()
     {
+        DropLeaving();
+        ClearContent();
+    }
+
+    private void DropLeaving()
+    {
+        if (_leaving is not null)
+        {
+            Release(_leaving);
+            _leaving = null;
+        }
+    }
+
+    private void ClearContent()
+    {
         _key = null;
         if (_content is null)
         {
             return;
         }
 
-        switch (_content)
+        Release(_content);
+        _content = null;
+    }
+
+    private void Release(UIElement content)
+    {
+        switch (content)
         {
             case MediaElement video:
                 video.Stop();
@@ -246,8 +298,7 @@ public sealed class MediaLayer : Grid
                 break;
         }
 
-        Children.Remove(_content);
-        _content = null;
+        Children.Remove(content);
     }
 
     private void UpdateClip()
