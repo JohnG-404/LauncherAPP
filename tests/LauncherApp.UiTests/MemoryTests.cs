@@ -2,12 +2,13 @@ using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Imaging;
 using LauncherApp.Core.Models;
+using Xunit.Abstractions;
 
 namespace LauncherApp.UiTests;
 
-public class MemoryTests
+public class MemoryTests(ITestOutputHelper output)
 {
-    /// <summary>Mede quanto as capas ocupam. O resultado vai para a pasta das imagens da CI.</summary>
+    /// <summary>Mede quanto as capas ocupam. O resultado sai no log.</summary>
     [UiFact]
     public void Covers_memory()
     {
@@ -37,11 +38,7 @@ public class MemoryTests
             lines.Add($"{covers} capas: {Settled(app)} MB");
         }
 
-        if (Environment.GetEnvironmentVariable("LAUNCHERAPP_SHOTS") is { Length: > 0 } shots)
-        {
-            Directory.CreateDirectory(shots);
-            File.WriteAllLines(Path.Combine(shots, "memoria.txt"), lines);
-        }
+        output.WriteLine(string.Join(Environment.NewLine, lines));
     }
 
     /// <summary>A memória só do app, em MB, quando ela para de crescer.</summary>

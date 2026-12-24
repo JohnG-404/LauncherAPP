@@ -64,6 +64,9 @@ public sealed class UpdateRow(ProgramUpdate update, AppItemViewModel? app) : Obs
         State = state;
     }
 
+    /// <summary>É o que o leitor de tela lê na lista.</summary>
+    public override string ToString() => Name;
+
     /// <summary>Textos que dependem do idioma.</summary>
     public void RefreshTexts() => OnPropertyChanged(string.Empty);
 }

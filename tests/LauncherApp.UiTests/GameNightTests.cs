@@ -68,7 +68,7 @@ public class GameNightTests
               echo %3>>"%~dp0pedidos.txt"
               if "%3"=="Beta.Beta" (
                 echo Installer failed with exit code: 1603
-                exit /b 1
+                exit 1
               )
               exit /b 0
             )
@@ -174,8 +174,9 @@ public class GameNightTests
         app.Until(() => Order(app) == "Dois, Três, Um", "a Três subir");
         AppSession.Shot("colecoes-ordem");
 
-        // Pela alça, da última para o lugar da primeira.
+        // Pela alça, depois que a tela já mostra a ordem nova, da última para o lugar da primeira.
         app.Main.SetForeground();
+        app.Until(() => TitleOf(app, "Dois").Y < TitleOf(app, "Três").Y && TitleOf(app, "Três").Y < TitleOf(app, "Um").Y, "a tela mostrar a ordem");
         var from = TitleOf(app, "Um");
         var to = TitleOf(app, "Dois");
         Mouse.MoveTo(from.X - 20, from.Y);

@@ -56,6 +56,9 @@ public sealed class RunningRow(AppItemViewModel app, RunningItem running) : Obse
         OnPropertyChanged(string.Empty);
     }
 
+    /// <summary>É o que o leitor de tela lê na lista.</summary>
+    public override string ToString() => App.Name;
+
     public void MarkAsked()
     {
         _askedAt = DateTimeOffset.Now;

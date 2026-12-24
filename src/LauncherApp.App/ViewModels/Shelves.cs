@@ -82,6 +82,9 @@ public sealed class CollectionViewModel(long id) : ObservableObject
     public string? RuleText => !IsAutomatic ? null
         : LocalizationService.Format("Rule_Caption", Rule is null ? LocalizationService.Get("Rule_Unknown") : RuleTexts.Describe(Rule));
 
+    /// <summary>É o que o leitor de tela lê na lista.</summary>
+    public override string ToString() => Name;
+
     public string EmptyText => LocalizationService.Get(IsAutomatic ? "Empty_AutoCollection" : "Empty_Collection");
 
     public string RenameLabel => LocalizationService.Get(IsAutomatic ? "Action_EditRule" : "Action_Rename");
