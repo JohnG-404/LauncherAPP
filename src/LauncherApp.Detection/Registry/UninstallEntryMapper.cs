@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
+using LauncherApp.Core.Actions;
 using LauncherApp.Core.Models;
 using LauncherApp.Core.Text;
 
@@ -38,10 +39,11 @@ public static partial class UninstallEntryMapper
             SourceId = record.KeyName,
             Name = name,
             Kind = AppKind.App,
-            Publisher = publisher,
+            Publisher = publisher?.Replace('\\', ' '), // o Chrome grava "Google\Chrome" nos sites instalados por ele
             Version = record.String("DisplayVersion"),
             InstallPath = installPath ?? (exe is not null ? PathText.Directory(exe) : null),
             ExePath = exe,
+            LaunchUri = exe is null ? WebAppCommand(uninstall) : null,
             IconSource = iconSource,
             UninstallCommand = uninstall,
             SizeBytes = record.Number("EstimatedSize") is > 0 and var kb ? kb * 1024 : null,
@@ -66,6 +68,70 @@ public static partial class UninstallEntryMapper
             .Select(e => e.Source == AppSource.Adobe && e != creativeCloud ? e with { OriginUri = creativeCloud.ExePath } : e)
             .ToList();
     }
+
+    /// <summary>
+    /// Sem a pasta no registro, vale a do desinstalador (o EA app só diz por aí), desde que ele seja só deste programa.
+    /// Com a pasta dá para achar o executável e juntar os atalhos do Menu Iniciar.
+    /// </summary>
+    public static IReadOnlyList<AppEntry> FillInstallPaths(IReadOnlyList<AppEntry> entries)
+    {
+        var known = entries.Select(e => PathText.Normalize(e.InstallPath)).OfType<string>().ToList();
+        var folders = entries.Select(e => e.InstallPath is null ? UninstallerFolder(e.UninstallCommand) : null).ToList();
+        var used = folders.OfType<string>().CountBy(f => PathText.Normalize(f)!).ToDictionary();
+        return entries.Select((entry, i) =>
+        {
+            if (folders[i] is not { } folder)
+            {
+                return entry;
+            }
+
+            var path = PathText.Normalize(folder)!;
+            var shared = used[path] > 1 || known.Any(k => PathText.IsSameOrInside(k, path) || (PathText.Depth(k) >= 3 && PathText.IsSameOrInside(path, k)));
+            return shared ? entry : entry with { InstallPath = folder };
+        }).ToList();
+    }
+
+    /// <summary>A pasta de um desinstalador próprio. Um com "app=..." nos argumentos remove outra coisa, que não está nesta pasta.</summary>
+    private static string? UninstallerFolder(string? command)
+    {
+        if (string.IsNullOrWhiteSpace(command))
+        {
+            return null;
+        }
+
+        var (file, args) = LaunchPlan.SplitCommandLine(command);
+        return file.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)
+            && PathText.FileName(file).Contains("unins", StringComparison.OrdinalIgnoreCase)
+            && !args.Contains('=')
+            && PathText.Directory(file) is { } folder
+            && PathText.Normalize(folder) is { } path
+            && PathText.Depth(path) >= 3
+            && !SharedFolder().IsMatch(path)
+                ? folder
+                : null;
+    }
+
+    /// <summary>Um site instalado como app pelo Chrome, Edge ou Brave: o registro só diz como tirar, e abrir é o mesmo com --app-id.</summary>
+    private static string? WebAppCommand(string? uninstall)
+    {
+        if (uninstall is null || WebAppId().Match(uninstall) is not { Success: true } id)
+        {
+            return null;
+        }
+
+        var browser = LaunchPlan.SplitCommandLine(uninstall).File;
+        var profile = WebAppProfile().Match(uninstall);
+        return $"\"{browser}\" {(profile.Success ? profile.Value + " " : "")}--app-id={id.Groups[1].Value}";
+    }
+
+    [GeneratedRegex(@"--uninstall-app-id=""?([a-z0-9]+)", RegexOptions.IgnoreCase)]
+    private static partial Regex WebAppId();
+
+    [GeneratedRegex(@"--profile-directory=(""[^""]*""|\S+)", RegexOptions.IgnoreCase)]
+    private static partial Regex WebAppProfile();
+
+    [GeneratedRegex(@"\\(package cache|common files|installshield installation information|temp)(\\|$)|^[a-z]:\\windows(\\|$)")]
+    private static partial Regex SharedFolder();
 
     public static bool IsNoise(RegistryRecord record, string name)
     {

@@ -1,5 +1,6 @@
 using LauncherApp.Core.Models;
 using LauncherApp.Core.Sources;
+using LauncherApp.Core.Text;
 using LauncherApp.Detection.StartMenu;
 
 namespace LauncherApp.Detection.Windows;
@@ -35,18 +36,9 @@ public sealed class StartMenuAppSource : IAppSource
                 foreach (var lnk in Directory.EnumerateFiles(folder, "*.lnk", SearchOption.AllDirectories))
                 {
                     cancellationToken.ThrowIfCancellationRequested();
-                    string? target = null;
-                    try
-                    {
-                        dynamic shortcut = shell.CreateShortcut(lnk);
-                        target = shortcut.TargetPath as string;
-                    }
-                    catch (System.Runtime.InteropServices.COMException)
-                    {
-                        // Atalho inválido.
-                    }
-
-                    if (ShortcutMapper.Map(Path.GetFileNameWithoutExtension(lnk), target, windowsDir) is { } entry && File.Exists(entry.ExePath))
+                    if (Read((object)shell, lnk) is { } shortcut
+                        && ShortcutMapper.Map(Path.GetFileNameWithoutExtension(lnk), shortcut, windowsDir) is { } entry
+                        && File.Exists(shortcut.Target))
                     {
                         entries.Add(entry);
                     }
@@ -58,6 +50,27 @@ public sealed class StartMenuAppSource : IAppSource
             System.Runtime.InteropServices.Marshal.FinalReleaseComObject(shell);
         }
 
-        return Task.FromResult<IReadOnlyList<AppEntry>>(entries);
+        // Dois atalhos para o mesmo programa são um item só: fica o que abre o programa sem argumentos ("App" antes de "App em modo seguro").
+        return Task.FromResult<IReadOnlyList<AppEntry>>(entries.OrderBy(e => e.LaunchUri is null ? 0 : 1).ToList());
     }
+
+    private static ShortcutInfo? Read(object shell, string lnk)
+    {
+        try
+        {
+            dynamic shortcut = ((dynamic)shell).CreateShortcut(lnk);
+            var icon = PathText.StripIconIndex(Expand(shortcut.IconLocation as string));
+            return new ShortcutInfo(
+                AdvertisedShortcut.Resolve(lnk) ?? shortcut.TargetPath as string,
+                shortcut.Arguments as string,
+                Expand(shortcut.WorkingDirectory as string),
+                icon is not null && icon.EndsWith(".ico", StringComparison.OrdinalIgnoreCase) && File.Exists(icon) ? icon : null);
+        }
+        catch (System.Runtime.InteropServices.COMException)
+        {
+            return null; // atalho inválido
+        }
+    }
+
+    private static string? Expand(string? text) => string.IsNullOrWhiteSpace(text) ? null : Environment.ExpandEnvironmentVariables(text);
 }

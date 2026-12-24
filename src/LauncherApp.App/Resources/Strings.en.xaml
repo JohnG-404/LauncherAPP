@@ -400,7 +400,7 @@
     <sys:String x:Key="Clean_Busy">Wait for the scan and the cover search to finish.</sys:String>
     <sys:String x:Key="Clean_Done">Cleanup finished: {0} freed.</sys:String>
     <sys:String x:Key="Settings_Backup">Backup</sys:String>
-    <sys:String x:Key="Settings_BackupHint">Saves the library, favorites, collections, play time, preferences and images to a file. Games and programs are not included, and neither is the SteamGridDB key.</sys:String>
+    <sys:String x:Key="Settings_BackupHint">Saves the library, favorites, collections, play time, preferences and images to a file. Games and programs are not included, and neither is the SteamGridDB key. LauncherAPP also keeps one automatic backup a day, without images, in the backups folder of the app data.</sys:String>
     <sys:String x:Key="Backup_Create">Back up…</sys:String>
     <sys:String x:Key="Backup_Restore">Restore…</sys:String>
     <sys:String x:Key="Backup_Filter">LauncherAPP backup</sys:String>
@@ -453,4 +453,17 @@
     <sys:String x:Key="History_Empty">No sessions saved yet. They show up here after you close a game.</sys:String>
     <sys:String x:Key="History_Since">Sessions are saved since version 1.8. Earlier play time only appears in the total of each game.</sys:String>
     <sys:String x:Key="Settings_TrackOutside">Also count play time of games opened outside LauncherAPP</sys:String>
+    <sys:String x:Key="Shelf_Components">Components</sys:String>
+    <sys:String x:Key="Kind_Component">Component</sys:String>
+    <sys:String x:Key="Action_MarkAsComponent">Move to Components</sys:String>
+    <sys:String x:Key="Action_RemoveRecent">Remove from recents</sys:String>
+    <sys:String x:Key="Notice_RecentRemoved">{0} was removed from recents and comes back the next time it is used.</sys:String>
+    <sys:String x:Key="Settings_ShowRecents">Show recently used items in the Library, the tray and the taskbar</sys:String>
+    <sys:String x:Key="Notice_ShortcutGone">The item for this shortcut is no longer in the library. Delete the shortcut or create a new one.</sys:String>
+    <sys:String x:Key="Damaged_Title">The library file is damaged</sys:String>
+    <sys:String x:Key="Damaged_MissingTitle">The library file was not found</sys:String>
+    <sys:String x:Key="Damaged_Body">There is an automatic backup from {0}, with {1} items. Restoring brings back your favorites, collections and play time up to that date. If you start over, the backup is kept and can be restored later in Settings.</sys:String>
+    <sys:String x:Key="Damaged_Restore">Restore</sys:String>
+    <sys:String x:Key="Damaged_StartOver">Start over</sys:String>
+    <sys:String x:Key="Damaged_Started">The library file was damaged and a new library was created. The old file was kept as {0}, in the data folder.</sys:String>
 </ResourceDictionary>

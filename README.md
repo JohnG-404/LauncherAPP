@@ -30,16 +30,16 @@ então o Windows pode mostrar um aviso do SmartScreen. Baixe sempre por esta pá
 - **Tudo a um clique:** abrir, abrir a pasta, abrir no launcher de origem e desinstalar.
 - **Desinstalação segura:** chama sempre o desinstalador oficial ou o launcher de origem, depois de uma confirmação que
   mostra o comando. O LauncherAPP nunca apaga pastas sozinho.
-- **Organização:** favoritos, coleções que viram estantes, busca (Ctrl+F), filtros, itens escondidos e ordem por nome, último uso, tempo de
+- **Organização:** favoritos, coleções que viram estantes, busca (Ctrl+F) também pelas iniciais ("rdr2"), filtros, drivers à parte em Componentes, itens escondidos e ordem por nome, último uso, tempo de
   jogo, data de instalação ou tamanho.
 - **Pelo teclado:** Ctrl+Alt+L, nome e Enter abre um item de qualquer lugar; setas andam pelas capas, Enter abre, Delete esconde, Alt+Enter mostra as propriedades e F5 reescaneia.
 - **Com o controle:** Xbox ou PlayStation, na janela comum ou no [modo controle](docs/controle.md), em tela cheia (F11).
 - **Sempre em dia:** percebe quando a Steam, a Epic ou a Microsoft Store instala ou remove algo, mesmo na bandeja.
 - **Cada item do seu jeito:** nome, ícone, capa, argumentos de inicialização e executar como administrador.
-- **Recentes** com tudo que você abre pelo app, e tempo de uso dos jogos, com
+- **Recentes** com o que você abre pelo app ou pela Steam, e tempo de uso dos jogos, com
   o histórico das partidas, mesmo quando o jogo é aberto por fora.
-- **Sempre à mão:** ícone na bandeja, atalho global (Ctrl+Alt+L) e opção de iniciar com o Windows.
-- **Backup** da biblioteca num arquivo, para restaurar depois ou em outro computador.
+- **Sempre à mão:** recentes e favoritos no clique direito da barra de tarefas, atalhos na área de trabalho, ícone na bandeja, atalho global (Ctrl+Alt+L) e opção de iniciar com o Windows.
+- **Backup** automático todo dia, oferecido se a biblioteca for danificada, e em arquivo, para levar a outro computador.
 - **Atualização automática**, com [conferência do arquivo baixado](docs/atualizacao.md).
 - **Português e inglês.**
 
@@ -136,6 +136,7 @@ como `v1.3.4`. Só a tag publica uma release, com o instalador completo, o de at
 - [Privacidade](docs/privacidade.md)
 - [Code signing policy (assinatura de código)](docs/assinatura.md)
 - [WinGet](docs/winget.md)
+- [Notas da versão 1.9.0](docs/notas/v1.9.0.md)
 - [Notas da versão 1.8.1](docs/notas/v1.8.1.md)
 - [Notas da versão 1.8.0](docs/notas/v1.8.0.md)
 - [Notas da versão 1.7.2](docs/notas/v1.7.2.md)

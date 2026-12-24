@@ -400,7 +400,7 @@
     <sys:String x:Key="Clean_Busy">Espere o escaneamento e a busca de capas terminarem.</sys:String>
     <sys:String x:Key="Clean_Done">Limpeza concluída: {0} liberados.</sys:String>
     <sys:String x:Key="Settings_Backup">Backup</sys:String>
-    <sys:String x:Key="Settings_BackupHint">Guarda num arquivo a biblioteca, os favoritos, as coleções, o tempo de jogo, as preferências e as imagens. Os jogos e programas não entram, nem a chave do SteamGridDB.</sys:String>
+    <sys:String x:Key="Settings_BackupHint">Guarda num arquivo a biblioteca, os favoritos, as coleções, o tempo de jogo, as preferências e as imagens. Os jogos e programas não entram, nem a chave do SteamGridDB. O LauncherAPP também guarda sozinho um backup por dia, sem as imagens, na pasta backups dos dados do app.</sys:String>
     <sys:String x:Key="Backup_Create">Fazer backup…</sys:String>
     <sys:String x:Key="Backup_Restore">Restaurar…</sys:String>
     <sys:String x:Key="Backup_Filter">Backup do LauncherAPP</sys:String>
@@ -453,4 +453,17 @@
     <sys:String x:Key="History_Empty">Nenhuma partida guardada ainda. Elas aparecem aqui depois que você fecha um jogo.</sys:String>
     <sys:String x:Key="History_Since">As partidas são guardadas desde a versão 1.8. O que foi jogado antes só aparece no total de cada jogo.</sys:String>
     <sys:String x:Key="Settings_TrackOutside">Contar também o tempo dos jogos abertos fora do LauncherAPP</sys:String>
+    <sys:String x:Key="Shelf_Components">Componentes</sys:String>
+    <sys:String x:Key="Kind_Component">Componente</sys:String>
+    <sys:String x:Key="Action_MarkAsComponent">Mover para Componentes</sys:String>
+    <sys:String x:Key="Action_RemoveRecent">Tirar de Recentes</sys:String>
+    <sys:String x:Key="Notice_RecentRemoved">{0} saiu de Recentes e volta quando for usado de novo.</sys:String>
+    <sys:String x:Key="Settings_ShowRecents">Mostrar os usados recentemente na Biblioteca, na bandeja e na barra de tarefas</sys:String>
+    <sys:String x:Key="Notice_ShortcutGone">O item deste atalho não está mais na biblioteca. Apague o atalho ou crie outro.</sys:String>
+    <sys:String x:Key="Damaged_Title">O arquivo da biblioteca foi danificado</sys:String>
+    <sys:String x:Key="Damaged_MissingTitle">O arquivo da biblioteca não foi encontrado</sys:String>
+    <sys:String x:Key="Damaged_Body">Há um backup automático de {0}, com {1} itens. Restaurar traz de volta os favoritos, as coleções e o tempo de jogo até essa data. Se você começar do zero, o backup continua guardado e pode ser restaurado depois em Configurações.</sys:String>
+    <sys:String x:Key="Damaged_Restore">Restaurar</sys:String>
+    <sys:String x:Key="Damaged_StartOver">Começar do zero</sys:String>
+    <sys:String x:Key="Damaged_Started">O arquivo da biblioteca estava danificado e uma biblioteca nova foi criada. O arquivo antigo ficou guardado como {0}, na pasta de dados.</sys:String>
 </ResourceDictionary>

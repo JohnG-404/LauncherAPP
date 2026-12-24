@@ -59,12 +59,43 @@ public sealed class AppSession : IDisposable
         }
     }
 
+    /// <summary>Abre outra cópia do app, como um atalho faz, e espera ela passar o pedido e fechar.</summary>
+    public void RunSecondCopy(string arguments)
+    {
+        using var process = Process.Start(StartInfo(arguments))!;
+        Assert.True(process.WaitForExit(Timeout), "a segunda cópia não fechou");
+    }
+
+    /// <summary>Abre o app sem esperar a janela, que pode ficar escondida.</summary>
+    public void StartInBackground(string arguments)
+    {
+        WriteFirstSettings();
+        _app = Application.Launch(StartInfo(arguments));
+    }
+
+    /// <summary>Se há uma janela do app na tela.</summary>
+    public bool HasWindow() => _automation.GetDesktop().FindFirstChild(c => c.ByProcessId(_app!.ProcessId)) is not null;
+
+    /// <summary>Depois de um diálogo da abertura, passa a olhar para a janela principal.</summary>
+    public void WaitForMainWindow() => Until(
+        () =>
+        {
+            Main = _app!.GetMainWindow(_automation, TimeSpan.FromSeconds(2))!;
+            return Main.FindFirstDescendant("LibraryNav") is not null;
+        },
+        "a janela principal");
+
+    private ProcessStartInfo StartInfo(string arguments = "")
+    {
+        var info = new ProcessStartInfo(AppExe(), arguments) { UseShellExecute = false };
+        info.Environment[AppPaths.DataDirVariable] = DataDir;
+        return info;
+    }
+
     public void Start()
     {
         WriteFirstSettings();
-        var info = new ProcessStartInfo(AppExe()) { UseShellExecute = false };
-        info.Environment[AppPaths.DataDirVariable] = DataDir;
-        _app = Application.Launch(info);
+        _app = Application.Launch(StartInfo());
         Main = _app.GetMainWindow(_automation, Timeout) ?? throw new InvalidOperationException("A janela não abriu. " + CrashLog());
     }
 
@@ -116,6 +147,8 @@ public sealed class AppSession : IDisposable
             }
         }
     }
+
+    public const string NoCrash = "(sem crash.log)";
 
     private string GamepadFile => Path.Combine(DataDir, "gamepad.txt");
 
@@ -216,10 +249,10 @@ public sealed class AppSession : IDisposable
         }
     }
 
-    private string CrashLog()
+    public string CrashLog()
     {
         var log = Path.Combine(DataDir, "crash.log");
-        return File.Exists(log) ? File.ReadAllText(log) : "(sem crash.log)";
+        return File.Exists(log) ? File.ReadAllText(log) : NoCrash;
     }
 
     private static string AppExe([CallerFilePath] string thisFile = "")

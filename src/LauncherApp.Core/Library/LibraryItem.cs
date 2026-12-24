@@ -54,7 +54,13 @@ public sealed record LibraryItem
 
     public TimeSpan PlayTime { get; init; }
 
+    /// <summary>O último uso, pelo app ou pela origem (Steam), o que for mais novo.</summary>
     public DateTimeOffset? LastPlayed { get; init; }
+
+    /// <summary>Quando o usuário tirou o item de Recentes. Um uso depois disso o traz de volta.</summary>
+    public DateTimeOffset? RemovedFromRecentsAt { get; init; }
+
+    public bool IsRecent => LastPlayed is { } last && !(RemovedFromRecentsAt >= last);
 
     public string DisplayName => string.IsNullOrWhiteSpace(CustomName) ? Entry.Name : CustomName;
 

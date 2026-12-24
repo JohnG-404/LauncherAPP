@@ -13,11 +13,12 @@ public static class ActionRunner
     private const int ErrorElevationRequired = 740;
     private const int ErrorCancelled = 1223;
 
-    public static void Open(AppItemViewModel item)
+    /// <returns>False se não abriu; o motivo, se houver, já está na tela.</returns>
+    public static bool Open(AppItemViewModel item)
     {
         if (!Run(LaunchPlan.Open(item.Item.Entry, item.Item.LaunchArgs, item.Item.RunAsAdmin), item.Name, out var process))
         {
-            return;
+            return false;
         }
 
         _ = LibraryStore.Instance.MarkOpenedAsync(item.Key);
@@ -26,6 +27,8 @@ public static class ActionRunner
             MediaService.Instance.GameLaunched(process);
             PlayTracker.Track(item, process);
         }
+
+        return true;
     }
 
     public static void OpenFolder(AppItemViewModel item)

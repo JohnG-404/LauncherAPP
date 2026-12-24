@@ -33,9 +33,18 @@ public sealed class ScanService(IEnumerable<IAppSource> sources)
         var tasks = _sources.Select(source => Task.Run(() => RunOne(source, progress, cancellationToken), cancellationToken));
         var results = await Task.WhenAll(tasks).ConfigureAwait(false);
 
-        var merged = LibraryMerger.Merge(results.SelectMany(r => r.Entries));
+        var merged = LibraryMerger.Merge(results.SelectMany(r => r.Entries)).Select(MarkComponent).ToList();
         return new ScanResult(merged, results.Select(r => r.Report).ToList());
     }
+
+    /// <summary>
+    /// O que o registro lista e não tem o que abrir, nem pelos atalhos do Menu Iniciar: drivers, bibliotecas, serviços.
+    /// Só depois da junção dá para saber.
+    /// </summary>
+    private static AppEntry MarkComponent(AppEntry entry) =>
+        entry is { Source: AppSource.Registry, Kind: AppKind.App } && string.IsNullOrWhiteSpace(entry.ExePath) && string.IsNullOrWhiteSpace(entry.LaunchUri)
+            ? entry with { Kind = AppKind.Component }
+            : entry;
 
     private static async Task<(IReadOnlyList<AppEntry> Entries, SourceScanReport Report)> RunOne(
         IAppSource source, IProgress<SourceScanProgress>? progress, CancellationToken ct)

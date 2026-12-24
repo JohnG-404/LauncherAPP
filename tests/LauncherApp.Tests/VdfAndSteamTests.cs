@@ -124,5 +124,30 @@ public class VdfAndSteamTests
         Assert.Equal(["Counter-Strike 2", "Dota 2"], games.Select(g => g.Name).Order());
     }
 
+    [Fact]
+    public void Last_use_comes_from_the_steam_accounts_on_this_pc()
+    {
+        using var temp = new TempDir();
+        var apps = temp.Create("steamapps");
+        foreach (var id in new[] { "730", "570", "400", "10" })
+        {
+            File.WriteAllText(Path.Combine(apps, $"appmanifest_{id}.acf"), Cs2Manifest.Replace("730", id));
+        }
+
+        void Account(string id, string content) => File.WriteAllText(Path.Combine(temp.Create("userdata", id, "config"), "localconfig.vdf"), content);
+        string Config(string games) => $"\"UserLocalConfigStore\" {{ \"Software\" {{ \"Valve\" {{ \"Steam\" {{ \"apps\" {{ {games} }} }} }} }} }}";
+        Account("1", Config("\"730\" { \"LastPlayed\" \"1700000000\" \"Playtime\" \"90\" } \"400\" { \"LastPlayed\" \"86400\" }"));
+        Account("2", Config("\"730\" { \"LastPlayed\" \"1750000000\" } \"570\" { \"LastPlayed\" \"1600000000\" } \"10\" { \"Playtime\" \"5\" }"));
+        Account("3", "\"UserLocalConfigStore\" { quebrado");
+        temp.Create("userdata", "4");
+
+        var used = SteamLibraryReader.ReadInstalledGames(temp.Path).ToDictionary(g => g.SourceId, g => g.LastUsed?.ToUnixTimeSeconds());
+
+        Assert.Equal(1750000000, used["730"]);
+        Assert.Equal(1600000000, used["570"]);
+        Assert.Null(used["400"]); // a Steam grava 86400 quando não sabe a data
+        Assert.Null(used["10"]);
+    }
+
     private static string Escape(string path) => path.Replace("\\", "\\\\");
 }

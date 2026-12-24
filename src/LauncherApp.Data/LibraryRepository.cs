@@ -17,7 +17,7 @@ public sealed record WebArtRecord(string Query, string Kind, string? Path, strin
 /// </summary>
 public sealed class LibraryRepository(string databasePath)
 {
-    public const int SchemaVersion = 7;
+    public const int SchemaVersion = 8;
 
     public static string DefaultPath => Path.Combine(LauncherApp.Core.AppPaths.DataDir, "library.db");
 
@@ -123,9 +123,44 @@ public sealed class LibraryRepository(string databasePath)
                 """, transaction: tx);
         }
 
+        if (version < 8)
+        {
+            // v8: último uso segundo a Steam, e o que o usuário tirou de Recentes.
+            db.Execute("""
+                ALTER TABLE apps ADD COLUMN last_used TEXT;
+                ALTER TABLE app_prefs ADD COLUMN recent_removed_at TEXT;
+                """, transaction: tx);
+        }
+
         db.Execute($"PRAGMA user_version = {SchemaVersion}", transaction: tx);
         tx.Commit();
     }
+
+    /// <summary>Se o arquivo pode ser lido, sem criá-lo nem mudá-lo. Um banco ocupado por outro programa não está danificado.</summary>
+    public LibraryHealth Check()
+    {
+        if (!File.Exists(databasePath) || new FileInfo(databasePath).Length == 0)
+        {
+            return LibraryHealth.Missing;
+        }
+
+        try
+        {
+            using var db = Open(timeout: 1);
+            return db.ExecuteScalar<string>("PRAGMA quick_check(1)") == "ok" ? LibraryHealth.Ok : LibraryHealth.Damaged;
+        }
+        catch (SqliteException ex) when (ex.SqliteErrorCode is SqliteCorrupt or SqliteNotADatabase)
+        {
+            return LibraryHealth.Damaged;
+        }
+        catch (SqliteException)
+        {
+            return LibraryHealth.Ok; // ocupado ou sem permissão: quem avisa é a abertura normal
+        }
+    }
+
+    private const int SqliteCorrupt = 11;
+    private const int SqliteNotADatabase = 26;
 
     private static void CreateV1(SqliteConnection db, SqliteTransaction tx)
     {
@@ -184,7 +219,7 @@ public sealed class LibraryRepository(string databasePath)
         return db.Query<Row>("""
                 SELECT a.*, p.favorite, p.hidden, p.custom_name, p.custom_icon, p.kind_override, p.launch_args,
                        p.run_as_admin, p.cover_path, p.play_seconds, p.last_played, p.web_icon,
-                       p.web_icon_by_user, p.icon_rules, p.cover_removed
+                       p.web_icon_by_user, p.icon_rules, p.cover_removed, p.recent_removed_at
                 FROM apps a LEFT JOIN app_prefs p ON p.app_key = a.key
                 ORDER BY a.name COLLATE NOCASE
                 """)
@@ -261,15 +296,16 @@ public sealed class LibraryRepository(string databasePath)
     {
             db.Execute("""
                 INSERT INTO apps (key, source, source_id, name, kind, publisher, version, install_path, exe_path, working_dir, launch_uri,
-                                  uninstall_cmd, origin_uri, icon_source, size_bytes, installed_at, first_seen_at, last_seen_at, missing)
+                                  uninstall_cmd, origin_uri, icon_source, size_bytes, installed_at, last_used, first_seen_at, last_seen_at, missing)
                 VALUES (@Key, @Source, @SourceId, @Name, @Kind, @Publisher, @Version, @InstallPath, @ExePath, @WorkingDirectory, @LaunchUri,
-                        @UninstallCommand, @OriginUri, @IconSource, @SizeBytes, @InstalledAt, @Stamp, @Stamp, 0)
+                        @UninstallCommand, @OriginUri, @IconSource, @SizeBytes, @InstalledAt, @LastUsed, @Stamp, @Stamp, 0)
                 ON CONFLICT(key) DO UPDATE SET
                     name = excluded.name, kind = excluded.kind, publisher = excluded.publisher, version = excluded.version,
                     install_path = excluded.install_path, exe_path = excluded.exe_path, working_dir = excluded.working_dir, launch_uri = excluded.launch_uri,
                     uninstall_cmd = excluded.uninstall_cmd, origin_uri = excluded.origin_uri,
                     icon_path = CASE WHEN excluded.icon_source IS apps.icon_source THEN apps.icon_path ELSE NULL END,
                     icon_source = excluded.icon_source, size_bytes = excluded.size_bytes, installed_at = excluded.installed_at,
+                    last_used = COALESCE(excluded.last_used, apps.last_used),
                     last_seen_at = excluded.last_seen_at, missing = 0
                 """,
                 new
@@ -290,6 +326,7 @@ public sealed class LibraryRepository(string databasePath)
                     e.IconSource,
                     e.SizeBytes,
                     InstalledAt = e.InstalledAt?.ToString("O", CultureInfo.InvariantCulture),
+                    LastUsed = e.LastUsed?.ToString("O", CultureInfo.InvariantCulture),
                     Stamp = stamp,
                 },
                 tx);
@@ -582,6 +619,9 @@ public sealed class LibraryRepository(string databasePath)
 
     public void SetFavorite(string key, bool favorite) => UpsertPref(key, "favorite", favorite ? 1 : 0);
 
+    /// <summary>Tira o item de Recentes até ser usado de novo; null devolve.</summary>
+    public void SetRemovedFromRecents(string key, DateTimeOffset? at) => UpsertPref(key, "recent_removed_at", at is { } time ? Stamp(time) : null);
+
     public void SetHidden(string key, bool hidden) => UpsertPref(key, "hidden", hidden ? 1 : 0);
 
     private void UpsertPref(string key, string column, object? value)
@@ -592,9 +632,9 @@ public sealed class LibraryRepository(string databasePath)
             new { Key = key, Value = value });
     }
 
-    private SqliteConnection Open()
+    private SqliteConnection Open(int timeout = 30)
     {
-        var connection = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = databasePath, Pooling = false }.ToString());
+        var connection = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = databasePath, Pooling = false, DefaultTimeout = timeout }.ToString());
         connection.Open();
         return connection;
     }
@@ -619,6 +659,7 @@ public sealed class LibraryRepository(string databasePath)
             IconPath = r.icon_path,
             SizeBytes = r.size_bytes,
             InstalledAt = r.installed_at is null ? null : DateTimeOffset.Parse(r.installed_at, CultureInfo.InvariantCulture),
+            LastUsed = r.last_used is null ? null : Time(r.last_used),
         },
         Missing = r.missing != 0,
         Favorite = r.favorite == 1,
@@ -634,7 +675,8 @@ public sealed class LibraryRepository(string databasePath)
         CoverRemovedByUser = r.cover_removed == 1,
         RunAsAdmin = r.run_as_admin == 1,
         PlayTime = TimeSpan.FromSeconds(r.play_seconds ?? 0),
-        LastPlayed = r.last_played is null ? null : DateTimeOffset.Parse(r.last_played, CultureInfo.InvariantCulture),
+        LastPlayed = new[] { r.last_played, r.last_used }.OfType<string>().Select(t => (DateTimeOffset?)Time(t)).Max(),
+        RemovedFromRecentsAt = r.recent_removed_at is null ? null : Time(r.recent_removed_at),
     };
 
     // Linha como o SQLite devolve; nomes iguais às colunas para o Dapper mapear sozinho.
@@ -658,6 +700,7 @@ public sealed class LibraryRepository(string databasePath)
         public string? icon_path { get; set; }
         public long? size_bytes { get; set; }
         public string? installed_at { get; set; }
+        public string? last_used { get; set; }
         public long missing { get; set; }
         public long? favorite { get; set; }
         public long? hidden { get; set; }
@@ -671,6 +714,7 @@ public sealed class LibraryRepository(string databasePath)
         public long? cover_removed { get; set; }
         public long? play_seconds { get; set; }
         public string? last_played { get; set; }
+        public string? recent_removed_at { get; set; }
         public string? kind_override { get; set; }
         public string? launch_args { get; set; }
     }

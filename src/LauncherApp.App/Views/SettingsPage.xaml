@@ -94,6 +94,14 @@
                 Foreground="{DynamicResource Theme.Ink}"
                 Unchecked="OnSystemOption" />
 
+            <CheckBox
+                x:Name="ShowRecents"
+                Margin="0,8,0,0"
+                Checked="OnSystemOption"
+                Content="{DynamicResource Settings_ShowRecents}"
+                Foreground="{DynamicResource Theme.Ink}"
+                Unchecked="OnSystemOption" />
+
             <!--  Capas  -->
             <TextBlock Style="{StaticResource SectionTitle}" Text="{DynamicResource Settings_Covers}" />
             <TextBlock Style="{StaticResource Hint}" Text="{DynamicResource Settings_CoversHint}" />

@@ -64,6 +64,7 @@
                 <Button
                     Command="{Binding OpenCommand}"
                     Content="{Binding Selected.LaunchLabel}"
+                    IsEnabled="{Binding Selected.CanOpen}"
                     Style="{StaticResource HeroPrimaryButton}"
                     Tag="Play24" />
                 <Button
@@ -465,6 +466,7 @@
                                 Margin="0,14,0,16"
                                 Command="{Binding OpenCommand}"
                                 Content="{Binding Selected.LaunchLabel}"
+                                IsEnabled="{Binding Selected.CanOpen}"
                                 Style="{StaticResource HeroPrimaryButton}"
                                 Tag="Play24" />
                             <DockPanel Margin="0,4">

@@ -106,6 +106,6 @@ public class RegistryRulesTests
     [InlineData("Manual", @"C:\Program Files\X\manual.pdf", false)]
     public void Filters_start_menu_shortcuts(string name, string target, bool kept)
     {
-        Assert.Equal(kept, ShortcutMapper.Map(name, target, @"C:\Windows") is not null);
+        Assert.Equal(kept, ShortcutMapper.Map(name, new ShortcutInfo(target), @"C:\Windows") is not null);
     }
 }

@@ -52,6 +52,12 @@ Para contar o tempo dos jogos abertos por fora, o app olha a cada 10 segundos o 
 partidas dos jogos da biblioteca. Isso pode ser desligado em Configurações, em "Contar também o tempo dos jogos abertos fora
 do LauncherAPP".
 
+Para mostrar o último uso dos jogos, o app lê no computador os arquivos `localconfig.vdf` da Steam, de todas as contas que já
+entraram nela aqui, e guarda só a data mais nova de cada jogo instalado.
+
+A lista do clique direito na barra de tarefas é guardada pelo Windows, com os nomes dos recentes e dos favoritos. Desligar
+"Mostrar os usados recentemente" tira os recentes dela.
+
 A chave do SteamGridDB é guardada em `settings.json` protegida pelo Windows: só a sua conta, neste computador, consegue
 lê-la. Outros programas abertos na sua conta também conseguiriam. Até a versão 1.4 ela ficava em texto comum; a 1.5 a
 protege na primeira abertura.
@@ -59,3 +65,6 @@ protege na primeira abertura.
 O **backup** é um arquivo `.zip` salvo onde você escolher, com a biblioteca, as preferências e as imagens em uso. Ele não é
 criptografado e mostra os programas que você tem e as pastas deles, mas não leva a chave do SteamGridDB. Antes de restaurar
 um backup, o app guarda a biblioteca atual na subpasta `backups`.
+
+O app também faz sozinho um backup por dia nessa subpasta, sem as imagens. Ficam os 7 mais novos e um por semana das 4
+semanas anteriores.

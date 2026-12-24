@@ -5,6 +5,7 @@ using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Interop;
+using LauncherApp.Core.Actions;
 using LauncherApp.Core.Text;
 using LauncherApp.Core.Updates;
 using Microsoft.Win32;
@@ -75,10 +76,7 @@ public sealed class TrayIcon : IDisposable
         menu.Items.Clear();
         menu.Items.Add(LocalizationService.Get("Tray_Show"), null, (_, _) => _show());
 
-        var recent = LibraryStore.Instance.Items.Where(i => i.Item.LastPlayed is not null)
-            .OrderByDescending(i => i.Item.LastPlayed)
-            .Take(5)
-            .ToList();
+        var recent = LibraryStore.Instance.Recent(5);
         if (recent.Count > 0)
         {
             menu.Items.Add(new System.Windows.Forms.ToolStripSeparator());
@@ -222,8 +220,11 @@ public sealed class SingleInstance : IDisposable
         _showEvent = showEvent;
     }
 
-    /// <summary>Null quando já existe outra instância (ela foi avisada para aparecer).</summary>
-    public static SingleInstance? TryStart()
+    /// <summary>Pedidos de atalhos para a cópia que já está aberta.</summary>
+    public static OpenRequests Requests { get; } = new(Core.AppPaths.DataDir);
+
+    /// <summary>Null quando já existe outra instância: ela foi avisada para aparecer ou para abrir <paramref name="openKey"/>.</summary>
+    public static SingleInstance? TryStart(string? openKey = null)
     {
         // Com outra pasta de dados (testes de tela) é outra biblioteca: não conta como o app já aberto.
         var suffix = Core.AppPaths.IsCustom ? ".Custom" : "";
@@ -231,6 +232,13 @@ public sealed class SingleInstance : IDisposable
         var showEvent = new EventWaitHandle(false, EventResetMode.AutoReset, EventName + suffix);
         if (!first)
         {
+            if (openKey is not null)
+            {
+                Requests.Add(openKey, DateTimeOffset.Now);
+            }
+
+            // O clique foi nesta cópia: sem ceder a vez, a janela da outra e o jogo abririam atrás das demais.
+            AllowSetForegroundWindow(AnyProcess);
             showEvent.Set();
             showEvent.Dispose();
             mutex.Dispose();
@@ -250,6 +258,14 @@ public sealed class SingleInstance : IDisposable
         _showEvent.Dispose();
         _mutex.Dispose();
     }
+
+    private const uint AnyProcess = uint.MaxValue;
+
+#pragma warning disable SYSLIB1054
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool AllowSetForegroundWindow(uint processId);
+#pragma warning restore SYSLIB1054
 }
 
 /// <summary>Resultado da consulta: uma versão nova, nenhuma (Update null) ou não deu para saber (Failed).</summary>

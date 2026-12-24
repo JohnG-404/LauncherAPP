@@ -194,7 +194,9 @@ public class RepositoryTests
             db.Open();
             using var cmd = db.CreateCommand();
             cmd.CommandText = """
+                ALTER TABLE apps DROP COLUMN last_used;
                 ALTER TABLE apps DROP COLUMN working_dir;
+                ALTER TABLE app_prefs DROP COLUMN recent_removed_at;
                 ALTER TABLE app_prefs DROP COLUMN run_as_admin;
                 ALTER TABLE app_prefs DROP COLUMN cover_path;
                 ALTER TABLE app_prefs DROP COLUMN play_seconds;
@@ -304,8 +306,8 @@ public class RepositoryTests
         Assert.Single(repo.GetAll());
     }
 
-    /// <summary>Tira o que a v4 e a v5 acrescentaram.</summary>
-    private const string V3 = "ALTER TABLE apps DROP COLUMN working_dir; ALTER TABLE app_prefs DROP COLUMN web_icon_by_user; ALTER TABLE app_prefs DROP COLUMN icon_rules; ALTER TABLE app_prefs DROP COLUMN cover_removed; ";
+    /// <summary>Tira o que a v4, a v5 e a v8 acrescentaram.</summary>
+    private const string V3 = "ALTER TABLE apps DROP COLUMN last_used; ALTER TABLE app_prefs DROP COLUMN recent_removed_at; ALTER TABLE apps DROP COLUMN working_dir; ALTER TABLE app_prefs DROP COLUMN web_icon_by_user; ALTER TABLE app_prefs DROP COLUMN icon_rules; ALTER TABLE app_prefs DROP COLUMN cover_removed; ";
 
     [Fact]
     public void Upgrade_to_v4_rechecks_icons_but_keeps_the_current_one()
