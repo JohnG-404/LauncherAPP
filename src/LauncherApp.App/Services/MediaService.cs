@@ -66,10 +66,17 @@ public sealed class MediaService
     private string? _following;
     private bool _checking;
     private bool _checkAgain;
+    private readonly SemaphoreSlim _control = new(1);
 
     private MediaService()
     {
-        _followTimer.Tick += async (_, _) => await FollowDesktopAsync();
+        _followTimer.Tick += async (_, _) =>
+        {
+            if (!_awayForGame && _runningGames.Count == 0) // perguntar abre um programa: durante o jogo, não
+            {
+                await FollowDesktopAsync();
+            }
+        };
         _configSaved.Tick += async (_, _) =>
         {
             _configSaved.Stop();
@@ -295,8 +302,15 @@ public sealed class MediaService
 
         var wanted = Appearance.Wallpaper.Monitor;
         var monitor = monitors.FirstOrDefault(m => m.Monitor == wanted) ?? monitors.FirstOrDefault();
-        var output = await RunControlAsync(monitor is null ? "getWallpaper" : $"getWallpaper -monitor {monitor.Index}");
-        var file = output?.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).FirstOrDefault()?.Trim('"');
+        var command = monitor is null ? "getWallpaper" : $"getWallpaper -monitor {monitor.Index}";
+        var file = WallpaperLibrary.ParseCurrentWallpaper(await RunControlAsync(command));
+        if (file is null && await Task.Run(() => WallpaperEngine.FindOpen(dir)) is not null)
+        {
+            // No meio de uma troca ele não diz nada, e o guardado pode ser de outro item da playlist.
+            await Task.Delay(TimeSpan.FromSeconds(1.2));
+            file = WallpaperLibrary.ParseCurrentWallpaper(await RunControlAsync(command));
+        }
+
         return WallpaperLibrary.ProjectFolder(file) ?? monitor?.Folder;
     }
 
@@ -446,49 +460,18 @@ public sealed class MediaService
         }
     }
 
+    /// <summary>Um comando por vez, na ordem: o "play" não pode passar na frente do "pause".</summary>
     private async Task<string?> RunControlAsync(string command)
     {
-        var dir = await InstallAsync();
-        var name = new[] { "wallpaper64", "wallpaper32" }.FirstOrDefault(IsRunning);
-        var exe = dir is null || name is null ? null : Path.Combine(dir, name + ".exe");
-        if (exe is null || !File.Exists(exe))
-        {
-            return null; // a linha de comando só funciona com o Wallpaper Engine aberto
-        }
-
+        await _control.WaitAsync();
         try
         {
-            using var process = Process.Start(new ProcessStartInfo(exe, $"-control {command}")
-            {
-                UseShellExecute = false,
-                RedirectStandardOutput = true,
-                CreateNoWindow = true,
-            });
-            if (process is null)
-            {
-                return null;
-            }
-
-            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
-            var output = await process.StandardOutput.ReadToEndAsync(timeout.Token);
-            await process.WaitForExitAsync(timeout.Token);
-            return output;
+            return await InstallAsync() is { } dir ? await Task.Run(() => WallpaperEngine.Control(dir, command)) : null;
         }
-        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException or OperationCanceledException or IOException)
+        finally
         {
-            return null;
+            _control.Release();
         }
-    }
-
-    private static bool IsRunning(string name)
-    {
-        var found = Process.GetProcessesByName(name);
-        foreach (var process in found)
-        {
-            process.Dispose();
-        }
-
-        return found.Length > 0;
     }
 
     /// <summary>Lê a arte em resolução total (cenas) e as cores do papel de parede fora da tela, e reaplica o tema.</summary>

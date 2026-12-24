@@ -350,6 +350,7 @@ public static class ItemActions
             (LocalizationService.Get("Prop_Arguments"), item.Item.LaunchArgs),
             (LocalizationService.Get("Prop_PlayTime"), item.Item.PlayTime > TimeSpan.Zero ? AppItemViewModel.FormatDuration(item.Item.PlayTime) : null),
             (LocalizationService.Get("Prop_LastPlayed"), item.Item.LastPlayed?.LocalDateTime.ToString("g")),
+            (LocalizationService.Get("Col_Fps"), item.FpsText is { } fps ? $"{fps}. {item.FpsWhen}" : null),
             (LocalizationService.Get("Status_Menu"), item.IsGame && item.Item.Status is not null ? item.StatusText : null),
             (LocalizationService.Get("Review_Rating"), item.IsGame && item.Item.Rating is not null ? item.RatingText : null),
             (LocalizationService.Get("Review_Notes"), item.Notes),

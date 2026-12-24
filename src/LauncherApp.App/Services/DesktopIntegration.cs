@@ -8,7 +8,6 @@ using System.Windows.Interop;
 using LauncherApp.Core.Actions;
 using LauncherApp.Core.Text;
 using LauncherApp.Core.Updates;
-using Microsoft.Win32;
 
 namespace LauncherApp.App.Services;
 
@@ -175,33 +174,6 @@ public sealed class GlobalHotkey : IDisposable
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool UnregisterHotKey(IntPtr hwnd, int id);
 #pragma warning restore SYSLIB1054
-}
-
-/// <summary>"Iniciar com o Windows": uma entrada em HKCU\...\Run que abre o app direto na bandeja.</summary>
-public static class StartupRegistration
-{
-    private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
-    private const string Name = "LauncherAPP";
-    public const string TrayArgument = "--tray";
-
-    public static bool IsEnabled()
-    {
-        using var key = Registry.CurrentUser.OpenSubKey(RunKey);
-        return key?.GetValue(Name) is string;
-    }
-
-    public static void Set(bool enabled)
-    {
-        using var key = Registry.CurrentUser.CreateSubKey(RunKey);
-        if (enabled && Environment.ProcessPath is { } exe)
-        {
-            key.SetValue(Name, $"\"{exe}\" {TrayArgument}");
-        }
-        else
-        {
-            key.DeleteValue(Name, throwOnMissingValue: false);
-        }
-    }
 }
 
 /// <summary>Uma instância só: abrir de novo (ou pelo atalho da área de trabalho) traz a janela que já está aberta.</summary>

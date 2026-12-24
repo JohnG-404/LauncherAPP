@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace LauncherApp.Detection.Wallpapers;
 
@@ -35,7 +36,7 @@ public sealed record WallpaperProject(
 /// Lê os papéis de parede instalados: Oficina em &lt;biblioteca&gt;\steamapps\workshop\content\431960\&lt;id&gt;
 /// e projetos em &lt;Wallpaper Engine&gt;\projects\myprojects. Cada pasta tem um project.json.
 /// </summary>
-public static class WallpaperLibrary
+public static partial class WallpaperLibrary
 {
     public const string AppId = "431960";
 
@@ -127,22 +128,17 @@ public static class WallpaperLibrary
     }
 
     /// <summary>
-    /// Interpreta a saída de "wallpaper64.exe -control getWallpaper": o caminho do arquivo do papel de parede atual.
-    /// Devolve a pasta do projeto (a que tem o project.json).
+    /// O arquivo que "wallpaper64.exe -control getWallpaper" respondeu: o primeiro caminho completo no console, sem os comandos
+    /// de tela e o título da janela que vêm misturados.
     /// </summary>
-    public static string? ParseCurrentWallpaper(string? output)
-    {
-        var line = output?.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).FirstOrDefault();
-        if (string.IsNullOrWhiteSpace(line))
-        {
-            return null;
-        }
+    public static string? ParseCurrentWallpaper(string? output) =>
+        output is not null && FullPath().Match(ScreenCommands().Replace(output, "")) is { Success: true } path ? path.Value.TrimEnd() : null;
 
-        line = line.Trim('"');
-        var cut = line.LastIndexOfAny(['\\', '/']);
-        var lastPart = line[(cut + 1)..];
-        return lastPart.Contains('.', StringComparison.Ordinal) && cut > 0 ? line[..cut] : line;
-    }
+    [GeneratedRegex(@"\x1B\][^\x07\x1B]*(?:\x07|\x1B\\)|\x1B\[[0-?]*[ -/]*[@-~]|\x1B[@-Z\\^_=>]")]
+    private static partial Regex ScreenCommands();
+
+    [GeneratedRegex(@"[A-Za-z]:[\\/][^\x00-\x1F""<>|?*]+")]
+    private static partial Regex FullPath();
 
     /// <summary>A pasta com o project.json de um arquivo de papel de parede, que pode estar numa subpasta. Null se não for um projeto.</summary>
     public static string? ProjectFolder(string? file)

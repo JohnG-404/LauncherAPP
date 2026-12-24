@@ -224,6 +224,12 @@
     <sys:String x:Key="Shelf_Recent">Recently used</sys:String>
     <sys:String x:Key="Play_Time">{0} played</sys:String>
     <sys:String x:Key="Play_Last">Last played on {0}</sys:String>
+    <sys:String x:Key="Col_Fps">FPS</sys:String>
+    <sys:String x:Key="Fps_Hero">{0} FPS</sys:String>
+    <sys:String x:Key="Fps_HeroLow">{0} FPS (1% low {1})</sys:String>
+    <sys:String x:Key="Fps_Value">{0}</sys:String>
+    <sys:String x:Key="Fps_ValueLow">{0} (1% low {1})</sys:String>
+    <sys:String x:Key="Fps_When">Last session measured by Otimizador, on {0}</sys:String>
     <sys:String x:Key="Prop_PlayTime">Play time</sys:String>
     <sys:String x:Key="Prop_LastPlayed">Last played</sys:String>
     <sys:String x:Key="Prop_RunAsAdmin">As administrator</sys:String>

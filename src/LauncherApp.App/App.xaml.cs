@@ -4,6 +4,7 @@ using System.Windows;
 using LauncherApp.App.Services;
 using LauncherApp.Core.Actions;
 using LauncherApp.Data;
+using LauncherApp.Detection.Windows;
 
 namespace LauncherApp.App;
 

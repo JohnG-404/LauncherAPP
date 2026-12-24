@@ -63,6 +63,9 @@ biblioteca; o que não está nela é ignorado. Nada é escrito nesse registro.
 Para calcular o tamanho dos itens que não o informam, o app lê os nomes e os tamanhos dos arquivos na pasta deles, sem abrir
 nenhum arquivo.
 
+Para mostrar o FPS medido de cada jogo, o app lê o arquivo `partidas.json` do Otimizador, se esse programa estiver instalado, e
+usa só o jogo, a data e o FPS de cada partida. Ele não altera nem guarda uma cópia desse arquivo.
+
 A página Abertos lê os programas em execução na sua conta, com a memória e as janelas de cada um, só enquanto está na tela.
 Nada disso é guardado.
 

@@ -8,6 +8,7 @@ using LauncherApp.App.ViewModels;
 using LauncherApp.Core.Library;
 using LauncherApp.Core.Models;
 using LauncherApp.Data;
+using LauncherApp.Detection.Windows;
 using Wpf.Ui.Controls;
 using TextBlock = System.Windows.Controls.TextBlock;
 
@@ -17,7 +18,7 @@ namespace LauncherApp.App.Views;
 public partial class SettingsPage : Page
 {
     private readonly LibraryStore _store = LibraryStore.Instance;
-    private readonly bool _ready;
+    private bool _ready;
 
     public SettingsPage()
     {
@@ -52,6 +53,21 @@ public partial class SettingsPage : Page
         LocalizationService.LanguageChanged += (_, _) => Refresh();
         Refresh();
         _ready = true;
+
+        // O Gerenciador de Tarefas ou outro programa pode ter ligado ou desligado com o app aberto.
+        IsVisibleChanged += (_, _) => ShowStartup();
+        Application.Current.Activated += (_, _) => ShowStartup();
+    }
+
+    /// <summary>Marca "Iniciar com o Windows" como está no Windows agora, sem gravar nada.</summary>
+    private void ShowStartup()
+    {
+        if (IsVisible)
+        {
+            _ready = false;
+            StartWithWindows.IsChecked = StartupRegistration.IsEnabled();
+            _ready = true;
+        }
     }
 
     private static string DataFolder => Path.GetDirectoryName(LibraryRepository.DefaultPath)!;
@@ -196,6 +212,8 @@ public partial class SettingsPage : Page
             {
                 _store.ShowError(LocalizationService.Format("Status_Error", ex.Message));
             }
+
+            ShowStartup();
         }
 
         App.Settings.Save(App.Settings.Current with

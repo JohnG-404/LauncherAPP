@@ -193,6 +193,7 @@ public sealed class AppItemViewModel(LibraryItem item, ArtStamp art = default) :
     public string HeroSubtitle => string.Join(", ", new[] { Publisher, SourceLabel }.Where(s => !string.IsNullOrWhiteSpace(s)))
         + (Item.SizeBytes is null ? "" : ". " + LocalizationService.Get("Col_Size") + " " + SizeText)
         + (PlayTimeText is null ? "" : ". " + PlayTimeText)
+        + (Fps is null ? "" : ". " + FpsOf("Fps_Hero", "Fps_HeroLow"))
         + (ReviewText is null ? "" : ". " + ReviewText);
 
     /// <summary>"Zerado, nota 4 de 5"; null quando o usuário não disse nada do jogo.</summary>
@@ -405,6 +406,29 @@ public sealed class AppItemViewModel(LibraryItem item, ArtStamp art = default) :
 
     public string? LastPlayedText => Item.LastPlayed is { } last ? LocalizationService.Format("Play_Last", last.LocalDateTime.ToShortDateString()) : null;
 
+    private MeasuredPlay? Fps => MeasuredFps.Instance.Latest(Item);
+
+    /// <summary>"142 (1% low 98)", da última partida medida pelo Otimizador; null sem nenhuma.</summary>
+    public string? FpsText => FpsOf("Fps_Value", "Fps_ValueLow");
+
+    /// <summary>De quando é a medida e quem mediu.</summary>
+    public string? FpsWhen => Fps is { } play ? LocalizationService.Format("Fps_When", play.StartedAt.LocalDateTime.ToShortDateString()) : null;
+
+    private string? FpsOf(string key, string keyWithLow) => Fps switch
+    {
+        null => null,
+        { OnePercentLow: { } low } play => LocalizationService.Format(keyWithLow, Math.Round(play.AverageFps), Math.Round(low)),
+        { } play => LocalizationService.Format(key, Math.Round(play.AverageFps)),
+    };
+
+    /// <summary>O Otimizador mediu outra partida.</summary>
+    public void RefreshFps()
+    {
+        OnPropertyChanged(nameof(FpsText));
+        OnPropertyChanged(nameof(FpsWhen));
+        OnPropertyChanged(nameof(HeroSubtitle));
+    }
+
     /// <summary>"Steam, usado em 12/03/2026", na tela de espaço.</summary>
     public string UseText => string.Join(", ", new[]
     {
@@ -424,7 +448,7 @@ public sealed class AppItemViewModel(LibraryItem item, ArtStamp art = default) :
     /// <summary>Textos que dependem do idioma.</summary>
     public void RefreshTexts()
     {
-        foreach (var name in new[] { nameof(SourceLabel), nameof(KindLabel), nameof(LaunchLabel), nameof(OriginLabel), nameof(FavoriteLabel), nameof(HeroSubtitle), nameof(OriginName), nameof(PlayTimeText), nameof(LastPlayedText), nameof(UseText), nameof(StatusText), nameof(RatingText) })
+        foreach (var name in new[] { nameof(SourceLabel), nameof(KindLabel), nameof(LaunchLabel), nameof(OriginLabel), nameof(FavoriteLabel), nameof(HeroSubtitle), nameof(OriginName), nameof(PlayTimeText), nameof(LastPlayedText), nameof(UseText), nameof(StatusText), nameof(RatingText), nameof(FpsText), nameof(FpsWhen) })
         {
             OnPropertyChanged(name);
         }
