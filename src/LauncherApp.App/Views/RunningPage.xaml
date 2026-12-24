@@ -93,7 +93,15 @@
             Background="{DynamicResource Theme.ShelvesBg}">
             <views:MediaLayer Slot="Background" />
             <Border Background="{DynamicResource Theme.TextureBrush}" />
-            <DockPanel Margin="28,14,0,0">
+            <!--  Dentro de um painel: o texto não pode ficar solto sobre um papel de parede ou uma imagem do usuário  -->
+            <Border
+                Margin="28,18,28,24"
+                Padding="18,14,0,0"
+                Background="{DynamicResource Theme.PanelBg}"
+                BorderBrush="{DynamicResource Theme.PanelBorder}"
+                BorderThickness="1"
+                CornerRadius="{DynamicResource Theme.Radius}">
+            <DockPanel>
                 <TextBlock
                     x:Name="RunningSummary"
                     Margin="0,0,28,8"
@@ -114,7 +122,7 @@
                         <ItemsControl.Template>
                             <ControlTemplate TargetType="ItemsControl">
                                 <ScrollViewer CanContentScroll="True" VerticalScrollBarVisibility="Auto">
-                                    <ItemsPresenter Margin="0,0,28,24" />
+                                    <ItemsPresenter Margin="0,0,18,14" />
                                 </ScrollViewer>
                             </ControlTemplate>
                         </ItemsControl.Template>
@@ -136,6 +144,7 @@
                         Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}}" />
                 </Grid>
             </DockPanel>
+            </Border>
         </Grid>
     </Grid>
 </Page>
