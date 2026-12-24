@@ -235,23 +235,8 @@ public static class ThemeManager
         }
 
         // Tema do Wallpaper Engine: paleta tirada do papel de parede, com as mesmas sobreposições dos outros temas.
-        var overrides = OverridesFor(themeId, appearance);
         var look = WallpaperLook(appearance.Wallpaper);
-        var basePalette = WallpaperTheme.Palette(WallpaperColors, CustomWallpaperAccent(appearance), look.Glass, look.Light, look.Style);
-        var palette = new Dictionary<string, string>(ThemeTokens.Resolve(basePalette, overrides));
-        if (!overrides.ContainsKey("DropdownBg"))
-        {
-            // Listas abrem numa janela à parte, sem o papel de parede atrás: ficam opacas.
-            palette["DropdownBg"] = palette["MenuBg"];
-        }
-
-        if (look.Style != ThemeCatalog.Wallpaper && !overrides.ContainsKey("ShelvesBg") && !overrides.ContainsKey("Bg"))
-        {
-            // Nesses desenhos o nome do item fica solto na estante, e não dentro de um painel.
-            palette["ShelvesBg"] = WallpaperTheme.ShelfVeil(WallpaperColors, look.Light, look.Glass);
-        }
-
-        return palette;
+        return WallpaperTheme.Resolve(WallpaperColors, CustomWallpaperAccent(appearance), look.Glass, look.Light, look.Style, OverridesFor(themeId, appearance));
     }
 
     /// <summary>O dicionário pronto de um tema com as escolhas do usuário.</summary>
@@ -285,7 +270,20 @@ public static class ThemeManager
         if (look is not null)
         {
             built["Theme.StageArtOpacity"] = 0.25; // no Palco a arte do item quase some, para o papel de parede aparecer
+            if (look.Light)
+            {
+                built["Theme.ScreenBg"] = Brush(palette["MenuBg"]);
+            }
+            else if (look.Style == ThemeCatalog.Caderno)
+            {
+                built["Theme.ShelfTitleBgInset"] = new Thickness(0, 4, 0, 2); // letra escura em estante escura: o marca-texto cobre a palavra toda
+            }
         }
+
+        // Personalizar e Configurações têm texto solto na página, que não pode ficar direto sobre a imagem.
+        built["Theme.PageBg"] = look is not null && !overrides.ContainsKey("Bg")
+            ? Brush(WallpaperTheme.ShelfVeil(WallpaperColors, look.Light, Math.Max(0.8, look.Glass)))
+            : built["Theme.Bg"];
 
         built["Theme.AccentColor"] = ToColor(palette["Accent"]);
 

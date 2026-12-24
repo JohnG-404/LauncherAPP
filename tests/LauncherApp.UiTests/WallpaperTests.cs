@@ -113,9 +113,39 @@ public class WallpaperTests
             app.Until(() => Card(app, "Aurora") is not null, "a Biblioteca no estilo " + style);
             app.Until(() => tone == "Light" ? RailBrightness(app) > 150 : RailBrightness(app) < 110, $"os painéis {tone} no estilo {style}");
             AppSession.Shot($"we-estilo-{style}-{tone}");
+            foreach (var filter in new[] { "Jogos", "Aplicativos" })
+            {
+                var chip = app.Main.FindFirstDescendant(c => c.ByName(filter).And(c.ByControlType(ControlType.RadioButton)));
+                Readable(chip!.BoundingRectangle, 4.5, $"o filtro {filter} no estilo {style} {tone}");
+            }
+
+            // Só a metade de cima: foi ali que o título saiu do marca-texto do Caderno.
+            var title = app.Main.FindAllDescendants(c => c.ByControlType(ControlType.Text))
+                .First(t => t.Name.EndsWith("Jogos", StringComparison.Ordinal) && t.BoundingRectangle.Top > app.Find("HeroTitle").BoundingRectangle.Bottom).BoundingRectangle;
+            Readable(new Rectangle(title.X, title.Y, title.Width, title.Height / 2), 3, $"o título da estante no estilo {style} {tone}");
+            if (style == ThemeCatalog.Terminal)
+            {
+                var card = Card(app, "Bússola")!.BoundingRectangle;
+                Readable(new Rectangle(card.X + 20, card.Y + (card.Height / 4), card.Width - 40, card.Height / 3), 3, $"as iniciais da capa no estilo {style} {tone}");
+            }
+
             app.CloseApp();
             Assert.Equal(AppSession.NoCrash, app.CrashLog());
         }
+    }
+
+    /// <summary>A cor mais comum da área é o fundo; a letra é o que mais se destaca dele. Mede a tela de verdade, com o que houver atrás.</summary>
+    private static void Readable(Rectangle area, double min, string what)
+    {
+        area.Inflate(-2, -2); // sem a borda
+        using var shot = Capture.Rectangle(area);
+        var pixels = Enumerable.Range(0, shot.Bitmap.Width)
+            .SelectMany(x => Enumerable.Range(0, shot.Bitmap.Height).Select(y => shot.Bitmap.GetPixel(x, y)))
+            .Select(p => ThemeColors.ToHex(p.R, p.G, p.B)).ToList();
+        var back = pixels.GroupBy(p => p[1] + "" + p[3] + p[5]).MaxBy(g => g.Count())!.First();
+        var ranked = pixels.Select(p => ThemeColors.Contrast(p, back)).OrderDescending().ToList();
+        var contrast = ranked[ranked.Count / 100]; // 1% dos pontos: um ponto perdido não conta como letra
+        Assert.True(contrast >= min, $"Quase não dá para ler {what}: contraste {contrast:F1} sobre {back}");
     }
 
     private static void SetDesktop(AppSession app, params string[] folders)
