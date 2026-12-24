@@ -38,7 +38,8 @@ public static partial class UninstallEntryMapper
             Source = publisher?.Contains("Adobe", StringComparison.OrdinalIgnoreCase) == true ? AppSource.Adobe : AppSource.Registry,
             SourceId = record.KeyName,
             Name = name,
-            Kind = AppKind.App,
+            // O pacote do Microsoft 365 não abre nada: quem abre são o Word, o Excel e os outros, cada um com o seu atalho.
+            Kind = uninstall?.Contains("officeclicktorun.exe", StringComparison.OrdinalIgnoreCase) == true ? AppKind.Component : AppKind.App,
             Publisher = publisher?.Replace('\\', ' '), // o Chrome grava "Google\Chrome" nos sites instalados por ele
             Version = record.String("DisplayVersion"),
             InstallPath = installPath ?? (exe is not null ? PathText.Directory(exe) : null),

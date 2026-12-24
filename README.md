@@ -136,6 +136,7 @@ como `v1.3.4`. Só a tag publica uma release, com o instalador completo, o de at
 - [Privacidade](docs/privacidade.md)
 - [Code signing policy (assinatura de código)](docs/assinatura.md)
 - [WinGet](docs/winget.md)
+- [Notas da versão 1.9.1](docs/notas/v1.9.1.md)
 - [Notas da versão 1.9.0](docs/notas/v1.9.0.md)
 - [Notas da versão 1.8.1](docs/notas/v1.8.1.md)
 - [Notas da versão 1.8.0](docs/notas/v1.8.0.md)

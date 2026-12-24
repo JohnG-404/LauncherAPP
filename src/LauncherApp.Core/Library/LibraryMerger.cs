@@ -52,7 +52,7 @@ public static partial class LibraryMerger
                 continue;
             }
 
-            var dir = PathText.Normalize(entry.InstallPath);
+            var dir = IsOfficeProgram(entry) ? null : PathText.Normalize(entry.InstallPath);
             var exe = PathText.Normalize(entry.ExePath);
             var name = NormalizeName(entry.Name);
             var baseName = BaseName(entry.Name);
@@ -126,10 +126,17 @@ public static partial class LibraryMerger
         return name.Length >= 4 ? name : null;
     }
 
+    /// <summary>
+    /// Word, Excel e os outros programas do Office. Todos ficam na mesma pasta, dentro da do pacote, e mesmo assim são
+    /// programas diferentes: a pasta não serve para dizer que um é repetição do outro.
+    /// </summary>
+    private static bool IsOfficeProgram(AppEntry entry) =>
+        entry.Source == AppSource.StartMenu && PathText.Normalize(entry.ExePath) is { } exe && OfficeProgram().IsMatch(exe);
+
     private static AppEntry Enrich(AppEntry kept, AppEntry duplicate)
     {
         var icon = kept.IconSource ?? duplicate.IconSource ?? duplicate.ExePath;
-        if (kept.ExePath is not null || kept.LaunchUri is not null)
+        if (kept.ExePath is not null || kept.LaunchUri is not null || kept.Kind == AppKind.Component)
         {
             return kept with { IconSource = icon };
         }
@@ -166,7 +173,7 @@ public static partial class LibraryMerger
         }
 
         // Um atalho do Menu Iniciar que aponta para dentro da pasta de algo já listado é o mesmo programa.
-        if (exe is not null && entry.Source == AppSource.StartMenu)
+        if (exe is not null && entry.Source == AppSource.StartMenu && !IsOfficeProgram(entry))
         {
             foreach (var (c, index) in claimedDirs)
             {
@@ -216,6 +223,9 @@ public static partial class LibraryMerger
 
     [GeneratedRegex(@"\((?:[^)]*\b(?:64|32)[- ]?bits?|x64|x86|arm64|amd64)\)|\b(?:x64|x86|arm64|amd64|64[- ]bits?|32[- ]bits?)\b", RegexOptions.IgnoreCase)]
     private static partial Regex ArchTag();
+
+    [GeneratedRegex(@"\\office\d*\\(winword|excel|powerpnt|outlook|onenote|msaccess|mspub|visio|winproj|lync)\.exe$")]
+    private static partial Regex OfficeProgram();
 
     [GeneratedRegex(@"[\s_-]+(?:v(?:ersion)?\s*)?\d+(?:[._]\d+)*[a-z]?\d*\s*$", RegexOptions.IgnoreCase)]
     private static partial Regex TrailingVersion();
