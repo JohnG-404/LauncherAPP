@@ -109,6 +109,7 @@ public sealed partial class LibraryViewModel : ObservableObject
         ShowListCommand = new RelayCommand(() => IsGrid = false);
         SelectCommand = new RelayCommand<AppItemViewModel>(item => Selected = item);
         OpenCommand = new RelayCommand<AppItemViewModel>(item => Do(item, i => ActionRunner.Open(i)));
+        PlayOtimizadorCommand = new RelayCommand<AppItemViewModel>(item => Do(item, i => _ = OtimizadorLink.Instance.PlayAsync(i)));
         OpenFolderCommand = new RelayCommand<AppItemViewModel>(item => Do(item, ActionRunner.OpenFolder));
         OpenOriginCommand = new RelayCommand<AppItemViewModel>(item => Do(item, ActionRunner.OpenInOrigin));
         Rebuild();
@@ -225,6 +226,8 @@ public sealed partial class LibraryViewModel : ObservableObject
     public IRelayCommand<AppItemViewModel> SelectCommand { get; }
 
     public IRelayCommand<AppItemViewModel> OpenCommand { get; }
+
+    public IRelayCommand<AppItemViewModel> PlayOtimizadorCommand { get; }
 
     public IRelayCommand<AppItemViewModel> OpenFolderCommand { get; }
 

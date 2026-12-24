@@ -23,6 +23,11 @@ public static class ItemActions
         Enlarge(menu);
 
         menu.Items.Add(Entry(item.LaunchLabel, () => ActionRunner.Open(item), item.CanOpen));
+        if (item.CanPlayOtimizador)
+        {
+            menu.Items.Add(Entry(LocalizationService.Get("Action_PlayOtimizador"), () => _ = OtimizadorLink.Instance.PlayAsync(item)));
+        }
+
         menu.Items.Add(Entry(LocalizationService.Get("Action_OpenFolder"), () => ActionRunner.OpenFolder(item), item.CanOpenFolder));
         menu.Items.Add(Entry(item.OriginLabel, () => ActionRunner.OpenInOrigin(item), item.CanOpenOrigin));
         menu.Items.Add(new Separator());

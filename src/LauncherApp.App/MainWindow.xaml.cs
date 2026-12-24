@@ -86,6 +86,7 @@ public partial class MainWindow : FluentWindow
         {
             MediaService.Instance.WindowActivated();
             _ = MeasuredFps.Instance.RefreshAsync();
+            _ = OtimizadorLink.Instance.RefreshAsync();
             if (LibraryStore.Instance.PendingRescan)
             {
                 await LibraryStore.Instance.RescanAsync();
@@ -121,7 +122,10 @@ public partial class MainWindow : FluentWindow
             _watcher.Start(() => IsVisible && WindowState != WindowState.Minimized);
             await LibraryStore.Instance.StartAsync();
             _detector.Start();
-            _ = MeasuredFps.Instance.RefreshAsync(); // aberto na bandeja, a janela não foi ativada
+
+            // Aberto na bandeja, a janela não foi ativada.
+            _ = MeasuredFps.Instance.RefreshAsync();
+            _ = OtimizadorLink.Instance.RefreshAsync();
         };
     }
 

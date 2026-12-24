@@ -44,6 +44,7 @@ então o Windows pode mostrar um aviso do SmartScreen. Baixe sempre por esta pá
 - **Cada item do seu jeito:** nome, ícone, capa, argumentos de inicialização e executar como administrador.
 - **Recentes** com o que você abre pelo app ou pela Steam, e tempo de uso dos jogos, com
   o histórico das partidas, mesmo quando o jogo é aberto por fora. Com o Otimizador instalado, também o FPS da última partida medida.
+- **Jogar com o Otimizador:** numa versão do Otimizador que aceite pedidos do LauncherAPP, um botão aplica os ajustes do jogo antes de abrir.
 - **Sempre à mão:** recentes e favoritos no clique direito da barra de tarefas, atalhos na área de trabalho, ícone na bandeja, atalho global (Ctrl+Alt+L) e opção de iniciar com o Windows.
 - **Backup** automático todo dia, oferecido se a biblioteca for danificada, e em arquivo, para levar a outro computador.
 - **Atualização automática**, com [conferência do arquivo baixado](docs/atualizacao.md).

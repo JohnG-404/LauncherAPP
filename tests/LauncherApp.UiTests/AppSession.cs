@@ -33,7 +33,9 @@ public sealed class AppSession : IDisposable
         Library = new LibraryRepository(Path.Combine(DataDir, "library.db"));
     }
 
-    public string DataDir { get; } = Path.Combine(Path.GetTempPath(), "LauncherAPP-ui-" + Guid.NewGuid().ToString("N"));
+    /// <summary>Na pasta temporária, pelo nome inteiro: a variável TEMP pode trazer o curto (RUNNER~1), e o Windows informa os processos pelo inteiro.</summary>
+    public string DataDir { get; } = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Temp", "LauncherAPP-ui-" + Guid.NewGuid().ToString("N"));
 
     public LibraryRepository Library { get; }
 
