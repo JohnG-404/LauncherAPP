@@ -164,6 +164,16 @@ public class WallpaperTests
         Readable(Text(app, "Mapas")!.BoundingRectangle, 4.5, $"o nome na lista de espaço no estilo {look}");
         Readable(Text(app, "sem registro de uso")!.BoundingRectangle, 4.5, $"o último uso no estilo {look}");
 
+        app.Find("RunningNav").Patterns.SelectionItem.Pattern.Select();
+        app.Until(() => Text(app, "está aberto agora") is not null, "a página Abertos");
+        AppSession.Shot("we-abertos-" + look);
+        Readable(Text(app, "está aberto agora")!.BoundingRectangle, 4.5, $"a página Abertos no estilo {look}");
+
+        app.Find("UpdatesNav").Patterns.SelectionItem.Pattern.Select();
+        app.Until(() => app.Find("UpdatesSummary").Name.StartsWith("O WinGet não está", StringComparison.Ordinal), "a página Atualizações");
+        AppSession.Shot("we-atualizacoes-" + look);
+        Readable(app.Find("UpdatesSummary").BoundingRectangle, 4.5, $"a página Atualizações no estilo {look}");
+
         app.Find("CollectionsNav").Patterns.SelectionItem.Pattern.Select();
         app.Until(() => Text(app, "Automática:") is not null, "a legenda da coleção automática");
         AppSession.Shot("we-colecao-" + look);
@@ -214,8 +224,8 @@ public class WallpaperTests
     private static double RailBrightness(AppSession app)
     {
         var nav = app.Find("CustomizeNav").BoundingRectangle;
-        var window = app.Main.BoundingRectangle;
-        using var shot = Capture.Rectangle(new Rectangle(nav.Left + 10, window.Top + (window.Height * 60 / 100), nav.Width - 20, 40));
+        var settings = app.Find("SettingsNav").BoundingRectangle;
+        using var shot = Capture.Rectangle(new Rectangle(nav.Left + 10, ((nav.Bottom + settings.Top) / 2) - 20, nav.Width - 20, 40)); // a parte vazia, entre os botões
         double sum = 0;
         for (var x = 0; x < shot.Bitmap.Width; x++)
         {

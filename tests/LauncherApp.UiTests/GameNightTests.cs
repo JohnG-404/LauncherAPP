@@ -114,8 +114,8 @@ public class GameNightTests
         app.Until(() => Card(app, "Alfa") is not null, "o card Alfa");
         app.Main.SetForeground();
         Card(app, "Alfa")!.RightClick();
-        app.FindInPopups("Situação").AsMenuItem().Click();
-        app.FindInPopups("Situação, nota e anotações…").AsMenuItem().Click();
+        ClickInMenu(app, "Situação");
+        ClickInMenu(app, "Situação, nota e anotações…");
         app.FindInDialogs("ReviewStatus").AsComboBox().Select("Zerado");
         app.FindInDialogs("ReviewRating").AsComboBox().Select("4 de 5");
         app.FindInDialogs("ReviewNotes").AsTextBox().Text = "Falta o final secreto.";
@@ -124,7 +124,7 @@ public class GameNightTests
         app.Until(() => Alfa() is { Status: GameStatus.Finished, Rating: 4, Notes: "Falta o final secreto." }, "a situação ser gravada");
 
         app.Find("SortButton").AsButton().Invoke();
-        app.FindInPopups("Zerado").AsMenuItem().Click();
+        ClickInMenu(app, "Zerado");
         app.Until(() => Card(app, "Alfa") is not null && Card(app, "Beta") is null && Card(app, "Gama") is null, "só a Alfa aparecer");
         Assert.Equal("Mostrando só jogos: Zerado", app.Find("StatusFilterText").Name);
         AppSession.Shot("situacao-filtro");
@@ -189,8 +189,23 @@ public class GameNightTests
 
         AppSession.Shot("colecoes-arrastando");
         Mouse.Up();
-        app.Until(() => Order(app) == "Um, Dois, Três", "a Um voltar para o começo");
+        app.Until(() => Order(app) == "Um, Dois, Três", $"a Um voltar para o começo (de {from} para {to}, janela {app.Main.BoundingRectangle})");
         Assert.Equal(AppSession.NoCrash, app.CrashLog());
+    }
+
+    /// <summary>O menu abre com uma animação: o clique só acerta a opção depois que ela para de se mexer.</summary>
+    private static void ClickInMenu(AppSession app, string name)
+    {
+        var last = System.Drawing.Rectangle.Empty;
+        app.Until(
+            () =>
+            {
+                var (before, now) = (last, app.FindInPopups(name).BoundingRectangle);
+                last = now;
+                return !now.IsEmpty && now == before;
+            },
+            $"a opção {name} parar no lugar");
+        app.FindInPopups(name).Click();
     }
 
     /// <summary>O canto esquerdo do nome da coleção, à altura do meio dele. A alça fica logo antes.</summary>

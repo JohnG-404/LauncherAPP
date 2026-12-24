@@ -8,11 +8,14 @@ namespace LauncherApp.UiTests;
 
 public class MemoryTests(ITestOutputHelper output)
 {
-    /// <summary>Mede quanto as capas ocupam. O resultado sai no log.</summary>
+    /// <summary>
+    /// Só as capas da tela e as últimas usadas ficam na memória. Com todas, 300 capas ocupavam 280 MB. O resultado sai no log.
+    /// </summary>
     [UiFact]
-    public void Covers_memory()
+    public void Only_recent_covers_stay_in_memory()
     {
-        var lines = new List<string>();
+        var used = new Dictionary<int, long>();
+        var scrolled = 0L;
         foreach (var covers in new[] { 0, 300 })
         {
             using var app = new AppSession();
@@ -35,10 +38,28 @@ public class MemoryTests(ITestOutputHelper output)
 
             app.Start();
             app.FindByName("Jogo 000");
-            lines.Add($"{covers} capas: {Settled(app)} MB");
+            used[covers] = Settled(app);
+            output.WriteLine($"{covers} capas: {used[covers]} MB");
+            if (covers == 0)
+            {
+                continue;
+            }
+
+            var shelves = app.Main.FindAllDescendants().Select(e => e.Patterns.Scroll.PatternOrDefault).First(p => p?.VerticallyScrollable.ValueOrDefault == true)!;
+            for (var percent = 0; percent <= 100; percent += 2)
+            {
+                shelves.SetScrollPercent(-1, percent);
+                Thread.Sleep(150);
+            }
+
+            app.FindByName("Jogo 299");
+            scrolled = Settled(app);
+            output.WriteLine($"{covers} capas, depois de rolar até o fim: {scrolled} MB");
+            Assert.Equal(AppSession.NoCrash, app.CrashLog());
         }
 
-        output.WriteLine(string.Join(Environment.NewLine, lines));
+        Assert.InRange(used[300] - used[0], 0, 170);
+        Assert.InRange(scrolled - used[0], 0, 210);
     }
 
     /// <summary>A memória só do app, em MB, quando ela para de crescer.</summary>

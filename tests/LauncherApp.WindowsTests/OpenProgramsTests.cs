@@ -76,7 +76,7 @@ public class OpenProgramsTests(ITestOutputHelper output)
 
     private static OpenProgram Wait(Func<OpenProgram?> find)
     {
-        for (var i = 0; i < 100; i++)
+        for (var i = 0; i < 300; i++ /* o PowerShell pode demorar a abrir numa máquina ocupada */)
         {
             if (find() is { } found)
             {

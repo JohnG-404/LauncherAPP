@@ -696,7 +696,7 @@ public sealed class LibraryStore : ObservableObject
         }
     }
 
-    /// <summary>Lê aos poucos as imagens das capas que ainda não apareceram, para a rolagem não esperar o disco.</summary>
+    /// <summary>Lê aos poucos os ícones e os fundos borrados que ainda não apareceram, para a rolagem não esperar o disco.</summary>
     private async Task WarmArtAsync()
     {
         var turn = ++_warming; // uma recarga nova recomeça com a lista atual
@@ -707,7 +707,7 @@ public sealed class LibraryStore : ObservableObject
                 return;
             }
 
-            await item.WarmArtAsync();
+            await item.WarmArtAsync(withCover: false);
         }
     }
 

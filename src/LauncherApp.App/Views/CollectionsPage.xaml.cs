@@ -14,6 +14,7 @@ public partial class CollectionsPage : Page
 {
     private readonly LibraryStore _store = LibraryStore.Instance;
     private Point _dragStart;
+    private CollectionViewModel? _dragged;
 
     public CollectionsPage()
     {
@@ -118,7 +119,16 @@ public partial class CollectionsPage : Page
             return;
         }
 
-        DragDrop.DoDragDrop(handle, new DataObject(typeof(CollectionViewModel), collection), DragDropEffects.Move);
+        // O que está sendo arrastado fica na página: pelo Windows passa só o nome, sem depender de ele devolver o mesmo objeto.
+        _dragged = collection;
+        try
+        {
+            DragDrop.DoDragDrop(handle, collection.Name, DragDropEffects.Move);
+        }
+        finally
+        {
+            _dragged = null;
+        }
     }
 
     /// <summary>A linha mostra o lugar: acima desta coleção, se a arrastada vem de baixo, ou abaixo dela.</summary>
@@ -127,7 +137,7 @@ public partial class CollectionsPage : Page
         e.Handled = true;
         e.Effects = DragDropEffects.None;
         ScrollNearEdge(e.GetPosition(Scroll).Y);
-        if (sender is FrameworkElement { DataContext: CollectionViewModel target } section && Dragged(e) is { } dragged && dragged != target)
+        if (sender is FrameworkElement { DataContext: CollectionViewModel target } section && _dragged is { } dragged && dragged != target)
         {
             e.Effects = DragDropEffects.Move;
             var up = _store.Collections.IndexOf(dragged) > _store.Collections.IndexOf(target);
@@ -140,14 +150,12 @@ public partial class CollectionsPage : Page
     private void OnDrop(object sender, DragEventArgs e)
     {
         ShowLines((FrameworkElement)sender, above: false, below: false);
-        if (sender is FrameworkElement { DataContext: CollectionViewModel target } && Dragged(e) is { } dragged && dragged != target)
+        if (sender is FrameworkElement { DataContext: CollectionViewModel target } && _dragged is { } dragged && dragged != target)
         {
             e.Handled = true;
             _ = _store.MoveCollectionAsync(dragged.Id, _store.Collections.IndexOf(target));
         }
     }
-
-    private static CollectionViewModel? Dragged(DragEventArgs e) => e.Data.GetData(typeof(CollectionViewModel)) as CollectionViewModel;
 
     private static void ShowLines(FrameworkElement section, bool above, bool below)
     {

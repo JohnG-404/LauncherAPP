@@ -465,6 +465,8 @@ public partial class LibraryPage : Page
         }
     }
 
+    private (ItemsControl List, int First, int Last, int Count) _nearby;
+
     private void OnShelvesScrollChanged(object sender, ScrollChangedEventArgs e)
     {
         if (e.ViewportWidthChange != 0 && e.ViewportWidth > 0)
@@ -476,6 +478,54 @@ public partial class LibraryPage : Page
         {
             UpdateTopBar();
         }
+
+        _ = WarmNearbyAsync(Shelves);
+    }
+
+    private void OnStageScrollChanged(object sender, ScrollChangedEventArgs e) => _ = WarmNearbyAsync(Stage);
+
+    /// <summary>
+    /// Lê as capas logo depois e logo antes das que já têm card: a rolagem não espera o disco, sem a biblioteca inteira na
+    /// memória. A soma das duas fica bem abaixo de <see cref="CoverMemory.Limit"/>, para uma não expulsar a outra.
+    /// </summary>
+    private async Task WarmNearbyAsync(ItemsControl list)
+    {
+        const int After = 40;
+        const int Before = 20;
+        var made = Enumerable.Range(0, list.Items.Count).Where(i => list.ItemContainerGenerator.ContainerFromIndex(i) is not null).ToList();
+        if (made.Count == 0 || _nearby == (list, made[0], made[^1], list.Items.Count))
+        {
+            return;
+        }
+
+        // A vitrine fica pronta mesmo longe: o começo é o da última sequência de fileiras prontas.
+        var last = made[^1];
+        var first = last;
+        while (list.ItemContainerGenerator.ContainerFromIndex(first - 1) is not null)
+        {
+            first--;
+        }
+
+        var turn = _nearby = (list, made[0], last, list.Items.Count);
+        var rows = list.Items.Cast<object>().ToList();
+        var near = rows.Skip(last + 1).SelectMany(Covers).Take(After).Concat(rows.Take(first).Reverse().SelectMany(Covers).Take(Before)).ToList();
+        foreach (var item in near)
+        {
+            if (turn != _nearby)
+            {
+                return; // rolou de novo: outras capas são as próximas
+            }
+
+            await item.WarmArtAsync(withCover: true);
+        }
+
+        static IEnumerable<AppItemViewModel> Covers(object row) => row switch
+        {
+            AppItemViewModel item => [item],
+            AppListRow => [], // só mostram o ícone
+            CoverRow covers => covers.Items,
+            _ => [],
+        };
     }
 
     /// <summary>

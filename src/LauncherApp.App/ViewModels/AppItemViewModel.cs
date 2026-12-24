@@ -228,29 +228,29 @@ public sealed class AppItemViewModel(LibraryItem item, ArtStamp art = default) :
     }
 
     private const int CoverWidth = 400;
-    private ImageSource? _cover;
-    private bool _coverLoaded;
+    private readonly CoverSlot _cover = new();
 
-    /// <summary>Capa vertical (arte do jogo); null usa a capa do tema com o ícone.</summary>
-    public ImageSource? Cover
-    {
-        get
-        {
-            if (!_coverLoaded)
-            {
-                _coverLoaded = true;
-                _cover = LoadIcon(Item.CoverPath, CoverWidth);
-            }
-
-            return _cover;
-        }
-    }
+    /// <summary>Capa vertical (arte do jogo); null usa a capa do tema com o ícone. Só as últimas usadas ficam na memória.</summary>
+    public ImageSource? Cover => _cover.Get(() => LoadIcon(Item.CoverPath, CoverWidth));
 
     private const int BackdropWidth = 16;
     private ImageSource? _coverBackdrop;
+    private bool _backdropLoaded;
 
     /// <summary>A capa reduzida a poucos pixels: ampliada de volta, vira o fundo borrado do card sem o custo de um efeito.</summary>
-    public ImageSource? CoverBackdrop => _coverBackdrop ??= Cover is null ? null : LoadIcon(Item.CoverPath, BackdropWidth);
+    public ImageSource? CoverBackdrop
+    {
+        get
+        {
+            if (!_backdropLoaded)
+            {
+                _backdropLoaded = true;
+                _coverBackdrop = LoadIcon(Item.CoverPath, BackdropWidth);
+            }
+
+            return _coverBackdrop;
+        }
+    }
 
     private const int HeroWidth = 1600;
     private const int HeroCoverWidth = 900;
@@ -305,11 +305,11 @@ public sealed class AppItemViewModel(LibraryItem item, ArtStamp art = default) :
         _heroArtLoaded = false;
     }
 
-    private ImageSource? _coverMask;
+    private readonly CoverSlot _coverMask = new();
     private ImageSource? _iconMask;
 
     /// <summary>A capa como máscara: as partes claras deixam passar a cor do tema (o fósforo do Terminal).</summary>
-    public ImageSource? CoverMask => _coverMask ??= IconColors.LightMask(Cover as BitmapSource, 0);
+    public ImageSource? CoverMask => _coverMask.Get(() => IconColors.LightMask(Cover as BitmapSource, 0));
 
     /// <summary>O ícone como máscara. As partes escuras não somem de todo: há ícones inteiros pretos.</summary>
     public ImageSource? IconMask => _iconMask ??= IconColors.LightMask(Icon as BitmapSource, 0.4);
@@ -334,10 +334,10 @@ public sealed class AppItemViewModel(LibraryItem item, ArtStamp art = default) :
 
         if (old.CoverPath != item.CoverPath || oldArt.Cover != art.Cover)
         {
-            _cover = null;
-            _coverMask = null;
+            _cover.Clear();
+            _coverMask.Clear();
             _coverBackdrop = null;
-            _coverLoaded = false;
+            _backdropLoaded = false;
         }
 
         // Vêm do ícone ou, sem ele, do nome.
@@ -350,11 +350,12 @@ public sealed class AppItemViewModel(LibraryItem item, ArtStamp art = default) :
 
     /// <summary>
     /// Lê do disco, fora da thread da interface, as imagens que a tela ainda não pediu: ao rolar, elas já estão prontas.
+    /// A capa inteira é grande e só vale para quem está perto de aparecer.
     /// </summary>
-    public async Task WarmArtAsync()
+    public async Task WarmArtAsync(bool withCover)
     {
-        var (current, stamp, icon, cover) = (Item, _art, !_iconLoaded, !_coverLoaded);
-        if (!icon && !cover)
+        var (current, stamp, icon, cover, backdrop) = (Item, _art, !_iconLoaded, withCover && !_cover.IsReady, !_backdropLoaded);
+        if (!icon && !cover && !backdrop)
         {
             return;
         }
@@ -362,7 +363,7 @@ public sealed class AppItemViewModel(LibraryItem item, ArtStamp art = default) :
         var (newIcon, newCover, newBackdrop) = await Task.Run(() => (
             icon ? LoadIcon(current.DisplayIcon) : null,
             cover ? LoadIcon(current.CoverPath, CoverWidth) : null,
-            cover ? LoadIcon(current.CoverPath, BackdropWidth) : null));
+            backdrop ? LoadIcon(current.CoverPath, BackdropWidth) : null));
         if (current != Item || stamp != _art)
         {
             return; // mudou enquanto lia
@@ -374,11 +375,15 @@ public sealed class AppItemViewModel(LibraryItem item, ArtStamp art = default) :
             _iconLoaded = true;
         }
 
-        if (!_coverLoaded)
+        if (cover && !_cover.IsReady)
         {
-            _cover = newCover;
+            _cover.Set(newCover);
+        }
+
+        if (!_backdropLoaded)
+        {
             _coverBackdrop = newBackdrop;
-            _coverLoaded = true;
+            _backdropLoaded = true;
         }
     }
 
