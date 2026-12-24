@@ -13,6 +13,7 @@ O LauncherAPP não tem conta, anúncios nem telemetria. Este documento descreve 
 | SteamGridDB (`www.steamgriddb.com`) | Capas e ícones de jogos | O nome do jogo e a sua chave | Só se você informar uma chave |
 | Catálogo de logos Dashboard Icons (`cdn.jsdelivr.net`) | Ícones de aplicativos | O nome da logo, como `discord`. A lista de nomes vem dentro do app, então só há acesso quando a logo existe no catálogo | Com a busca de ícones ligada, quando o ícone do computador falta ou é ruim |
 | Wikipedia, Wikidata e Wikimedia Commons | Ícones de aplicativos e imagens de jogos | O nome do aplicativo, do jogo ou do fabricante | Com a busca de ícones ou de capas ligada, quando a imagem local falta ou é ruim |
+| WinGet, o instalador do Windows (catálogo da Microsoft e, ao atualizar, o site de cada programa) | Procurar e instalar versões novas dos programas | O que o WinGet da Microsoft envia; o LauncherAPP só o chama. A comparação com os programas instalados é feita por ele no computador | Ao abrir a página Atualizações ou em "Procurar de novo". A instalação só ocorre depois do seu sim |
 | Site oficial do aplicativo ou do fabricante | Ícone | Nada além da visita ao site | Quando as fontes acima não têm um ícone |
 
 Como em qualquer acesso à internet, esses serviços também veem o seu endereço IP. Os pedidos levam a identificação
@@ -61,6 +62,11 @@ biblioteca; o que não está nela é ignorado. Nada é escrito nesse registro.
 
 Para calcular o tamanho dos itens que não o informam, o app lê os nomes e os tamanhos dos arquivos na pasta deles, sem abrir
 nenhum arquivo.
+
+A página Abertos lê os programas em execução na sua conta, com a memória e as janelas de cada um, só enquanto está na tela.
+Nada disso é guardado.
+
+A situação, a nota e as anotações dos jogos ficam em `library.db` e entram no backup.
 
 A lista do clique direito na barra de tarefas é guardada pelo Windows, com os nomes dos recentes e dos favoritos. Desligar
 "Mostrar os usados recentemente" tira os recentes dela.

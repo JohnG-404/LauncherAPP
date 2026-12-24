@@ -31,9 +31,12 @@ então o Windows pode mostrar um aviso do SmartScreen. Baixe sempre por esta pá
 - **Desinstalação segura:** chama sempre o desinstalador oficial ou o launcher de origem, depois de uma confirmação que
   mostra o comando. O LauncherAPP nunca apaga pastas sozinho.
 - **Organização:** favoritos, coleções que viram estantes, busca (Ctrl+F) também pelas iniciais ("rdr2"), filtros, drivers à parte em Componentes, itens escondidos e ordem por nome, último uso, tempo de
-  jogo, data de instalação ou tamanho.
+  jogo, data de instalação, tamanho ou nota.
 - **Vários de uma vez:** Ctrl+clique ou Shift+clique marca itens para esconder, favoritar ou pôr numa coleção.
 - **Coleções automáticas:** regras como "nunca jogados" ou "sem uso há 6 meses" montam a coleção sozinhas.
+- **Cada jogo em que pé está:** jogando, zerado ou abandonado, com nota, anotações e filtro. Sem ideia do que jogar, Ctrl+J sorteia um.
+- **Atualizações de programas:** mostra o que tem versão nova no WinGet e atualiza um ou todos, depois do seu sim.
+- **Abertos agora:** o que da biblioteca está rodando, com o tempo, a memória e os botões de fechar e encerrar.
 - **Espaço em disco:** o que mais ocupa cada disco, com o último uso ao lado e o botão de desinstalar.
 - **Pelo teclado:** Ctrl+Alt+L, nome e Enter abre um item de qualquer lugar; setas andam pelas capas, Enter abre, Delete esconde, Alt+Enter mostra as propriedades e F5 reescaneia.
 - **Com o controle:** Xbox ou PlayStation, na janela comum ou no [modo controle](docs/controle.md), em tela cheia (F11).
