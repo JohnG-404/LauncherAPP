@@ -114,6 +114,7 @@ public class WallpaperTests
                 new AppEntry { Source = AppSource.Manual, SourceId = "Mapas", Name = "Mapas", ExePath = @"C:\Teste\Mapas.exe", SizeBytes = 3L << 30 }, null, DateTimeOffset.Now);
             var program = Fakes.AddProgram(app, "Relógio", AppKind.App);
             app.Library.CreateCollection("Grandes", new CollectionRule(CollectionRuleKind.LargerThan, 1));
+            app.Library.CreateCollection("Para depois"); // com duas, as setas de ordenar ficam ligadas
             app.Start();
             app.Main.Patterns.Window.Pattern.SetWindowVisualState(WindowVisualState.Maximized);
             app.Until(() => Card(app, "Aurora") is not null, "a Biblioteca no estilo " + style);
@@ -183,6 +184,11 @@ public class WallpaperTests
             var onCover = text == "Mapas" && look.StartsWith(ThemeCatalog.Fliperama, StringComparison.Ordinal);
             Readable(Text(app, text)!.BoundingRectangle, onCover ? 3 : 4.5, $"{text} em Coleções no estilo {look}");
         }
+
+        // A alça, logo antes do nome, e a seta: são desenhos, com o mínimo de 3.
+        var name = Text(app, "Grandes")!.BoundingRectangle;
+        Readable(new Rectangle(name.Left - 28, name.Top + (name.Height / 2) - 12, 20, 24), 3, $"a alça de Coleções no estilo {look}");
+        Readable(app.FindByName("Descer Grandes").BoundingRectangle, 3, $"a seta de Coleções no estilo {look}");
 
         // O título da página, e não o botão da lateral com o mesmo nome.
         var title = app.Main.FindAllDescendants(c => c.ByName("Coleções").And(c.ByControlType(ControlType.Text))).MaxBy(t => t.BoundingRectangle.Height)!;
