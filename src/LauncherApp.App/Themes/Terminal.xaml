@@ -36,7 +36,7 @@
             ToolTip="{Binding Tooltip}">
             <StackPanel>
                 <Grid Height="201">
-                    <Grid x:Name="Phosphor" Background="Black">
+                    <Grid x:Name="Phosphor" Background="{DynamicResource Theme.ScreenBg}">
                         <TextBlock
                             x:Name="Initials"
                             HorizontalAlignment="Center"
@@ -139,7 +139,7 @@
             ToolTip="{Binding Tooltip}">
             <StackPanel>
                 <Grid Height="110">
-                    <Grid x:Name="Phosphor" Background="Black">
+                    <Grid x:Name="Phosphor" Background="{DynamicResource Theme.ScreenBg}">
                         <TextBlock
                             x:Name="Initials"
                             HorizontalAlignment="Center"

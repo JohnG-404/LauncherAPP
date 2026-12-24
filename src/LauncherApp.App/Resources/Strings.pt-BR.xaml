@@ -335,6 +335,7 @@
     <sys:String x:Key="Token_SearchInk">Texto da busca</sys:String>
     <sys:String x:Key="Token_SearchBorder">Borda da busca</sys:String>
     <sys:String x:Key="Token_SearchFocusBorder">Borda da busca ao digitar</sys:String>
+    <sys:String x:Key="Token_ChipBg">Fundo dos filtros</sys:String>
     <sys:String x:Key="Token_ChipInk">Texto dos filtros</sys:String>
     <sys:String x:Key="Token_ChipBorder">Borda dos filtros</sys:String>
     <sys:String x:Key="Token_ChipActiveBg">Filtro marcado</sys:String>

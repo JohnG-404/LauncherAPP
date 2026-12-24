@@ -335,6 +335,7 @@
     <sys:String x:Key="Token_SearchInk">Search text</sys:String>
     <sys:String x:Key="Token_SearchBorder">Search border</sys:String>
     <sys:String x:Key="Token_SearchFocusBorder">Search border while typing</sys:String>
+    <sys:String x:Key="Token_ChipBg">Filter background</sys:String>
     <sys:String x:Key="Token_ChipInk">Filter text</sys:String>
     <sys:String x:Key="Token_ChipBorder">Filter border</sys:String>
     <sys:String x:Key="Token_ChipActiveBg">Selected filter</sys:String>

@@ -102,6 +102,7 @@ public static class ThemeTokens
         Base(TokenGroup.Top, "SearchInk");
         Base(TokenGroup.Top, "SearchBorder");
         From(TokenGroup.Top, "SearchFocusBorder", "Accent");
+        From(TokenGroup.Top, "ChipBg", "TopBg");
         From(TokenGroup.Top, "ChipInk", "Ink");
         From(TokenGroup.Top, "ChipBorder", "Stroke");
         From(TokenGroup.Top, "ChipActiveBg", "Accent");

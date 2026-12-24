@@ -22,7 +22,7 @@
     </Page.Resources>
 
     <!--  A página usa o tema principal (do app); as prévias usam o tema de cada parte.  -->
-    <Grid Background="{DynamicResource Theme.Bg}">
+    <Grid Background="{DynamicResource Theme.PageBg}">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*" />
             <ColumnDefinition Width="440" />

@@ -57,6 +57,34 @@ public class WallpaperAdaptTests
         }
     }
 
+    /// <summary>O topo da Prateleira fica sobre a arte do item escolhido, e não sobre o papel de parede.</summary>
+    [Theory]
+    [MemberData(nameof(Images))]
+    public void The_top_bar_is_readable_over_any_item_art(string name, int r1, int g1, int b1, int r2, int g2, int b2)
+    {
+        var colors = WallpaperTheme.Extract(Split((r1, g1, b1), (r2, g2, b2)), 40, 40);
+        foreach (var (style, light) in WallpaperStyle.All.SelectMany(s => new[] { (s, true), (s, false) }))
+        {
+            var p = WallpaperTheme.Resolve(colors, null, 0.5, light, style, null);
+            foreach (var art in new[] { "#000000", "#FFFFFF", "#3A2010", "#7F7F7F", "#FF2020" })
+            {
+                foreach (var (ink, bg) in new[] { ("ChipInk", "ChipBg"), ("ButtonInk", "ButtonBg"), ("ButtonInk", "ButtonHoverBg"), ("InputInk", "InputBg"), ("SearchInk", "SearchBg"), ("StatusInk", "StatusBg"), ("ShelfCountInk", "StatusBg") })
+                {
+                    var contrast = ThemeColors.Contrast(p[ink], Over(p[bg], art));
+                    Assert.True(contrast >= 4.5, $"{name} {style} claro={light} {ink} sobre {art}: {contrast:F2}");
+                }
+            }
+        }
+    }
+
+    [Fact]
+    public void Hand_picked_colors_win_over_the_automatic_cover()
+    {
+        var chosen = new Dictionary<string, string> { ["TopBg"] = "#112233", ["Surface"] = "#445566" };
+        var p = WallpaperTheme.Resolve(WallpaperColors.Fallback, null, 0.5, false, ThemeCatalog.Wallpaper, chosen);
+        Assert.Equal(("#112233", "#445566", "#445566"), (p["ChipBg"], p["ButtonBg"], p["InputBg"]));
+    }
+
     [Fact]
     public void A_light_image_asks_for_light_panels_and_a_dark_one_does_not()
     {

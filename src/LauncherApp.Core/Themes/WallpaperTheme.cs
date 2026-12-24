@@ -53,6 +53,9 @@ public static class WallpaperTheme
     /// <summary>Folga do ajuste automático: a conta usa cinzas, e um ponto colorido sob o vidro lê um pouco pior.</summary>
     private const double AutoContrast = 5;
 
+    /// <summary>Cobertura mínima do que fica sobre a arte do item: lê-se até sobre branco ou preto puros.</summary>
+    private const double OverArt = 0.9;
+
     /// <summary>Claridade média a partir da qual os painéis claros combinam mais.</summary>
     private const double LightFrom = 0.7;
 
@@ -260,6 +263,45 @@ public static class WallpaperTheme
         };
         WallpaperStyle.Adjust(palette, style, b, c, second, light);
         return palette;
+    }
+
+    /// <summary>
+    /// A paleta final, com as cores trocadas à mão. As peças do topo ficam sobre a arte do item escolhido, que pode ser de
+    /// qualquer cor: o ajuste do vidro só conhece o papel de parede, então elas são quase opacas.
+    /// </summary>
+    public static IReadOnlyDictionary<string, string> Resolve(
+        WallpaperColors colors, string? accent, double glass, bool light, string style, IReadOnlyDictionary<string, string>? overrides)
+    {
+        var p = new Dictionary<string, string>(ThemeTokens.Resolve(Palette(colors, accent, glass, light, style), overrides));
+        bool Chosen(params string[] keys) => overrides is not null && keys.Any(overrides.ContainsKey);
+
+        var (panel, raised) = Panels(light ? colors.LightBase : colors.Base, light);
+        var solid = Alpha(panel, Math.Max(OverArt, glass));
+        var hover = Alpha(raised, Math.Max(OverArt, glass));
+        foreach (var (key, parent, value) in new[]
+        {
+            ("ChipBg", "TopBg", solid), ("SearchBg", "SearchBg", solid),
+            ("ButtonBg", "Surface", solid), ("ButtonHoverBg", "Surface2", hover), ("InputBg", "Surface", solid), ("InputHoverBg", "Surface2", hover),
+        })
+        {
+            if (!Chosen(key, parent))
+            {
+                p[key] = value;
+            }
+        }
+
+        if (!Chosen("DropdownBg"))
+        {
+            p["DropdownBg"] = p["MenuBg"]; // listas abrem numa janela à parte, sem o papel de parede atrás
+        }
+
+        if (style != ThemeCatalog.Wallpaper && !Chosen("ShelvesBg", "Bg"))
+        {
+            // Nesses desenhos o nome do item fica solto na estante, e não dentro de um painel.
+            p["ShelvesBg"] = ShelfVeil(colors, light, glass);
+        }
+
+        return p;
     }
 
     /// <summary>Fundo leve das estantes nos estilos em que o nome do item fica solto, fora de um painel.</summary>
