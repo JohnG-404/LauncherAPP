@@ -1,3 +1,4 @@
+using LauncherApp.Core.Library;
 using LauncherApp.Core.Models;
 using LauncherApp.Data;
 using Microsoft.Data.Sqlite;
@@ -194,6 +195,9 @@ public class RepositoryTests
             db.Open();
             using var cmd = db.CreateCommand();
             cmd.CommandText = """
+                ALTER TABLE app_prefs DROP COLUMN status;
+                ALTER TABLE app_prefs DROP COLUMN rating;
+                ALTER TABLE app_prefs DROP COLUMN notes;
                 ALTER TABLE apps DROP COLUMN measured_bytes;
                 ALTER TABLE apps DROP COLUMN measured_at;
                 ALTER TABLE apps DROP COLUMN windows_used;
@@ -269,6 +273,47 @@ public class RepositoryTests
     }
 
     [Fact]
+    public void Status_rating_and_notes_survive_a_scan()
+    {
+        using var temp = new TempDir();
+        var repo = new LibraryRepository(Path.Combine(temp.Path, "library.db"));
+        repo.Initialize();
+        repo.ApplyScan([Game("1", "A"), Game("2", "B")], Now);
+        var item = repo.GetAll()[0];
+        Assert.Equal((null, null, null), (item.Status, item.Rating, item.Notes));
+
+        repo.SetStatus(["steam:1", "steam:2"], GameStatus.Finished);
+        repo.SetStatus(["steam:2"], null);
+        repo.SetRating("steam:1", 9);
+        repo.SetNotes("steam:1", "  Falta o final secreto.\r\n ");
+        repo.ApplyScan([Game("1", "A"), Game("2", "B")], Now);
+        item = repo.GetAll()[0];
+        Assert.Equal((GameStatus.Finished, 5, "Falta o final secreto."), (item.Status, item.Rating, item.Notes));
+        Assert.Null(repo.GetAll()[1].Status);
+
+        repo.SetRating("steam:1", null);
+        repo.SetNotes("steam:1", " ");
+        item = repo.GetAll()[0];
+        Assert.Null(item.Rating);
+        Assert.Null(item.Notes);
+    }
+
+    [Fact]
+    public void Collections_keep_the_order_chosen_by_the_user()
+    {
+        using var temp = new TempDir();
+        var repo = new LibraryRepository(Path.Combine(temp.Path, "library.db"));
+        repo.Initialize();
+        var ids = new[] { "A", "B", "C" }.Select(n => repo.CreateCollection(n)).ToList();
+        repo.SetCollectionOrder([ids[2], ids[0], ids[1]]);
+        Assert.Equal(["C", "A", "B"], repo.GetCollections().Select(c => c.Name));
+
+        repo.CreateCollection("D");
+        repo.SetCollectionOrder([ids[1]]);
+        Assert.Equal(["B", "C", "A", "D"], repo.GetCollections().Select(c => c.Name));
+    }
+
+    [Fact]
     public void Upgrades_a_v2_database_once()
     {
         using var temp = new TempDir();
@@ -310,8 +355,8 @@ public class RepositoryTests
         Assert.Single(repo.GetAll());
     }
 
-    /// <summary>Tira o que a v4, a v5, a v8 e a v9 acrescentaram.</summary>
-    private const string V3 = "ALTER TABLE apps DROP COLUMN measured_bytes; ALTER TABLE apps DROP COLUMN measured_at; ALTER TABLE apps DROP COLUMN windows_used; ALTER TABLE collections DROP COLUMN rule; ALTER TABLE apps DROP COLUMN last_used; ALTER TABLE app_prefs DROP COLUMN recent_removed_at; ALTER TABLE apps DROP COLUMN working_dir; ALTER TABLE app_prefs DROP COLUMN web_icon_by_user; ALTER TABLE app_prefs DROP COLUMN icon_rules; ALTER TABLE app_prefs DROP COLUMN cover_removed; ";
+    /// <summary>Tira o que a v4, a v5, a v8, a v9 e a v10 acrescentaram.</summary>
+    private const string V3 = "ALTER TABLE app_prefs DROP COLUMN status; ALTER TABLE app_prefs DROP COLUMN rating; ALTER TABLE app_prefs DROP COLUMN notes; ALTER TABLE apps DROP COLUMN measured_bytes; ALTER TABLE apps DROP COLUMN measured_at; ALTER TABLE apps DROP COLUMN windows_used; ALTER TABLE collections DROP COLUMN rule; ALTER TABLE apps DROP COLUMN last_used; ALTER TABLE app_prefs DROP COLUMN recent_removed_at; ALTER TABLE apps DROP COLUMN working_dir; ALTER TABLE app_prefs DROP COLUMN web_icon_by_user; ALTER TABLE app_prefs DROP COLUMN icon_rules; ALTER TABLE app_prefs DROP COLUMN cover_removed; ";
 
     [Fact]
     public void Upgrade_to_v4_rechecks_icons_but_keeps_the_current_one()

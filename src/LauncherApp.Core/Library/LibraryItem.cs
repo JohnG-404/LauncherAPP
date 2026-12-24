@@ -52,6 +52,16 @@ public sealed record LibraryItem
 
     public bool RunAsAdmin { get; init; }
 
+    public const int MaxRating = 5;
+
+    /// <summary>Em que pé o jogo está, segundo o usuário; null = não disse.</summary>
+    public GameStatus? Status { get; init; }
+
+    /// <summary>Nota do usuário, de 1 a <see cref="MaxRating"/>; null = sem nota.</summary>
+    public int? Rating { get; init; }
+
+    public string? Notes { get; init; }
+
     public TimeSpan PlayTime { get; init; }
 
     /// <summary>O último uso, pelo app ou pela origem (Steam), o que for mais novo.</summary>
