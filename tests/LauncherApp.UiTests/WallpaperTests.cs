@@ -110,7 +110,7 @@ public class WallpaperTests
             app.Seed("Agenda", "Planilha");
             app.Start();
             app.Main.Patterns.Window.Pattern.SetWindowVisualState(WindowVisualState.Maximized);
-            app.Until(() => Card(app, "Agenda") is not null, "a Biblioteca no estilo " + style);
+            app.Until(() => Card(app, "Aurora") is not null, "a Biblioteca no estilo " + style);
             app.Until(() => tone == "Light" ? RailBrightness(app) > 150 : RailBrightness(app) < 110, $"os painéis {tone} no estilo {style}");
             AppSession.Shot($"we-estilo-{style}-{tone}");
             app.CloseApp();
