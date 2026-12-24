@@ -17,7 +17,7 @@ public sealed record WebArtRecord(string Query, string Kind, string? Path, strin
 /// </summary>
 public sealed class LibraryRepository(string databasePath)
 {
-    public const int SchemaVersion = 9;
+    public const int SchemaVersion = 10;
 
     public static string DefaultPath => Path.Combine(LauncherApp.Core.AppPaths.DataDir, "library.db");
 
@@ -143,6 +143,16 @@ public sealed class LibraryRepository(string databasePath)
                 """, transaction: tx);
         }
 
+        if (version < 10)
+        {
+            // v10: em que pé o jogo está, a nota e as anotações do usuário.
+            db.Execute("""
+                ALTER TABLE app_prefs ADD COLUMN status TEXT;
+                ALTER TABLE app_prefs ADD COLUMN rating INTEGER;
+                ALTER TABLE app_prefs ADD COLUMN notes TEXT;
+                """, transaction: tx);
+        }
+
         db.Execute($"PRAGMA user_version = {SchemaVersion}", transaction: tx);
         tx.Commit();
     }
@@ -230,7 +240,8 @@ public sealed class LibraryRepository(string databasePath)
         return db.Query<Row>("""
                 SELECT a.*, p.favorite, p.hidden, p.custom_name, p.custom_icon, p.kind_override, p.launch_args,
                        p.run_as_admin, p.cover_path, p.play_seconds, p.last_played, p.web_icon,
-                       p.web_icon_by_user, p.icon_rules, p.cover_removed, p.recent_removed_at
+                       p.web_icon_by_user, p.icon_rules, p.cover_removed, p.recent_removed_at,
+                       p.status, p.rating, p.notes
                 FROM apps a LEFT JOIN app_prefs p ON p.app_key = a.key
                 ORDER BY a.name COLLATE NOCASE
                 """)
@@ -402,6 +413,16 @@ public sealed class LibraryRepository(string databasePath)
         db.Execute("UPDATE collections SET name = @Name WHERE id = @Id", new { Id = id, Name = name.Trim() });
     }
 
+    /// <summary>Grava a ordem das coleções. Uma que não estiver na lista fica depois das outras.</summary>
+    public void SetCollectionOrder(IReadOnlyList<long> ids)
+    {
+        using var db = Open();
+        using var tx = db.BeginTransaction();
+        db.Execute("UPDATE collections SET sort_order = sort_order + @Count", new { ids.Count }, tx);
+        db.Execute("UPDATE collections SET sort_order = @Order WHERE id = @Id", ids.Select((id, i) => new { Id = id, Order = i + 1 }), tx);
+        tx.Commit();
+    }
+
     public void DeleteCollection(long id)
     {
         using var db = Open();
@@ -546,6 +567,21 @@ public sealed class LibraryRepository(string databasePath)
         db.Execute("DELETE FROM web_art WHERE path = @Path", paths.Select(p => new { Path = p }), tx);
         tx.Commit();
     }
+
+    public void SetStatus(IEnumerable<string> keys, GameStatus? status) => UpsertPref(keys, "status", status?.ToString());
+
+    /// <param name="rating">De 1 a 5; null tira a nota.</param>
+    public void SetRating(string key, int? rating) => UpsertPref(key, "rating", rating is { } r ? Math.Clamp(r, 1, LibraryItem.MaxRating) : null);
+
+    /// <summary>Grava a situação, a nota e as anotações de uma vez.</summary>
+    public void SetReview(string key, GameStatus? status, int? rating, string? notes)
+    {
+        SetStatus([key], status);
+        SetRating(key, rating);
+        SetNotes(key, notes);
+    }
+
+    public void SetNotes(string key, string? notes) => UpsertPref(key, "notes", string.IsNullOrWhiteSpace(notes) ? null : notes.Trim());
 
     public void SetRunAsAdmin(string key, bool runAsAdmin) => UpsertPref(key, "run_as_admin", runAsAdmin ? 1 : 0);
 
@@ -741,6 +777,9 @@ public sealed class LibraryRepository(string databasePath)
         MeasuredBytes = r.measured_bytes,
         MeasuredAt = r.measured_at is null ? null : Time(r.measured_at),
         RemovedFromRecentsAt = r.recent_removed_at is null ? null : Time(r.recent_removed_at),
+        Status = Enum.TryParse<GameStatus>(r.status, out var status) ? status : null,
+        Rating = r.rating is >= 1 and <= LibraryItem.MaxRating ? (int)r.rating : null,
+        Notes = r.notes,
     };
 
     // Linha como o SQLite devolve; nomes iguais às colunas para o Dapper mapear sozinho.
@@ -784,6 +823,9 @@ public sealed class LibraryRepository(string databasePath)
         public string? recent_removed_at { get; set; }
         public string? kind_override { get; set; }
         public string? launch_args { get; set; }
+        public string? status { get; set; }
+        public long? rating { get; set; }
+        public string? notes { get; set; }
     }
 #pragma warning restore IDE1006, SA1300
 }

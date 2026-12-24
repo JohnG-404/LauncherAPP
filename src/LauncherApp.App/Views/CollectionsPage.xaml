@@ -46,6 +46,7 @@
             Background="{DynamicResource Theme.PageShelvesBg}">
         <views:MediaLayer Slot="Background" />
         <ScrollViewer
+            x:Name="Scroll"
             Padding="28,6,28,24"
             Background="{DynamicResource Theme.TextureBrush}"
             VerticalScrollBarVisibility="Auto">
@@ -62,9 +63,60 @@
                 <ItemsControl x:Name="CollectionsList">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate DataType="{x:Type vm:CollectionViewModel}">
-                            <StackPanel Margin="0,0,0,14">
+                            <StackPanel
+                                Margin="0,0,0,14"
+                                AllowDrop="True"
+                                Background="Transparent"
+                                DragLeave="OnDragLeave"
+                                DragOver="OnDragOver"
+                                Drop="OnDrop">
+                                <!--  Onde a coleção arrastada vai ficar  -->
+                                <Border
+                                    x:Name="DropAbove"
+                                    Height="3"
+                                    Background="{DynamicResource Theme.Accent}"
+                                    Visibility="Hidden" />
                                 <DockPanel Margin="0,0,0,12">
+                                    <Border
+                                        Margin="0,0,8,0"
+                                        Padding="0,4"
+                                        VerticalAlignment="Center"
+                                        AutomationProperties.AutomationId="CollectionHandle"
+                                        Background="Transparent"
+                                        Cursor="SizeNS"
+                                        DockPanel.Dock="Left"
+                                        MouseLeftButtonDown="OnHandleDown"
+                                        MouseLeftButtonUp="OnHandleUp"
+                                        MouseMove="OnHandleMove"
+                                        ToolTip="{DynamicResource Collection_Drag}">
+                                        <ui:SymbolIcon
+                                            FontSize="20"
+                                            Foreground="{DynamicResource Theme.Ink2}"
+                                            Symbol="ReOrderDotsVertical24" />
+                                    </Border>
                                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                        <StackPanel.Resources>
+                                            <!--  A seta desligada fica sem fundo como as outras: com o fundo do tema, parecia ser a disponível  -->
+                                            <SolidColorBrush x:Key="ButtonBackgroundDisabled" Color="Transparent" />
+                                            <SolidColorBrush x:Key="ButtonBorderBrushDisabled" Color="Transparent" />
+                                        </StackPanel.Resources>
+                                        <ui:Button
+                                            Appearance="Transparent"
+                                            AutomationProperties.Name="{Binding MoveUpLabel}"
+                                            Click="OnMoveUp"
+                                            Icon="{ui:SymbolIcon ArrowUp24}"
+                                            IsEnabled="{Binding CanMoveUp}"
+                                            Tag="Up"
+                                            ToolTip="{Binding MoveUpLabel}" />
+                                        <ui:Button
+                                            Margin="4,0"
+                                            Appearance="Transparent"
+                                            AutomationProperties.Name="{Binding MoveDownLabel}"
+                                            Click="OnMoveDown"
+                                            Icon="{ui:SymbolIcon ArrowDown24}"
+                                            IsEnabled="{Binding CanMoveDown}"
+                                            Tag="Down"
+                                            ToolTip="{Binding MoveDownLabel}" />
                                         <ui:Button
                                             Appearance="Transparent"
                                             AutomationProperties.Name="{Binding RenameLabel}"
@@ -142,6 +194,11 @@
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
+                                <Border
+                                    x:Name="DropBelow"
+                                    Height="3"
+                                    Background="{DynamicResource Theme.Accent}"
+                                    Visibility="Hidden" />
                             </StackPanel>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>

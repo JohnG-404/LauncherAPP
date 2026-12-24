@@ -131,6 +131,18 @@
                         Style="{StaticResource RailButton}"
                         Tag="{ui:SymbolIcon Collections24, FontSize=22}" />
                     <RadioButton
+                        x:Name="RunningNav"
+                        Checked="OnNavigate"
+                        Content="{DynamicResource Nav_Running}"
+                        Style="{StaticResource RailButton}"
+                        Tag="{ui:SymbolIcon WindowApps24, FontSize=22}" />
+                    <RadioButton
+                        x:Name="UpdatesNav"
+                        Checked="OnNavigate"
+                        Content="{DynamicResource Nav_Updates}"
+                        Style="{StaticResource RailButton}"
+                        Tag="{ui:SymbolIcon ArrowDownload24, FontSize=22}" />
+                    <RadioButton
                         x:Name="SpaceNav"
                         Checked="OnNavigate"
                         Content="{DynamicResource Nav_Space}"

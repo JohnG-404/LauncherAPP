@@ -92,11 +92,33 @@ public partial class LibraryPage
         var collections = new MenuItem { Header = LocalizationService.Get("Action_AddToCollection"), IsEnabled = any };
         AddCollections(collections, items);
         menu.Items.Add(collections);
+        var games = items.Where(i => i.IsGame).ToList();
+        var status = new MenuItem { Header = LocalizationService.Get("Status_Menu"), IsEnabled = games.Count > 0 };
+        ItemActions.AddStatuses(status, games, chosen => SetStatus(games, chosen));
+        menu.Items.Add(status);
         menu.Items.Add(ItemActions.Entry(LocalizationService.Get("Action_Hide"), HideMarked, any));
         menu.Items.Add(new Separator());
         menu.Items.Add(ItemActions.Entry(LocalizationService.Get("Select_All"), ViewModel.MarkAll));
         menu.Items.Add(ItemActions.Entry(LocalizationService.Get("Select_Stop"), ViewModel.StopSelecting));
         return menu;
+    }
+
+    /// <summary>Troca a situação dos jogos marcados; "Desfazer" devolve a que cada um tinha.</summary>
+    private void SetStatus(List<AppItemViewModel> games, Core.Library.GameStatus? status)
+    {
+        var store = LibraryStore.Instance;
+        var before = games.GroupBy(i => i.Item.Status, i => i.Key).Select(g => (Status: g.Key, Keys: g.ToList())).ToList();
+        store.ShowNotice(LocalizationService.Format("Notice_StatusSet", games.Count), LocalizationService.Get("Action_Undo"), () => _ = UndoAsync());
+        _ = store.SetStatusAsync([.. games.Select(i => i.Key)], status);
+        ViewModel.StopSelecting();
+
+        async Task UndoAsync()
+        {
+            foreach (var (old, keys) in before)
+            {
+                await store.SetStatusAsync(keys, old);
+            }
+        }
     }
 
     private void AddCollections(ItemsControl menu, IReadOnlyList<AppItemViewModel> items) =>

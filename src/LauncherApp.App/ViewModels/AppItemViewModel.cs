@@ -104,7 +104,10 @@ public sealed class AppItemViewModel(LibraryItem item, ArtStamp art = default) :
     /// </summary>
     public Color CoverColor => _coverColor ??= Icon is BitmapSource bitmap
         ? IconColors.Background(bitmap) ?? NeutralCover
-        : CoverPalette[Math.Abs(StableHash(Name)) % CoverPalette.Length];
+        : NameColor(Name);
+
+    /// <summary>A cor de quem não tem ícone, sempre a mesma para o mesmo nome.</summary>
+    internal static Color NameColor(string name) => CoverPalette[Math.Abs(StableHash(name)) % CoverPalette.Length];
 
     private Color? _iconBackColor;
 
@@ -189,7 +192,26 @@ public sealed class AppItemViewModel(LibraryItem item, ArtStamp art = default) :
     /// <summary>Linha embaixo do título da vitrine: "Valve, Steam. Tamanho 33,4 GB".</summary>
     public string HeroSubtitle => string.Join(", ", new[] { Publisher, SourceLabel }.Where(s => !string.IsNullOrWhiteSpace(s)))
         + (Item.SizeBytes is null ? "" : ". " + LocalizationService.Get("Col_Size") + " " + SizeText)
-        + (PlayTimeText is null ? "" : ". " + PlayTimeText);
+        + (PlayTimeText is null ? "" : ". " + PlayTimeText)
+        + (ReviewText is null ? "" : ". " + ReviewText);
+
+    /// <summary>"Zerado, nota 4 de 5"; null quando o usuário não disse nada do jogo.</summary>
+    public string? ReviewText
+    {
+        get
+        {
+            var rating = Item.Rating is { } value ? LocalizationService.Format("Review_RatingText", value, LibraryItem.MaxRating) : null;
+            var text = !IsGame ? "" : string.Join(", ", new[] { Item.Status is null ? null : StatusText, rating }.OfType<string>());
+            return text.Length == 0 ? null : char.ToUpper(text[0], System.Globalization.CultureInfo.CurrentCulture) + text[1..];
+        }
+    }
+
+    public string StatusText => Item.Status is { } status ? LocalizationService.Get("Status_" + status) : "—";
+
+    public string RatingText => Item.Rating is { } rating ? LocalizationService.Format("Review_RatingValue", rating, LibraryItem.MaxRating) : "—";
+
+    /// <summary>As anotações, só num jogo; null sem nenhuma.</summary>
+    public string? Notes => IsGame ? Item.Notes : null;
 
     public string Tooltip => string.Join(Environment.NewLine, new[] { Name, Publisher, InstallPath }.Where(s => !string.IsNullOrWhiteSpace(s)));
 
@@ -209,29 +231,29 @@ public sealed class AppItemViewModel(LibraryItem item, ArtStamp art = default) :
     }
 
     private const int CoverWidth = 400;
-    private ImageSource? _cover;
-    private bool _coverLoaded;
+    private readonly CoverSlot _cover = new();
 
-    /// <summary>Capa vertical (arte do jogo); null usa a capa do tema com o ícone.</summary>
-    public ImageSource? Cover
-    {
-        get
-        {
-            if (!_coverLoaded)
-            {
-                _coverLoaded = true;
-                _cover = LoadIcon(Item.CoverPath, CoverWidth);
-            }
-
-            return _cover;
-        }
-    }
+    /// <summary>Capa vertical (arte do jogo); null usa a capa do tema com o ícone. Só as últimas usadas ficam na memória.</summary>
+    public ImageSource? Cover => _cover.Get(() => LoadIcon(Item.CoverPath, CoverWidth));
 
     private const int BackdropWidth = 16;
     private ImageSource? _coverBackdrop;
+    private bool _backdropLoaded;
 
     /// <summary>A capa reduzida a poucos pixels: ampliada de volta, vira o fundo borrado do card sem o custo de um efeito.</summary>
-    public ImageSource? CoverBackdrop => _coverBackdrop ??= Cover is null ? null : LoadIcon(Item.CoverPath, BackdropWidth);
+    public ImageSource? CoverBackdrop
+    {
+        get
+        {
+            if (!_backdropLoaded)
+            {
+                _backdropLoaded = true;
+                _coverBackdrop = LoadIcon(Item.CoverPath, BackdropWidth);
+            }
+
+            return _coverBackdrop;
+        }
+    }
 
     private const int HeroWidth = 1600;
     private const int HeroCoverWidth = 900;
@@ -286,11 +308,11 @@ public sealed class AppItemViewModel(LibraryItem item, ArtStamp art = default) :
         _heroArtLoaded = false;
     }
 
-    private ImageSource? _coverMask;
+    private readonly CoverSlot _coverMask = new();
     private ImageSource? _iconMask;
 
     /// <summary>A capa como máscara: as partes claras deixam passar a cor do tema (o fósforo do Terminal).</summary>
-    public ImageSource? CoverMask => _coverMask ??= IconColors.LightMask(Cover as BitmapSource, 0);
+    public ImageSource? CoverMask => _coverMask.Get(() => IconColors.LightMask(Cover as BitmapSource, 0));
 
     /// <summary>O ícone como máscara. As partes escuras não somem de todo: há ícones inteiros pretos.</summary>
     public ImageSource? IconMask => _iconMask ??= IconColors.LightMask(Icon as BitmapSource, 0.4);
@@ -315,10 +337,10 @@ public sealed class AppItemViewModel(LibraryItem item, ArtStamp art = default) :
 
         if (old.CoverPath != item.CoverPath || oldArt.Cover != art.Cover)
         {
-            _cover = null;
-            _coverMask = null;
+            _cover.Clear();
+            _coverMask.Clear();
             _coverBackdrop = null;
-            _coverLoaded = false;
+            _backdropLoaded = false;
         }
 
         // Vêm do ícone ou, sem ele, do nome.
@@ -331,11 +353,12 @@ public sealed class AppItemViewModel(LibraryItem item, ArtStamp art = default) :
 
     /// <summary>
     /// Lê do disco, fora da thread da interface, as imagens que a tela ainda não pediu: ao rolar, elas já estão prontas.
+    /// A capa inteira é grande e só vale para quem está perto de aparecer.
     /// </summary>
-    public async Task WarmArtAsync()
+    public async Task WarmArtAsync(bool withCover)
     {
-        var (current, stamp, icon, cover) = (Item, _art, !_iconLoaded, !_coverLoaded);
-        if (!icon && !cover)
+        var (current, stamp, icon, cover, backdrop) = (Item, _art, !_iconLoaded, withCover && !_cover.IsReady, !_backdropLoaded);
+        if (!icon && !cover && !backdrop)
         {
             return;
         }
@@ -343,7 +366,7 @@ public sealed class AppItemViewModel(LibraryItem item, ArtStamp art = default) :
         var (newIcon, newCover, newBackdrop) = await Task.Run(() => (
             icon ? LoadIcon(current.DisplayIcon) : null,
             cover ? LoadIcon(current.CoverPath, CoverWidth) : null,
-            cover ? LoadIcon(current.CoverPath, BackdropWidth) : null));
+            backdrop ? LoadIcon(current.CoverPath, BackdropWidth) : null));
         if (current != Item || stamp != _art)
         {
             return; // mudou enquanto lia
@@ -355,11 +378,15 @@ public sealed class AppItemViewModel(LibraryItem item, ArtStamp art = default) :
             _iconLoaded = true;
         }
 
-        if (!_coverLoaded)
+        if (cover && !_cover.IsReady)
         {
-            _cover = newCover;
+            _cover.Set(newCover);
+        }
+
+        if (!_backdropLoaded)
+        {
             _coverBackdrop = newBackdrop;
-            _coverLoaded = true;
+            _backdropLoaded = true;
         }
     }
 
@@ -367,6 +394,8 @@ public sealed class AppItemViewModel(LibraryItem item, ArtStamp art = default) :
     public bool CanUninstall => !IsManual;
 
     public bool CanElevate => LaunchPlan.CanElevate(Item.Entry);
+
+    public bool CanTakeArguments => LaunchPlan.CanTakeArguments(Item.Entry);
 
     /// <summary>"12 h 30 min jogados" ou null se nunca foi aberto pelo app.</summary>
     public string? PlayTimeText => Item.PlayTime <= TimeSpan.Zero ? null : LocalizationService.Format("Play_Time", FormatDuration(Item.PlayTime));
@@ -395,7 +424,7 @@ public sealed class AppItemViewModel(LibraryItem item, ArtStamp art = default) :
     /// <summary>Textos que dependem do idioma.</summary>
     public void RefreshTexts()
     {
-        foreach (var name in new[] { nameof(SourceLabel), nameof(KindLabel), nameof(LaunchLabel), nameof(OriginLabel), nameof(FavoriteLabel), nameof(HeroSubtitle), nameof(OriginName), nameof(PlayTimeText), nameof(LastPlayedText), nameof(UseText) })
+        foreach (var name in new[] { nameof(SourceLabel), nameof(KindLabel), nameof(LaunchLabel), nameof(OriginLabel), nameof(FavoriteLabel), nameof(HeroSubtitle), nameof(OriginName), nameof(PlayTimeText), nameof(LastPlayedText), nameof(UseText), nameof(StatusText), nameof(RatingText) })
         {
             OnPropertyChanged(name);
         }

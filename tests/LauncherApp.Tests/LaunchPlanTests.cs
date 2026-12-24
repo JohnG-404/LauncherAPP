@@ -26,6 +26,23 @@ public class LaunchPlanTests
         Assert.Null(LaunchPlan.Open(App()));
     }
 
+    [Fact]
+    public void Steam_games_take_arguments_through_another_link()
+    {
+        var game = App(AppSource.Steam, launch: "steam://rungameid/730");
+        Assert.Equal(new ProcessCommand("steam://run/730//-novid%20%2Bmap%20%22a%20b%22/"), LaunchPlan.Open(game, " -novid +map \"a b\" "));
+        Assert.Equal("steam://rungameid/730", LaunchPlan.Open(game, " ")!.FileName);
+        Assert.True(LaunchPlan.CanTakeArguments(game));
+        Assert.False(LaunchPlan.CanElevate(game));
+
+        // Um atalho criado na Steam tem um número de 64 bits, e as outras lojas não têm onde pôr argumentos.
+        var shortcut = App(AppSource.Steam, launch: "steam://rungameid/13835058055282163712");
+        Assert.Equal(shortcut.LaunchUri, LaunchPlan.Open(shortcut, "-x")!.FileName);
+        Assert.False(LaunchPlan.CanTakeArguments(shortcut));
+        Assert.False(LaunchPlan.CanTakeArguments(App(AppSource.Epic, launch: "com.epicgames.launcher://apps/x?action=launch")));
+        Assert.True(LaunchPlan.CanTakeArguments(App(exe: @"C:\A\a.exe")));
+    }
+
     [Theory]
     [InlineData(@"C:\Jogos\X\jogo.exe", null, @"C:\Jogos\X")]
     [InlineData(@"C:\Jogos\X\bin\jogo.exe", @"C:\Jogos\X", @"C:\Jogos\X")] // o atalho pedia outra pasta

@@ -112,9 +112,12 @@ public class WallpaperTests
             app.Seed("Agenda", "Planilha");
             app.Library.AddManual(
                 new AppEntry { Source = AppSource.Manual, SourceId = "Mapas", Name = "Mapas", ExePath = @"C:\Teste\Mapas.exe", SizeBytes = 3L << 30 }, null, DateTimeOffset.Now);
+            var program = Fakes.AddProgram(app, "Relógio", AppKind.App);
             app.Library.CreateCollection("Grandes", new CollectionRule(CollectionRuleKind.LargerThan, 1));
+            app.Library.CreateCollection("Para depois"); // com duas, as setas de ordenar ficam ligadas
             app.Start();
             app.Main.Patterns.Window.Pattern.SetWindowVisualState(WindowVisualState.Maximized);
+            Mouse.Position = new Point(0, 0); // parado sobre um item, ele abriria uma dica por cima do texto medido
             app.Until(() => Card(app, "Aurora") is not null, "a Biblioteca no estilo " + style);
             app.Until(() => tone == "Light" ? RailBrightness(app) > 150 : RailBrightness(app) < 110, $"os painéis {tone} no estilo {style}");
             AppSession.Shot($"we-estilo-{style}-{tone}");
@@ -135,6 +138,7 @@ public class WallpaperTests
             }
 
             CheckCleanupScreens(app, $"{style}-{tone}");
+            CheckRunningAndUpdates(app, program, $"{style}-{tone}");
             app.CloseApp();
             Assert.Equal(AppSession.NoCrash, app.CrashLog());
         }
@@ -182,10 +186,59 @@ public class WallpaperTests
             Readable(Text(app, text)!.BoundingRectangle, onCover ? 3 : 4.5, $"{text} em Coleções no estilo {look}");
         }
 
+        // A alça, logo antes do nome, e a seta: são desenhos, com o mínimo de 3.
+        var name = Text(app, "Grandes")!.BoundingRectangle;
+        Readable(new Rectangle(name.Left - 28, name.Top + (name.Height / 2) - 12, 20, 24), 3, $"a alça de Coleções no estilo {look}");
+        Readable(app.FindByName("Descer Grandes").BoundingRectangle, 3, $"a seta de Coleções no estilo {look}");
+
+        var (on, off) = (Back(app.FindByName("Descer Grandes").BoundingRectangle), Back(app.FindByName("Subir Grandes").BoundingRectangle));
+        Assert.True(Math.Max(Math.Abs(on.R - off.R), Math.Max(Math.Abs(on.G - off.G), Math.Abs(on.B - off.B))) < 24, $"A seta desligada se destaca no estilo {look}: {off}, e a ligada {on}");
+
         // O título da página, e não o botão da lateral com o mesmo nome.
         var title = app.Main.FindAllDescendants(c => c.ByName("Coleções").And(c.ByControlType(ControlType.Text))).MaxBy(t => t.BoundingRectangle.Height)!;
         Readable(title.BoundingRectangle, 4.5, $"o título de Coleções no estilo {look}");
     }
+
+    /// <summary>As páginas Abertos e Atualizações, vazias e com linhas.</summary>
+    private static void CheckRunningAndUpdates(AppSession app, string program, string look)
+    {
+        app.Find("RunningNav").Patterns.SelectionItem.Pattern.Select();
+        app.Until(() => Text(app, "está aberto agora") is not null, "a página Abertos");
+        Readable(Text(app, "está aberto agora")!.BoundingRectangle, 4.5, $"a página Abertos vazia no estilo {look}");
+        using (var open = Fakes.Open(program))
+        {
+            try
+            {
+                var end = app.FindByName("Encerrar Relógio");
+                app.Until(() => Text(app, "Relógio") is not null && Text(app, "segundo plano") is not null, "a linha do Relógio");
+                AppSession.Shot("we-abertos-" + look);
+                Readable(app.Find("RunningSummary").BoundingRectangle, 4.5, $"o resumo de Abertos no estilo {look}");
+                Readable(Start(Text(app, "Relógio")!, 50), 4.5, $"o nome em Abertos no estilo {look}");
+                Readable(Text(app, "segundo plano")!.BoundingRectangle, 4.5, $"a situação em Abertos no estilo {look}");
+                Readable(end.BoundingRectangle, 4.5, $"o botão Encerrar no estilo {look}");
+            }
+            finally
+            {
+                open.Kill();
+            }
+        }
+
+        app.Find("UpdatesNav").Patterns.SelectionItem.Pattern.Select();
+        app.Until(() => app.Find("UpdatesSummary").Name.StartsWith("O WinGet não está", StringComparison.Ordinal), "a página Atualizações");
+        Fakes.AddWinGet(app);
+        app.Find("UpdatesCheck").AsButton().Invoke();
+        var update = app.FindByName("Atualizar Beta");
+        AppSession.Shot("we-atualizacoes-" + look);
+        Readable(app.Find("UpdatesCheck").BoundingRectangle, 4.5, $"o botão de procurar atualizações no estilo {look}");
+        Readable(app.Find("UpdatesSummary").BoundingRectangle, 4.5, $"o resumo de Atualizações no estilo {look}");
+        Readable(Start(Text(app, "Beta")!, 28), 4.5, $"o nome em Atualizações no estilo {look}");
+        Readable(Text(app, "3.0")!.BoundingRectangle, 4.5, $"as versões em Atualizações no estilo {look}");
+        Readable(update.BoundingRectangle, 4.5, $"o botão Atualizar no estilo {look}");
+    }
+
+    /// <summary>Só o começo: numa coluna larga, as letras de um nome curto são menos de 1% da área e a medida sairia do fundo.</summary>
+    private static Rectangle Start(AutomationElement text, int width) =>
+        text.BoundingRectangle with { Width = Math.Min(width, text.BoundingRectangle.Width) };
 
     private static AutomationElement? Text(AppSession app, string part) =>
         app.Main.FindAllDescendants(c => c.ByControlType(ControlType.Text)).FirstOrDefault(t => t.Name.Contains(part, StringComparison.Ordinal));
@@ -202,6 +255,16 @@ public class WallpaperTests
         var ranked = pixels.Select(p => ThemeColors.Contrast(p, back)).OrderDescending().ToList();
         var contrast = ranked[ranked.Count / 100]; // 1% dos pontos: um ponto perdido não conta como letra
         Assert.True(contrast >= min, $"Quase não dá para ler {what}: contraste {contrast:F1} sobre {back}");
+    }
+
+    /// <summary>A média dos tons mais comuns da área: o papel de parede muda um pouco de um ponto para o outro.</summary>
+    private static (double R, double G, double B) Back(Rectangle area)
+    {
+        using var shot = Capture.Rectangle(area);
+        var common = Enumerable.Range(0, shot.Bitmap.Width)
+            .SelectMany(x => Enumerable.Range(0, shot.Bitmap.Height).Select(y => shot.Bitmap.GetPixel(x, y)))
+            .GroupBy(p => (p.R / 16, p.G / 16, p.B / 16)).MaxBy(g => g.Count())!;
+        return (common.Average(p => p.R), common.Average(p => p.G), common.Average(p => p.B));
     }
 
     private static void SetDesktop(AppSession app, params string[] folders)
@@ -231,8 +294,8 @@ public class WallpaperTests
     private static double RailBrightness(AppSession app)
     {
         var nav = app.Find("CustomizeNav").BoundingRectangle;
-        var window = app.Main.BoundingRectangle;
-        using var shot = Capture.Rectangle(new Rectangle(nav.Left + 10, window.Top + (window.Height * 60 / 100), nav.Width - 20, 40));
+        var settings = app.Find("SettingsNav").BoundingRectangle;
+        using var shot = Capture.Rectangle(new Rectangle(nav.Left + 10, ((nav.Bottom + settings.Top) / 2) - 20, nav.Width - 20, 40)); // a parte vazia, entre os botões
         double sum = 0;
         for (var x = 0; x < shot.Bitmap.Width; x++)
         {

@@ -82,15 +82,36 @@ public sealed class CollectionViewModel(long id) : ObservableObject
     public string? RuleText => !IsAutomatic ? null
         : LocalizationService.Format("Rule_Caption", Rule is null ? LocalizationService.Get("Rule_Unknown") : RuleTexts.Describe(Rule));
 
+    /// <summary>É o que o leitor de tela lê na lista.</summary>
+    public override string ToString() => Name;
+
     public string EmptyText => LocalizationService.Get(IsAutomatic ? "Empty_AutoCollection" : "Empty_Collection");
 
     public string RenameLabel => LocalizationService.Get(IsAutomatic ? "Action_EditRule" : "Action_Rename");
 
     public ObservableCollection<AppItemViewModel> Items { get; } = [];
 
+    public bool CanMoveUp { get; private set; }
+
+    public bool CanMoveDown { get; private set; }
+
+    public string MoveUpLabel => LocalizationService.Format("Collection_MoveUp", Name);
+
+    public string MoveDownLabel => LocalizationService.Format("Collection_MoveDown", Name);
+
+    /// <summary>Onde ela está na lista: a primeira não sobe e a última não desce.</summary>
+    public void SetPlace(int index, int count)
+    {
+        (CanMoveUp, CanMoveDown) = (index > 0, index < count - 1);
+        OnPropertyChanged(nameof(CanMoveUp));
+        OnPropertyChanged(nameof(CanMoveDown));
+    }
+
     public void Update(Collection collection, IReadOnlyList<AppItemViewModel> items)
     {
         Name = collection.Name;
+        OnPropertyChanged(nameof(MoveUpLabel));
+        OnPropertyChanged(nameof(MoveDownLabel));
         if ((IsAutomatic, Rule) != (collection.IsAutomatic, collection.Rule))
         {
             (IsAutomatic, Rule) = (collection.IsAutomatic, collection.Rule);

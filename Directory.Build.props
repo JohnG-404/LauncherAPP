@@ -8,7 +8,7 @@
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <Company>LauncherAPP</Company>
     <Product>LauncherAPP</Product>
-    <Version>1.11.0</Version>
+    <Version>1.12.0</Version>
     <!-- A versão do produto fica só "x.y.z", sem o commit: a assinatura digital confere este valor. -->
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
   </PropertyGroup>

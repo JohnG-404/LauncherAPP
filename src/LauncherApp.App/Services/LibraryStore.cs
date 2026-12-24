@@ -503,6 +503,11 @@ public sealed class LibraryStore : ObservableObject
 
     public Task SetLaunchArgsAsync(AppItemViewModel item, string? args) => Change(() => _repository.SetLaunchArgs(item.Key, args));
 
+    /// <param name="status">Null tira a situação.</param>
+    public Task SetStatusAsync(IReadOnlyCollection<string> keys, GameStatus? status) => Change(() => _repository.SetStatus(keys, status));
+
+    public Task SetReviewAsync(string key, GameStatus? status, int? rating, string? notes) => Change(() => _repository.SetReview(key, status, rating, notes));
+
     /// <summary>Um jogo começou a rodar. Se o banco não deixar gravar, o tempo ainda é somado no fim.</summary>
     public void StartSession(string key, DateTimeOffset startedAt) => TryWrite(() => _repository.StartSession(key, startedAt));
 
@@ -581,6 +586,14 @@ public sealed class LibraryStore : ObservableObject
     public Task UpdateCollectionAsync(long id, string name, CollectionRule rule) => Change(() => _repository.UpdateCollection(id, name, rule));
 
     public Task RenameCollectionAsync(long id, string name) => Change(() => _repository.RenameCollection(id, name));
+
+    /// <summary>Leva a coleção para o lugar da que está em <paramref name="index"/>.</summary>
+    public Task MoveCollectionAsync(long id, int index)
+    {
+        var ids = Collections.Select(c => c.Id).Where(i => i != id).ToList();
+        ids.Insert(Math.Clamp(index, 0, ids.Count), id);
+        return Change(() => _repository.SetCollectionOrder(ids));
+    }
 
     public Task DeleteCollectionAsync(long id) => Change(() => _repository.DeleteCollection(id));
 
@@ -671,6 +684,10 @@ public sealed class LibraryStore : ObservableObject
             vm.Update(c, keys.Select(k => byKey.GetValueOrDefault(k)).OfType<AppItemViewModel>().Where(i => !i.Item.Hidden).ToList());
             return vm;
         }).ToList());
+        for (var i = 0; i < Collections.Count; i++)
+        {
+            Collections[i].SetPlace(i, Collections.Count);
+        }
 
         Reloaded?.Invoke(this, EventArgs.Empty);
         if (App.Settings.Current.LibraryView.IsGrid)
@@ -679,7 +696,7 @@ public sealed class LibraryStore : ObservableObject
         }
     }
 
-    /// <summary>Lê aos poucos as imagens das capas que ainda não apareceram, para a rolagem não esperar o disco.</summary>
+    /// <summary>Lê aos poucos os ícones e os fundos borrados que ainda não apareceram, para a rolagem não esperar o disco.</summary>
     private async Task WarmArtAsync()
     {
         var turn = ++_warming; // uma recarga nova recomeça com a lista atual
@@ -690,7 +707,7 @@ public sealed class LibraryStore : ObservableObject
                 return;
             }
 
-            await item.WarmArtAsync();
+            await item.WarmArtAsync(withCover: false);
         }
     }
 

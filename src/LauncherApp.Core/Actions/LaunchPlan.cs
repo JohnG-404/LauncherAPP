@@ -18,7 +18,7 @@ public static partial class LaunchPlan
     {
         if (!string.IsNullOrWhiteSpace(entry.LaunchUri) && IsUri(entry.LaunchUri))
         {
-            return new ProcessCommand(entry.LaunchUri);
+            return new ProcessCommand(SteamLink(entry, launchArgs) ?? entry.LaunchUri);
         }
 
         if (!string.IsNullOrWhiteSpace(entry.LaunchUri))
@@ -31,6 +31,24 @@ public static partial class LaunchPlan
         return string.IsNullOrWhiteSpace(entry.ExePath)
             ? null
             : new ProcessCommand(entry.ExePath, launchArgs?.Trim() ?? "", Elevate: elevate, WorkingDirectory: WorkingDirectory(entry, entry.ExePath));
+    }
+
+    /// <summary>Se dá para abrir com argumentos: um arquivo, ou um jogo da Steam.</summary>
+    public static bool CanTakeArguments(AppEntry entry) => CanElevate(entry) || SteamLink(entry, "-") is not null;
+
+    /// <summary>
+    /// O link com que a Steam abre o jogo com argumentos, steam://run/id//argumentos/. Ela pede uma confirmação antes, então
+    /// sem argumentos fica o link comum. Null quando não é um jogo da Steam: os atalhos que o usuário criou nela têm um
+    /// número maior, que esse link não aceita.
+    /// </summary>
+    private static string? SteamLink(AppEntry entry, string? launchArgs)
+    {
+        const string Common = "steam://rungameid/";
+        return entry.Source == AppSource.Steam && !string.IsNullOrWhiteSpace(launchArgs)
+            && entry.LaunchUri is { } uri && uri.StartsWith(Common, StringComparison.OrdinalIgnoreCase)
+            && uint.TryParse(uri.AsSpan(Common.Length), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var id)
+                ? $"steam://run/{id}//{Uri.EscapeDataString(launchArgs.Trim())}/"
+                : null;
     }
 
     /// <summary>Se a opção "executar como administrador" faz sentido (abre um arquivo, não um link).</summary>

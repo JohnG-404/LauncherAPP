@@ -14,6 +14,16 @@ public enum KindFilter
     Apps,
 }
 
+/// <summary>Quais jogos aparecem, pela situação que o usuário deu a eles.</summary>
+public enum StatusFilter
+{
+    Any,
+    Playing,
+    Finished,
+    Abandoned,
+    None,
+}
+
 /// <param name="Components">A lista à parte dos componentes (drivers, bibliotecas), que ficam fora da principal.</param>
 public sealed record SourceOption(AppSource? Source, string Label, bool Components = false)
 {
@@ -48,6 +58,7 @@ public sealed partial class LibraryViewModel : ObservableObject
     /// <summary>O usuário já escolheu um dos resultados desta busca: ele fica, em vez do que melhor responde a ela.</summary>
     private bool _choseInSearch;
     private bool _rebuilding;
+    private StatusFilter _status;
     private bool _collectionShelves = App.Settings.Current.CollectionShelves;
     private bool _showRecents = App.Settings.Current.ShowRecents;
 
@@ -161,6 +172,49 @@ public sealed partial class LibraryViewModel : ObservableObject
     }
 
     public string SortText => LocalizationService.Format("Sort_Current", LocalizationService.Get("Sort_" + Sort));
+
+    /// <summary>Filtro pela situação. Não fica salvo: numa abertura nova, um filtro esquecido pareceria jogo sumido.</summary>
+    public StatusFilter Status
+    {
+        get => _status;
+        set
+        {
+            if (SetProperty(ref _status, value))
+            {
+                OnPropertyChanged(nameof(IsFilteringStatus));
+                OnPropertyChanged(nameof(StatusFilterText));
+                Rebuild();
+            }
+        }
+    }
+
+    public bool IsFilteringStatus => Status != StatusFilter.Any;
+
+    public string StatusFilterText => LocalizationService.Format("Status_FilterText", LocalizationService.Get("Status_" + Status));
+
+    /// <summary>Um jogo ao acaso entre os que a tela mostra ou, se não há nenhum, entre todos. Ele vai para a vitrine.</summary>
+    public AppItemViewModel? PickRandom()
+    {
+        var item = RandomPick.Game(ListItems.Select(i => i.Item), Selected?.Key, Random.Shared);
+        if (item is null && RandomPick.Game(_store.Items.Select(i => i.Item), null, Random.Shared) is not null)
+        {
+            SearchText = "";
+            Status = StatusFilter.Any;
+            ShowEverything();
+            item = RandomPick.Game(ListItems.Select(i => i.Item), Selected?.Key, Random.Shared);
+        }
+
+        return item is null ? null : Selected = _store.Find(item.Entry.Key);
+    }
+
+    private void ShowEverything()
+    {
+        _selectedSource = SourceOptions[0];
+        OnPropertyChanged(nameof(SelectedSource));
+        ChangeKind(KindFilter.All);
+        SaveView();
+        Rebuild();
+    }
 
     public IAsyncRelayCommand RescanCommand { get; }
 
@@ -360,7 +414,9 @@ public sealed partial class LibraryViewModel : ObservableObject
         };
         var sourceOk = SelectedSource?.Source is not { } source || item.Source == source;
         var queryOk = string.IsNullOrWhiteSpace(SearchText) || item.Matches(SearchText.Trim()) || _foundByCollection.Contains(item);
-        return kindOk && sourceOk && queryOk;
+        var statusOk = _status == StatusFilter.Any
+            || (item.IsGame && (_status == StatusFilter.None ? item.Item.Status is null : item.Item.Status?.ToString() == _status.ToString()));
+        return kindOk && sourceOk && queryOk && statusOk;
     }
 
     /// <summary>Refaz as estantes: Recentes, Favoritos, uma por coleção, Jogos e Aplicativos, já filtrados.</summary>
@@ -441,7 +497,7 @@ public sealed partial class LibraryViewModel : ObservableObject
 
         // Sem escolha ainda (ou o escolhido saiu da biblioteca): com a lista inteira à mostra, o item da vitrine passa a
         // ser ele, para não ficar trocando a cada recarga.
-        if (!IsSearching && _kind == KindFilter.All && SelectedSource is not { Source: not null } and not { Components: true } && _store.Items.All(i => i.Key != _chosenKey))
+        if (!IsSearching && !IsFilteringStatus && _kind == KindFilter.All && SelectedSource is not { Source: not null } and not { Components: true } && _store.Items.All(i => i.Key != _chosenKey))
         {
             _chosenKey = Selected?.Key;
         }
@@ -583,6 +639,7 @@ public sealed partial class LibraryViewModel : ObservableObject
         Rebuild();
         OnPropertyChanged(nameof(StatusText));
         OnPropertyChanged(nameof(SortText));
+        OnPropertyChanged(nameof(StatusFilterText));
         OnMarksChanged();
     }
 }

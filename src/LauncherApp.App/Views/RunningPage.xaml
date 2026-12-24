@@ -1,0 +1,129 @@
+<Page
+    x:Class="LauncherApp.App.Views.RunningPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:svc="clr-namespace:LauncherApp.App.Services"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    xmlns:vm="clr-namespace:LauncherApp.App.ViewModels">
+    <Page.Resources>
+        <DataTemplate x:Key="Row" DataType="{x:Type vm:RunningRow}">
+            <Grid Height="58" ToolTip="{Binding App.Tooltip}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="44" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="100" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <ContentPresenter
+                    Width="32"
+                    Height="32"
+                    HorizontalAlignment="Left"
+                    Content="{Binding App}"
+                    ContentTemplate="{StaticResource AppGlyph}" />
+                <StackPanel Grid.Column="1" Margin="4,0,12,0" VerticalAlignment="Center">
+                    <TextBlock
+                        Foreground="{DynamicResource Theme.Ink}"
+                        Text="{Binding App.Name}"
+                        TextTrimming="CharacterEllipsis" />
+                    <TextBlock
+                        FontSize="12"
+                        Foreground="{DynamicResource Theme.Ink2}"
+                        Text="{Binding StateText}"
+                        TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+                <TextBlock
+                    Grid.Column="2"
+                    Margin="0,0,16,0"
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Center"
+                    FontWeight="SemiBold"
+                    Foreground="{DynamicResource Theme.Ink}"
+                    Text="{Binding MemoryText}" />
+                <ui:Button
+                    Grid.Column="3"
+                    AutomationProperties.Name="{Binding CloseName}"
+                    Click="OnClose"
+                    Content="{DynamicResource Running_Close}"
+                    IsEnabled="{Binding CanClose}"
+                    ToolTip="{Binding CloseTip}"
+                    ToolTipService.ShowOnDisabled="True" />
+                <ui:Button
+                    Grid.Column="4"
+                    Margin="6,0,0,0"
+                    AutomationProperties.Name="{Binding KillName}"
+                    Click="OnKill"
+                    Content="{DynamicResource Running_Kill}"
+                    ToolTip="{Binding KillName}" />
+            </Grid>
+        </DataTemplate>
+    </Page.Resources>
+
+    <!--  O texto fica solto na página: o fundo é o mesmo de Espaço e Configurações, legível sobre um papel de parede.  -->
+    <Grid svc:ThemeManager.Region="Estantes" Background="{DynamicResource Theme.PageBg}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <DockPanel Margin="28,18,28,14">
+            <StackPanel Margin="0,0,16,0">
+                <TextBlock
+                    FontFamily="{DynamicResource Theme.FontDisplay}"
+                    FontSize="30"
+                    FontWeight="SemiBold"
+                    Foreground="{DynamicResource Theme.Ink}"
+                    Text="{DynamicResource Running_Title}" />
+                <TextBlock
+                    Margin="0,6,0,0"
+                    Foreground="{DynamicResource Theme.Ink2}"
+                    Text="{DynamicResource Running_Hint}"
+                    TextWrapping="Wrap" />
+            </StackPanel>
+        </DockPanel>
+
+        <DockPanel Grid.Row="1" Margin="28,0,0,0">
+            <TextBlock
+                x:Name="RunningSummary"
+                Margin="0,0,28,8"
+                DockPanel.Dock="Top"
+                FontWeight="SemiBold"
+                Foreground="{DynamicResource Theme.Ink}"
+                Text="{Binding SummaryText}"
+                TextWrapping="Wrap" />
+            <Grid>
+                <!--  Só as linhas perto da parte visível são desenhadas  -->
+                <ItemsControl
+                    x:Name="RunningList"
+                    Focusable="False"
+                    ItemTemplate="{StaticResource Row}"
+                    ItemsSource="{Binding Rows}"
+                    VirtualizingPanel.IsVirtualizing="True"
+                    VirtualizingPanel.ScrollUnit="Pixel">
+                    <ItemsControl.Template>
+                        <ControlTemplate TargetType="ItemsControl">
+                            <ScrollViewer CanContentScroll="True" VerticalScrollBarVisibility="Auto">
+                                <ItemsPresenter Margin="0,0,28,24" />
+                            </ScrollViewer>
+                        </ControlTemplate>
+                    </ItemsControl.Template>
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <VirtualizingStackPanel />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                </ItemsControl>
+                <TextBlock
+                    MaxWidth="520"
+                    Margin="0,40,28,0"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Top"
+                    Foreground="{DynamicResource Theme.Ink2}"
+                    Text="{DynamicResource Running_Empty}"
+                    TextAlignment="Center"
+                    TextWrapping="Wrap"
+                    Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}}" />
+            </Grid>
+        </DockPanel>
+    </Grid>
+</Page>

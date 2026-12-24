@@ -7,6 +7,7 @@ public enum LibrarySort
     PlayTime,
     InstalledAt,
     Size,
+    Rating,
 }
 
 /// <summary>A ordem dos itens na biblioteca. Fora o nome, o maior ou mais novo vem antes e quem não tem o dado fica no fim.</summary>
@@ -26,6 +27,7 @@ public static class LibraryOrder
         LibrarySort.PlayTime => item.PlayTime > TimeSpan.Zero ? item.PlayTime.Ticks : null,
         LibrarySort.InstalledAt => item.Entry.InstalledAt?.UtcTicks,
         LibrarySort.Size => item.SizeBytes,
+        LibrarySort.Rating => item.Rating,
         _ => null,
     };
 }

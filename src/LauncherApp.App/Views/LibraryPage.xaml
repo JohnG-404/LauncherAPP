@@ -65,9 +65,25 @@
                 </Setter.Value>
             </Setter>
         </Style>
+        <!--  A capa escolhida sobe perto de 10 px (CardMotion), mas a área do botão não: o contorno do foco cobre as duas  -->
+        <Style x:Key="LiftedFocus">
+            <Setter Property="Control.Template">
+                <Setter.Value>
+                    <ControlTemplate>
+                        <Rectangle
+                            Margin="-5,-15,-5,-3"
+                            RadiusX="8"
+                            RadiusY="8"
+                            Stroke="{DynamicResource Theme.Ink}"
+                            StrokeThickness="2" />
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
         <DataTemplate x:Key="ShelfCover" DataType="{x:Type vm:AppItemViewModel}">
             <Button
                 Margin="0,0,14,0"
+                FocusVisualStyle="{StaticResource LiftedFocus}"
                 VerticalAlignment="Bottom"
                 AutomationProperties.Name="{Binding Name}"
                 Style="{StaticResource ItemButton}">
@@ -406,6 +422,13 @@
                         Icon="{ui:SymbolIcon History24}"
                         ToolTip="{DynamicResource History_Title}" />
                     <ui:Button
+                        x:Name="SurpriseButton"
+                        Margin="6,0,0,0"
+                        AutomationProperties.Name="{DynamicResource Surprise_Action}"
+                        Click="OnSurprise"
+                        Icon="{ui:SymbolIcon ArrowShuffle24}"
+                        ToolTip="{DynamicResource Surprise_Action}" />
+                    <ui:Button
                         x:Name="SelectButton"
                         Margin="6,0,0,0"
                         AutomationProperties.Name="{DynamicResource Action_SelectMany}"
@@ -464,6 +487,32 @@
                         ToolTip="{DynamicResource View_List}" />
                 </StackPanel>
             </Grid>
+
+            <!--  FILTRO pela situação: fica escrito, para ninguém achar que os outros jogos sumiram  -->
+            <Border
+                x:Name="StatusBar"
+                Margin="0,10,0,0"
+                Padding="14,6,6,6"
+                HorizontalAlignment="Left"
+                Background="{DynamicResource Theme.SolidBg}"
+                BorderBrush="{DynamicResource Theme.PanelBorder}"
+                BorderThickness="1"
+                CornerRadius="{DynamicResource Theme.Radius}"
+                Visibility="{Binding IsFilteringStatus, Converter={StaticResource BoolToVisibility}}">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock
+                        x:Name="StatusFilterText"
+                        Margin="0,0,12,0"
+                        VerticalAlignment="Center"
+                        FontWeight="SemiBold"
+                        Foreground="{DynamicResource Theme.Ink}"
+                        Text="{Binding StatusFilterText}" />
+                    <ui:Button
+                        x:Name="StatusFilterClear"
+                        Click="OnClearStatus"
+                        Content="{DynamicResource Status_FilterClear}" />
+                </StackPanel>
+            </Border>
 
             <!--  SELEÇÃO de vários itens: quantos e o que fazer com eles. Tem fundo próprio por ficar também sobre a arte.  -->
             <Border
@@ -609,10 +658,29 @@
                                 <TextBlock Foreground="{DynamicResource Theme.Ink2}" Text="{DynamicResource Col_Size}" />
                                 <TextBlock FontWeight="SemiBold" HorizontalAlignment="Right" Text="{Binding Selected.SizeText}" />
                             </DockPanel>
-                            <DockPanel Margin="0,4,0,16">
+                            <DockPanel Margin="0,4">
                                 <TextBlock Foreground="{DynamicResource Theme.Ink2}" Text="{DynamicResource Col_Played}" />
                                 <TextBlock FontWeight="SemiBold" HorizontalAlignment="Right" Text="{Binding Selected.PlayedText}" />
                             </DockPanel>
+                            <StackPanel Visibility="{Binding Selected.IsGame, Converter={StaticResource BoolToVisibility}}">
+                                <DockPanel Margin="0,4">
+                                    <TextBlock Foreground="{DynamicResource Theme.Ink2}" Text="{DynamicResource Status_Menu}" />
+                                    <TextBlock FontWeight="SemiBold" HorizontalAlignment="Right" Text="{Binding Selected.StatusText}" />
+                                </DockPanel>
+                                <DockPanel Margin="0,4">
+                                    <TextBlock Foreground="{DynamicResource Theme.Ink2}" Text="{DynamicResource Review_Rating}" />
+                                    <TextBlock FontWeight="SemiBold" HorizontalAlignment="Right" Text="{Binding Selected.RatingText}" />
+                                </DockPanel>
+                                <TextBlock
+                                    Margin="0,4"
+                                    MaxHeight="96"
+                                    Text="{Binding Selected.Notes}"
+                                    TextTrimming="CharacterEllipsis"
+                                    TextWrapping="Wrap"
+                                    ToolTip="{Binding Selected.Notes}"
+                                    Visibility="{Binding Selected.Notes, Converter={x:Static vm:NotNullToVisibilityConverter.Instance}}" />
+                            </StackPanel>
+                            <Border Height="12" />
                             <Button
                                 Command="{Binding OpenFolderCommand}"
                                 Content="{DynamicResource Action_OpenFolder}"
@@ -693,6 +761,7 @@
                 ItemsSource="{Binding StageItems}"
                 KeyboardNavigation.TabNavigation="Once"
                 PreviewMouseWheel="OnStageWheel"
+                ScrollViewer.ScrollChanged="OnStageScrollChanged"
                 VirtualizingPanel.IsVirtualizing="True"
                 VirtualizingPanel.ScrollUnit="Pixel">
                 <ItemsControl.Template>
