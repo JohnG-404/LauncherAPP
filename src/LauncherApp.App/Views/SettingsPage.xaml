@@ -27,7 +27,7 @@
     </Page.Resources>
 
     <!--  O modelo do ScrollViewer do WPF-UI ignora o Background: o fundo fica no Border.  -->
-    <Border svc:ThemeManager.Region="Estantes" Background="{DynamicResource Theme.Bg}">
+    <Border svc:ThemeManager.Region="Estantes" Background="{DynamicResource Theme.PageBg}">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel MaxWidth="760" Margin="32,22,32,32" HorizontalAlignment="Left">
             <TextBlock

@@ -203,13 +203,19 @@
                         </TextBlock>
                     </Border>
                 </Grid>
-                <TextBlock
-                    Margin="10,0,0,2"
+                <!--  Só o tema do Wallpaper Engine tem StatusBg: ali o número fica direto sobre a imagem  -->
+                <Border
+                    Margin="4,0,0,2"
+                    Padding="6,0"
                     VerticalAlignment="Bottom"
-                    DockPanel.Dock="Left"
-                    FontFamily="{DynamicResource Theme.FontBody}"
-                    Foreground="{DynamicResource Theme.ShelfCountInk}"
-                    Text="{Binding Count}" />
+                    Background="{DynamicResource Theme.StatusBg}"
+                    CornerRadius="6"
+                    DockPanel.Dock="Left">
+                    <TextBlock
+                        FontFamily="{DynamicResource Theme.FontBody}"
+                        Foreground="{DynamicResource Theme.ShelfCountInk}"
+                        Text="{Binding Count}" />
+                </Border>
                 <Border
                     Height="{DynamicResource Theme.ShelfLineThickness}"
                     Margin="16,0,0,0"
