@@ -52,8 +52,8 @@ tema neutro.
     etiquetas da Oficina, pelo título ou pela própria imagem.
   - **Escurecimento e cobertura dos painéis:** o mínimo que deixa o texto com contraste de 4,5:1 na parte mais clara e na
     mais escura da imagem.
-- Segue a área de trabalho: ao trocar o papel de parede no Wallpaper Engine, o app troca junto. Com mais de um monitor, dá
-  para escolher de qual copiar. Clicar em um papel de parede da lista para de seguir.
+- Segue a área de trabalho: ao trocar o papel de parede no Wallpaper Engine, o app troca junto. Numa playlist, a troca
+  chega em até 20 segundos. Com mais de um monitor, dá para escolher de qual copiar. Clicar em um papel de parede da lista para de seguir.
 - Vídeo e Web animam dentro do app. Cena não anima fora do Wallpaper Engine: aparece parada, montada com as camadas dela em
   resolução total ou, quando não dá para montar, a maior imagem da cena ou a prévia. Efeitos e partículas ficam de fora.
 - Tudo pausa com a janela minimizada, com um jogo aberto pelo app ou quando o Windows pede menos animações.
@@ -73,5 +73,6 @@ tema neutro.
 - `src/LauncherApp.Detection/Wallpapers/WallpaperLibrary.cs`: leitura dos papéis de parede
 - `src/LauncherApp.Detection/Wallpapers/SceneComposer.cs`: monta a cena com as camadas (`SceneArt.cs` lê os arquivos)
 - `src/LauncherApp.Detection/Wallpapers/WallpaperConfig.cs`: o que está em cada monitor, pelo config.json do Wallpaper Engine
+- `src/LauncherApp.Detection.Windows/WallpaperEngine.cs`: os comandos para o Wallpaper Engine aberto, que responde no console
 - `src/LauncherApp.App/Services/MediaService.cs`: o que mostrar e quando pausar
 - `src/LauncherApp.App/Views/MediaLayer.cs`: a camada atrás do conteúdo

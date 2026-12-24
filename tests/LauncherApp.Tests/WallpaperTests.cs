@@ -71,12 +71,12 @@ public sealed class WallpaperTests : IDisposable
     }
 
     [Theory]
-    [InlineData("C:\\lib\\431960\\123\\project.json\r\n", "C:\\lib\\431960\\123")]
-    [InlineData("\"D:/we/projects/myprojects/x/scene.json\"", "D:/we/projects/myprojects/x")]
+    [InlineData("C:\\lib\\431960\\123\\project.json\r\n", "C:\\lib\\431960\\123\\project.json")]
+    [InlineData("\"D:/we/projects/my projects/x/scene.json\"", "D:/we/projects/my projects/x/scene.json")]
+    [InlineData("\u001b[?25l\u001b[2J\u001b[m\u001b[H\u001b]0;C:\\Windows\\system32\\cmd.exe\u0007\u001b[?25hE:/Steam/431960/9/Céu à noite.mp4   \r\n\u001b[K", "E:/Steam/431960/9/Céu à noite.mp4")]
+    [InlineData("\u001b[?25l\u001b]0;C:\\Windows\\system32\\cmd.exe\u0007", null)]
     [InlineData("", null)]
-    public void Parses_cli_current_wallpaper(string output, string? expected)
-    {
-        var folder = WallpaperLibrary.ParseCurrentWallpaper(output);
-        Assert.Equal(expected?.Replace('\\', '/'), folder?.Replace('\\', '/'));
-    }
+    [InlineData(null, null)]
+    public void Reads_the_current_wallpaper_from_the_console(string? output, string? expected) =>
+        Assert.Equal(expected, WallpaperLibrary.ParseCurrentWallpaper(output));
 }

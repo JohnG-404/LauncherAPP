@@ -662,6 +662,19 @@
                                 <TextBlock Foreground="{DynamicResource Theme.Ink2}" Text="{DynamicResource Col_Played}" />
                                 <TextBlock FontWeight="SemiBold" HorizontalAlignment="Right" Text="{Binding Selected.PlayedText}" />
                             </DockPanel>
+                            <DockPanel
+                                Margin="0,4"
+                                Background="Transparent"
+                                ToolTip="{Binding Selected.FpsWhen}"
+                                Visibility="{Binding Selected.FpsText, Converter={x:Static vm:NotNullToVisibilityConverter.Instance}}">
+                                <TextBlock Foreground="{DynamicResource Theme.Ink2}" Text="{DynamicResource Col_Fps}" />
+                                <TextBlock
+                                    AutomationProperties.AutomationId="FpsText"
+                                    AutomationProperties.HelpText="{Binding Selected.FpsWhen}"
+                                    FontWeight="SemiBold"
+                                    HorizontalAlignment="Right"
+                                    Text="{Binding Selected.FpsText}" />
+                            </DockPanel>
                             <StackPanel Visibility="{Binding Selected.IsGame, Converter={StaticResource BoolToVisibility}}">
                                 <DockPanel Margin="0,4">
                                     <TextBlock Foreground="{DynamicResource Theme.Ink2}" Text="{DynamicResource Status_Menu}" />

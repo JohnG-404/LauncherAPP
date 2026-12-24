@@ -99,6 +99,38 @@ public class WallpaperTests
         Assert.Equal(AppSession.NoCrash, app.CrashLog());
     }
 
+    /// <summary>
+    /// Numa playlist o config.json fica parado e só o Wallpaper Engine aberto sabe o item da vez. Enquanto ele ainda está
+    /// abrindo, perguntar abriria outra cópia dele.
+    /// </summary>
+    [UiFact]
+    public void Follows_a_playlist_without_opening_a_second_wallpaper_engine()
+    {
+        using var app = new AppSession();
+        var saved = PaintedWallpaper(app, "Guardado", Color.FromArgb(14, 10, 34), Color.FromArgb(255, 40, 160), Color.FromArgb(0, 220, 240));
+        var first = PaintedWallpaper(app, "Primeiro da lista", Color.FromArgb(244, 246, 250), Color.FromArgb(220, 60, 50), Color.FromArgb(60, 130, 220));
+        var second = PaintedWallpaper(app, "Segundo da lista", Color.FromArgb(96, 44, 30), Color.FromArgb(250, 150, 40), Color.FromArgb(230, 80, 90));
+        SetDesktop(app, saved);
+        using var engine = new FakeWallpaperEngine(Path.Combine(app.DataDir, "wallpaper_engine"));
+        engine.Open(stillOpening: true);
+        app.Settings["Appearance"] = new { Wallpaper = new { Enabled = true } };
+        app.Seed(AppKind.Game, "Aurora");
+        app.Start();
+        app.Until(() => SavedFolder(app) == "Guardado", "o papel de parede guardado");
+        Thread.Sleep(TimeSpan.FromSeconds(22)); // passa por uma conferência de tempos em tempos
+        Assert.Equal((1, false), (engine.Calls, engine.OpenedAgain));
+
+        engine.Close();
+        engine.Show(first.Replace('\\', '/') + "/scene.json");
+        engine.Open();
+        app.Until(() => SavedFolder(app) == "Primeiro da lista", "o item da vez da playlist");
+        engine.Show(second.Replace('\\', '/') + "/scene.json");
+        app.Until(() => SavedFolder(app) == "Segundo da lista", "o item seguinte da playlist");
+        Assert.False(engine.OpenedAgain);
+        app.CloseApp();
+        Assert.Equal(AppSession.NoCrash, app.CrashLog());
+    }
+
     /// <summary>Todo estilo abre nos dois tons com as cores do papel de parede, e a Biblioteca continua inteira.</summary>
     [UiFact]
     public void Every_style_opens_in_both_tones()
