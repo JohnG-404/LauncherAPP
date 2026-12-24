@@ -172,6 +172,7 @@ public class WallpaperTests
         app.Find("UpdatesNav").Patterns.SelectionItem.Pattern.Select();
         app.Until(() => app.Find("UpdatesSummary").Name.StartsWith("O WinGet não está", StringComparison.Ordinal), "a página Atualizações");
         AppSession.Shot("we-atualizacoes-" + look);
+        Readable(app.Find("UpdatesCheck").BoundingRectangle, 4.5, $"o botão de procurar atualizações no estilo {look}");
         Readable(app.Find("UpdatesSummary").BoundingRectangle, 4.5, $"a página Atualizações no estilo {look}");
 
         app.Find("CollectionsNav").Patterns.SelectionItem.Pattern.Select();

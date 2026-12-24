@@ -254,7 +254,14 @@ public sealed class AppSession : IDisposable
     public string CrashLog()
     {
         var log = Path.Combine(DataDir, "crash.log");
-        return File.Exists(log) ? File.ReadAllText(log) : NoCrash;
+        if (!File.Exists(log))
+        {
+            return NoCrash;
+        }
+
+        var text = File.ReadAllText(log);
+        Console.WriteLine(text); // a comparação do teste corta o texto; o erro inteiro sai no log
+        return text;
     }
 
     private static string AppExe([CallerFilePath] string thisFile = "")

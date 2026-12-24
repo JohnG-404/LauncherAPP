@@ -86,6 +86,7 @@
                                         Cursor="SizeNS"
                                         DockPanel.Dock="Left"
                                         MouseLeftButtonDown="OnHandleDown"
+                                        MouseLeftButtonUp="OnHandleUp"
                                         MouseMove="OnHandleMove"
                                         ToolTip="{DynamicResource Collection_Drag}">
                                         <ui:SymbolIcon

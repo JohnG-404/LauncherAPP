@@ -501,7 +501,7 @@ public partial class LibraryPage : Page
         // A vitrine fica pronta mesmo longe: o começo é o da última sequência de fileiras prontas.
         var last = made[^1];
         var first = last;
-        while (list.ItemContainerGenerator.ContainerFromIndex(first - 1) is not null)
+        while (first > 0 && list.ItemContainerGenerator.ContainerFromIndex(first - 1) is not null)
         {
             first--;
         }

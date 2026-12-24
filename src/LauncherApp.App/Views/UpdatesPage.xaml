@@ -4,7 +4,6 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:svc="clr-namespace:LauncherApp.App.Services"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
-    xmlns:views="clr-namespace:LauncherApp.App.Views"
     xmlns:vm="clr-namespace:LauncherApp.App.ViewModels">
     <Page.Resources>
         <DataTemplate x:Key="Row" DataType="{x:Type vm:UpdateRow}">
@@ -57,106 +56,86 @@
         </DataTemplate>
     </Page.Resources>
 
-    <Grid>
+    <!--  O texto fica solto na página: o fundo é o mesmo de Espaço e Configurações, legível sobre um papel de parede.  -->
+    <Grid svc:ThemeManager.Region="Estantes" Background="{DynamicResource Theme.PageBg}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <Border
-            Padding="28,18,28,14"
-            svc:ThemeManager.Region="Topo"
-            Background="{DynamicResource Theme.TopBg}">
-            <DockPanel>
-                <StackPanel
-                    VerticalAlignment="Center"
-                    DockPanel.Dock="Right"
-                    Orientation="Horizontal">
-                    <ui:Button
-                        x:Name="UpdatesStop"
-                        Margin="0,0,8,0"
-                        Click="OnStop"
-                        Content="{DynamicResource Updates_Stop}"
-                        Visibility="{Binding CanStop, Converter={StaticResource BoolToVisibility}}" />
-                    <ui:Button
-                        x:Name="UpdatesCheck"
-                        Margin="0,0,8,0"
-                        Click="OnCheck"
-                        Content="{DynamicResource Updates_Check}"
-                        Icon="{ui:SymbolIcon ArrowSync24}"
-                        IsEnabled="{Binding CanCheck}" />
-                    <ui:Button
-                        x:Name="UpdatesAll"
-                        Appearance="Primary"
-                        Click="OnUpdateAll"
-                        Content="{DynamicResource Updates_All}"
-                        Icon="{ui:SymbolIcon ArrowDownload24}"
-                        IsEnabled="{Binding CanUpdateAll}" />
-                </StackPanel>
-                <StackPanel Margin="0,0,16,0">
-                    <TextBlock
-                        FontFamily="{DynamicResource Theme.FontDisplay}"
-                        FontSize="30"
-                        FontWeight="SemiBold"
-                        Foreground="{DynamicResource Theme.Ink}"
-                        Text="{DynamicResource Updates_Title}" />
-                    <TextBlock
-                        Margin="0,6,0,0"
-                        Foreground="{DynamicResource Theme.Ink2}"
-                        Text="{DynamicResource Updates_Hint}"
-                        TextWrapping="Wrap" />
-                </StackPanel>
-            </DockPanel>
-        </Border>
-
-        <Grid
-            Grid.Row="1"
-            svc:ThemeManager.Region="Estantes"
-            Background="{DynamicResource Theme.ShelvesBg}">
-            <views:MediaLayer Slot="Background" />
-            <Border Background="{DynamicResource Theme.TextureBrush}" />
-            <!--  Dentro de um painel: o texto não pode ficar solto sobre um papel de parede ou uma imagem do usuário  -->
-            <Border
-                Margin="28,18,28,24"
-                Padding="18,14,0,0"
-                Background="{DynamicResource Theme.PanelBg}"
-                BorderBrush="{DynamicResource Theme.PanelBorder}"
-                BorderThickness="1"
-                CornerRadius="{DynamicResource Theme.Radius}">
-            <DockPanel>
+        <DockPanel Margin="28,18,28,14">
+            <StackPanel
+                VerticalAlignment="Center"
+                DockPanel.Dock="Right"
+                Orientation="Horizontal">
+                <ui:Button
+                    x:Name="UpdatesStop"
+                    Margin="0,0,8,0"
+                    Click="OnStop"
+                    Content="{DynamicResource Updates_Stop}"
+                    Visibility="{Binding CanStop, Converter={StaticResource BoolToVisibility}}" />
+                <ui:Button
+                    x:Name="UpdatesCheck"
+                    Margin="0,0,8,0"
+                    Click="OnCheck"
+                    Content="{DynamicResource Updates_Check}"
+                    Icon="{ui:SymbolIcon ArrowSync24}"
+                    IsEnabled="{Binding CanCheck}" />
+                <ui:Button
+                    x:Name="UpdatesAll"
+                    Appearance="Primary"
+                    Click="OnUpdateAll"
+                    Content="{DynamicResource Updates_All}"
+                    Icon="{ui:SymbolIcon ArrowDownload24}"
+                    IsEnabled="{Binding CanUpdateAll}" />
+            </StackPanel>
+            <StackPanel Margin="0,0,16,0">
                 <TextBlock
-                    x:Name="UpdatesSummary"
-                    Margin="0,0,28,8"
-                    DockPanel.Dock="Top"
+                    FontFamily="{DynamicResource Theme.FontDisplay}"
+                    FontSize="30"
                     FontWeight="SemiBold"
                     Foreground="{DynamicResource Theme.Ink}"
-                    Text="{Binding SummaryText}"
+                    Text="{DynamicResource Updates_Title}" />
+                <TextBlock
+                    Margin="0,6,0,0"
+                    Foreground="{DynamicResource Theme.Ink2}"
+                    Text="{DynamicResource Updates_Hint}"
                     TextWrapping="Wrap" />
-                <Grid>
-                    <!--  Só as linhas perto da parte visível são desenhadas  -->
-                    <ItemsControl
-                        x:Name="UpdatesList"
-                        Focusable="False"
-                        ItemTemplate="{StaticResource Row}"
-                        ItemsSource="{Binding Rows}"
-                        VirtualizingPanel.IsVirtualizing="True"
-                        VirtualizingPanel.ScrollUnit="Pixel">
-                        <ItemsControl.Template>
-                            <ControlTemplate TargetType="ItemsControl">
-                                <ScrollViewer CanContentScroll="True" VerticalScrollBarVisibility="Auto">
-                                    <ItemsPresenter Margin="0,0,18,14" />
-                                </ScrollViewer>
-                            </ControlTemplate>
-                        </ItemsControl.Template>
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <VirtualizingStackPanel />
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                    </ItemsControl>
-                </Grid>
-            </DockPanel>
-            </Border>
-        </Grid>
+            </StackPanel>
+        </DockPanel>
+
+        <DockPanel Grid.Row="1" Margin="28,0,0,0">
+            <TextBlock
+                x:Name="UpdatesSummary"
+                Margin="0,0,28,8"
+                DockPanel.Dock="Top"
+                FontWeight="SemiBold"
+                Foreground="{DynamicResource Theme.Ink}"
+                Text="{Binding SummaryText}"
+                TextWrapping="Wrap" />
+            <Grid>
+                <!--  Só as linhas perto da parte visível são desenhadas  -->
+                <ItemsControl
+                    x:Name="UpdatesList"
+                    Focusable="False"
+                    ItemTemplate="{StaticResource Row}"
+                    ItemsSource="{Binding Rows}"
+                    VirtualizingPanel.IsVirtualizing="True"
+                    VirtualizingPanel.ScrollUnit="Pixel">
+                    <ItemsControl.Template>
+                        <ControlTemplate TargetType="ItemsControl">
+                            <ScrollViewer CanContentScroll="True" VerticalScrollBarVisibility="Auto">
+                                <ItemsPresenter Margin="0,0,28,24" />
+                            </ScrollViewer>
+                        </ControlTemplate>
+                    </ItemsControl.Template>
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <VirtualizingStackPanel />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                </ItemsControl>
+            </Grid>
+        </DockPanel>
     </Grid>
 </Page>

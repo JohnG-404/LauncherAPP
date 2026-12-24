@@ -109,7 +109,14 @@ public partial class CollectionsPage : Page
         }
     }
 
-    private void OnHandleDown(object sender, MouseButtonEventArgs e) => _dragStart = e.GetPosition(this);
+    /// <summary>A alça é pequena: sem prender o mouse, um puxão rápido sai dela antes de o arraste começar.</summary>
+    private void OnHandleDown(object sender, MouseButtonEventArgs e)
+    {
+        _dragStart = e.GetPosition(this);
+        ((UIElement)sender).CaptureMouse();
+    }
+
+    private void OnHandleUp(object sender, MouseButtonEventArgs e) => ((UIElement)sender).ReleaseMouseCapture();
 
     private void OnHandleMove(object sender, MouseEventArgs e)
     {
@@ -121,6 +128,7 @@ public partial class CollectionsPage : Page
 
         // O que está sendo arrastado fica na página: pelo Windows passa só o nome, sem depender de ele devolver o mesmo objeto.
         _dragged = collection;
+        handle.ReleaseMouseCapture();
         try
         {
             DragDrop.DoDragDrop(handle, collection.Name, DragDropEffects.Move);
