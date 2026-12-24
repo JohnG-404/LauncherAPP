@@ -209,7 +209,7 @@ public class WallpaperTests
                 app.Until(() => Text(app, "Relógio") is not null && Text(app, "segundo plano") is not null, "a linha do Relógio");
                 AppSession.Shot("we-abertos-" + look);
                 Readable(app.Find("RunningSummary").BoundingRectangle, 4.5, $"o resumo de Abertos no estilo {look}");
-                Readable(Text(app, "Relógio")!.BoundingRectangle, 4.5, $"o nome em Abertos no estilo {look}");
+                Readable(Start(Text(app, "Relógio")!, 50), 4.5, $"o nome em Abertos no estilo {look}");
                 Readable(Text(app, "segundo plano")!.BoundingRectangle, 4.5, $"a situação em Abertos no estilo {look}");
                 Readable(end.BoundingRectangle, 4.5, $"o botão Encerrar no estilo {look}");
             }
@@ -227,10 +227,14 @@ public class WallpaperTests
         AppSession.Shot("we-atualizacoes-" + look);
         Readable(app.Find("UpdatesCheck").BoundingRectangle, 4.5, $"o botão de procurar atualizações no estilo {look}");
         Readable(app.Find("UpdatesSummary").BoundingRectangle, 4.5, $"o resumo de Atualizações no estilo {look}");
-        Readable(Text(app, "Beta")!.BoundingRectangle, 4.5, $"o nome em Atualizações no estilo {look}");
+        Readable(Start(Text(app, "Beta")!, 28), 4.5, $"o nome em Atualizações no estilo {look}");
         Readable(Text(app, "3.0")!.BoundingRectangle, 4.5, $"as versões em Atualizações no estilo {look}");
         Readable(update.BoundingRectangle, 4.5, $"o botão Atualizar no estilo {look}");
     }
+
+    /// <summary>Só o começo: numa coluna larga, as letras de um nome curto são menos de 1% da área e a medida sairia do fundo.</summary>
+    private static Rectangle Start(AutomationElement text, int width) =>
+        text.BoundingRectangle with { Width = Math.Min(width, text.BoundingRectangle.Width) };
 
     private static AutomationElement? Text(AppSession app, string part) =>
         app.Main.FindAllDescendants(c => c.ByControlType(ControlType.Text)).FirstOrDefault(t => t.Name.Contains(part, StringComparison.Ordinal));
