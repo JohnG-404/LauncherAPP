@@ -176,7 +176,10 @@ public class WallpaperTests
         foreach (var text in texts)
         {
             Assert.True(Text(app, text) is not null, $"Falta o texto {text} em Coleções no estilo {look}");
-            Readable(Text(app, text)!.BoundingRectangle, 4.5, $"{text} em Coleções no estilo {look}");
+
+            // No Fliperama o nome do aplicativo é branco sobre a cor da própria capa, não sobre a página: vale o mínimo das capas.
+            var onCover = text == "Mapas" && look.StartsWith(ThemeCatalog.Fliperama, StringComparison.Ordinal);
+            Readable(Text(app, text)!.BoundingRectangle, onCover ? 3 : 4.5, $"{text} em Coleções no estilo {look}");
         }
 
         // O título da página, e não o botão da lateral com o mesmo nome.
