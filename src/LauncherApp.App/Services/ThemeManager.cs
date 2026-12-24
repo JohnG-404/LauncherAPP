@@ -280,10 +280,14 @@ public static class ThemeManager
             }
         }
 
-        // Personalizar e Configurações têm texto solto na página, que não pode ficar direto sobre a imagem.
-        built["Theme.PageBg"] = look is not null && !overrides.ContainsKey("Bg")
+        // Fora da Estante há texto solto na página, que não pode ficar direto sobre a imagem: Personalizar, Configurações e
+        // Espaço usam PageBg, e Coleções, que nos outros temas tem o topo e o fundo da Estante, usa as outras duas.
+        object PageBack(string usual) => look is not null && !overrides.ContainsKey("Bg") && !overrides.ContainsKey(usual)
             ? Brush(WallpaperTheme.ShelfVeil(WallpaperColors, look.Light, Math.Max(0.8, look.Glass)))
-            : built["Theme.Bg"];
+            : built["Theme." + usual];
+        built["Theme.PageBg"] = PageBack("Bg");
+        built["Theme.PageTopBg"] = PageBack("TopBg");
+        built["Theme.PageShelvesBg"] = PageBack("ShelvesBg");
 
         built["Theme.AccentColor"] = ToColor(palette["Accent"]);
 

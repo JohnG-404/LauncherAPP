@@ -15,7 +15,7 @@
         <Border
             Padding="28,18,28,14"
             svc:ThemeManager.Region="Topo"
-            Background="{DynamicResource Theme.TopBg}">
+            Background="{DynamicResource Theme.PageTopBg}">
             <DockPanel>
                 <ui:Button
                     Appearance="Primary"
@@ -43,7 +43,7 @@
         <Grid
             Grid.Row="1"
             svc:ThemeManager.Region="Estantes"
-            Background="{DynamicResource Theme.ShelvesBg}">
+            Background="{DynamicResource Theme.PageShelvesBg}">
         <views:MediaLayer Slot="Background" />
         <ScrollViewer
             x:Name="Scroll"
