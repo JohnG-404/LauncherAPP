@@ -78,7 +78,7 @@ public sealed class StorageViewModel : ObservableObject
         var largest = known.FirstOrDefault()?.Item.SizeBytes ?? 1;
         CollectionSync.Apply(Rows, known.Select(i => new StorageRow(i, (double)i.Item.SizeBytes!.Value / largest)).ToList());
 
-        SummaryText = LocalizationService.Format("Space_Summary", known.Count, AppItemViewModel.FormatSize(known.Sum(i => i.Item.SizeBytes!.Value)));
+        SummaryText = LocalizationService.Format(known.Count == 1 ? "Space_SummaryOne" : "Space_Summary", known.Count, AppItemViewModel.FormatSize(known.Sum(i => i.Item.SizeBytes!.Value)));
         var unknown = all.Count - known.Count;
         MissingText = _store.IsMeasuring ? LocalizationService.Get("Space_Measuring")
             : unknown > 0 ? LocalizationService.Format("Space_Unknown", unknown)

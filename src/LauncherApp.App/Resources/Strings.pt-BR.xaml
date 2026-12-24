@@ -490,6 +490,7 @@
     <sys:String x:Key="Space_Items">Biblioteca {0}</sys:String>
     <sys:String x:Key="Space_Other">Outros arquivos {0}</sys:String>
     <sys:String x:Key="Space_Summary">{0} itens, {1}</sys:String>
+    <sys:String x:Key="Space_SummaryOne">{0} item, {1}</sys:String>
     <sys:String x:Key="Space_Measuring">Calculando os tamanhos que faltam…</sys:String>
     <sys:String x:Key="Space_Unknown">Sem tamanho conhecido: {0}</sys:String>
     <sys:String x:Key="Space_Empty">Nada para mostrar aqui. Os itens aparecem quando o tamanho deles é conhecido e, com um filtro de tempo, quando há registro do último uso.</sys:String>
