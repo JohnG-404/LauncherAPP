@@ -4,6 +4,8 @@ using System.Text.Json;
 using FlaUI.Core.AutomationElements;
 using FlaUI.Core.Capturing;
 using FlaUI.Core.Definitions;
+using FlaUI.Core.Input;
+using FlaUI.Core.WindowsAPI;
 using LauncherApp.Core.Library;
 using LauncherApp.Core.Models;
 using LauncherApp.Core.Themes;
@@ -108,6 +110,9 @@ public class WallpaperTests
             app.Settings["Appearance"] = new { Wallpaper = new { Enabled = true, Folder = folder, FollowDesktop = false, Style = style, Tone = tone } };
             app.Seed(AppKind.Game, "Aurora", "Bússola");
             app.Seed("Agenda", "Planilha");
+            app.Library.AddManual(
+                new AppEntry { Source = AppSource.Manual, SourceId = "Mapas", Name = "Mapas", ExePath = @"C:\Teste\Mapas.exe", SizeBytes = 3L << 30 }, null, DateTimeOffset.Now);
+            app.Library.CreateCollection("Grandes", new CollectionRule(CollectionRuleKind.LargerThan, 1));
             app.Start();
             app.Main.Patterns.Window.Pattern.SetWindowVisualState(WindowVisualState.Maximized);
             app.Until(() => Card(app, "Aurora") is not null, "a Biblioteca no estilo " + style);
@@ -129,10 +134,44 @@ public class WallpaperTests
                 Readable(new Rectangle(card.X + 20, card.Y + (card.Height / 4), card.Width - 40, card.Height / 3), 3, $"as iniciais da capa no estilo {style} {tone}");
             }
 
+            CheckCleanupScreens(app, $"{style}-{tone}");
             app.CloseApp();
             Assert.Equal(AppSession.NoCrash, app.CrashLog());
         }
     }
+
+    /// <summary>A barra da seleção, a página Espaço e a legenda das coleções automáticas também se leem sobre o papel de parede.</summary>
+    private static void CheckCleanupScreens(AppSession app, string look)
+    {
+        app.Main.SetForeground();
+        Card(app, "Aurora")!.Focus();
+        Keyboard.TypeSimultaneously(VirtualKeyShort.CONTROL, VirtualKeyShort.KEY_A);
+        app.Find("SelectionCount");
+        AppSession.Shot("we-selecao-" + look);
+        foreach (var part in new[] { "SelectionCount", "MarkAllButton", "MarkHideButton", "MarkStopButton" })
+        {
+            Readable(app.Find(part).BoundingRectangle, 4.5, $"{part} no estilo {look}");
+        }
+
+        app.Find("SpaceNav").Patterns.SelectionItem.Pattern.Select();
+        app.Until(() => Text(app, "Mapas") is not null, "a lista de espaço");
+        AppSession.Shot("we-espaco-" + look);
+        foreach (var part in new[] { "SpaceUnused3", "SpaceUnused6", "SpaceSummary", "SpaceMissing" })
+        {
+            Readable(app.Find(part).BoundingRectangle, 4.5, $"{part} no estilo {look}");
+        }
+
+        Readable(Text(app, "Mapas")!.BoundingRectangle, 4.5, $"o nome na lista de espaço no estilo {look}");
+        Readable(Text(app, "sem registro de uso")!.BoundingRectangle, 4.5, $"o último uso no estilo {look}");
+
+        app.Find("CollectionsNav").Patterns.SelectionItem.Pattern.Select();
+        app.Until(() => Text(app, "Automática:") is not null, "a legenda da coleção automática");
+        AppSession.Shot("we-colecao-" + look);
+        Readable(Text(app, "Automática:")!.BoundingRectangle, 4.5, $"a regra da coleção no estilo {look}");
+    }
+
+    private static AutomationElement? Text(AppSession app, string part) =>
+        app.Main.FindAllDescendants(c => c.ByControlType(ControlType.Text)).FirstOrDefault(t => t.Name.Contains(part, StringComparison.Ordinal));
 
     /// <summary>A cor mais comum da área é o fundo; a letra é o que mais se destaca dele. Mede a tela de verdade, com o que houver atrás.</summary>
     private static void Readable(Rectangle area, double min, string what)

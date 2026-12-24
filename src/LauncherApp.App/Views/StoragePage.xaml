@@ -4,7 +4,6 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:svc="clr-namespace:LauncherApp.App.Services"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
-    xmlns:views="clr-namespace:LauncherApp.App.Views"
     xmlns:vm="clr-namespace:LauncherApp.App.ViewModels">
     <Page.Resources>
         <!--  As três partes de um disco: biblioteca, outros arquivos e livre  -->
@@ -132,122 +131,111 @@
         </DataTemplate>
     </Page.Resources>
 
-    <Grid>
+    <!--  O texto fica solto na página: o fundo é o mesmo de Personalizar e Configurações, legível sobre um papel de parede.  -->
+    <Grid svc:ThemeManager.Region="Estantes" Background="{DynamicResource Theme.PageBg}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <Border
-            Padding="28,18,28,14"
-            svc:ThemeManager.Region="Topo"
-            Background="{DynamicResource Theme.TopBg}">
-            <StackPanel>
+        <StackPanel Margin="28,18,28,14">
+            <TextBlock
+                FontFamily="{DynamicResource Theme.FontDisplay}"
+                FontSize="30"
+                FontWeight="SemiBold"
+                Foreground="{DynamicResource Theme.Ink}"
+                Text="{DynamicResource Space_Title}" />
+            <WrapPanel Margin="0,12,0,0">
+                <RadioButton
+                    x:Name="SpaceAll"
+                    Checked="OnPeriod"
+                    Content="{DynamicResource Space_All}"
+                    GroupName="Unused"
+                    IsChecked="True"
+                    Style="{StaticResource Chip}"
+                    Tag="0" />
+                <RadioButton
+                    x:Name="SpaceUnused3"
+                    Checked="OnPeriod"
+                    Content="{DynamicResource Space_Unused3}"
+                    GroupName="Unused"
+                    Style="{StaticResource Chip}"
+                    Tag="3" />
+                <RadioButton
+                    x:Name="SpaceUnused6"
+                    Checked="OnPeriod"
+                    Content="{DynamicResource Space_Unused6}"
+                    GroupName="Unused"
+                    Style="{StaticResource Chip}"
+                    Tag="6" />
+                <RadioButton
+                    x:Name="SpaceUnused12"
+                    Checked="OnPeriod"
+                    Content="{DynamicResource Space_Unused12}"
+                    GroupName="Unused"
+                    Style="{StaticResource Chip}"
+                    Tag="12" />
+            </WrapPanel>
+        </StackPanel>
+
+        <DockPanel Grid.Row="1" Margin="28,0,0,0">
+            <ItemsControl
+                DockPanel.Dock="Top"
+                Focusable="False"
+                ItemTemplate="{StaticResource Drive}"
+                ItemsSource="{Binding Drives}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+            </ItemsControl>
+            <WrapPanel Margin="0,0,28,8" DockPanel.Dock="Top">
                 <TextBlock
-                    FontFamily="{DynamicResource Theme.FontDisplay}"
-                    FontSize="30"
+                    x:Name="SpaceSummary"
+                    Margin="0,0,16,0"
                     FontWeight="SemiBold"
                     Foreground="{DynamicResource Theme.Ink}"
-                    Text="{DynamicResource Space_Title}" />
-                <WrapPanel Margin="0,12,0,0">
-                    <RadioButton
-                        x:Name="SpaceAll"
-                        Checked="OnPeriod"
-                        Content="{DynamicResource Space_All}"
-                        GroupName="Unused"
-                        IsChecked="True"
-                        Style="{StaticResource Chip}"
-                        Tag="0" />
-                    <RadioButton
-                        x:Name="SpaceUnused3"
-                        Checked="OnPeriod"
-                        Content="{DynamicResource Space_Unused3}"
-                        GroupName="Unused"
-                        Style="{StaticResource Chip}"
-                        Tag="3" />
-                    <RadioButton
-                        x:Name="SpaceUnused6"
-                        Checked="OnPeriod"
-                        Content="{DynamicResource Space_Unused6}"
-                        GroupName="Unused"
-                        Style="{StaticResource Chip}"
-                        Tag="6" />
-                    <RadioButton
-                        x:Name="SpaceUnused12"
-                        Checked="OnPeriod"
-                        Content="{DynamicResource Space_Unused12}"
-                        GroupName="Unused"
-                        Style="{StaticResource Chip}"
-                        Tag="12" />
-                </WrapPanel>
-            </StackPanel>
-        </Border>
-
-        <Grid
-            Grid.Row="1"
-            svc:ThemeManager.Region="Estantes"
-            Background="{DynamicResource Theme.ShelvesBg}">
-            <views:MediaLayer Slot="Background" />
-            <Border Background="{DynamicResource Theme.TextureBrush}" />
-            <DockPanel Margin="28,14,0,0">
+                    Text="{Binding SummaryText}" />
+                <TextBlock
+                    x:Name="SpaceMissing"
+                    Foreground="{DynamicResource Theme.Ink2}"
+                    Text="{Binding MissingText}"
+                    TextWrapping="Wrap" />
+            </WrapPanel>
+            <Grid>
+                <!--  Só as linhas perto da parte visível são desenhadas  -->
                 <ItemsControl
-                    DockPanel.Dock="Top"
+                    x:Name="SpaceList"
                     Focusable="False"
-                    ItemTemplate="{StaticResource Drive}"
-                    ItemsSource="{Binding Drives}">
+                    ItemTemplate="{StaticResource Row}"
+                    ItemsSource="{Binding Rows}"
+                    VirtualizingPanel.IsVirtualizing="True"
+                    VirtualizingPanel.ScrollUnit="Pixel">
+                    <ItemsControl.Template>
+                        <ControlTemplate TargetType="ItemsControl">
+                            <ScrollViewer CanContentScroll="True" VerticalScrollBarVisibility="Auto">
+                                <ItemsPresenter Margin="0,0,28,24" />
+                            </ScrollViewer>
+                        </ControlTemplate>
+                    </ItemsControl.Template>
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
-                            <WrapPanel />
+                            <VirtualizingStackPanel />
                         </ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>
                 </ItemsControl>
-                <WrapPanel Margin="0,0,28,8" DockPanel.Dock="Top">
-                    <TextBlock
-                        x:Name="SpaceSummary"
-                        Margin="0,0,16,0"
-                        FontWeight="SemiBold"
-                        Foreground="{DynamicResource Theme.Ink}"
-                        Text="{Binding SummaryText}" />
-                    <TextBlock
-                        x:Name="SpaceMissing"
-                        Foreground="{DynamicResource Theme.Ink2}"
-                        Text="{Binding MissingText}"
-                        TextWrapping="Wrap" />
-                </WrapPanel>
-                <Grid>
-                    <!--  Só as linhas perto da parte visível são desenhadas  -->
-                    <ItemsControl
-                        x:Name="SpaceList"
-                        Focusable="False"
-                        ItemTemplate="{StaticResource Row}"
-                        ItemsSource="{Binding Rows}"
-                        VirtualizingPanel.IsVirtualizing="True"
-                        VirtualizingPanel.ScrollUnit="Pixel">
-                        <ItemsControl.Template>
-                            <ControlTemplate TargetType="ItemsControl">
-                                <ScrollViewer CanContentScroll="True" VerticalScrollBarVisibility="Auto">
-                                    <ItemsPresenter Margin="0,0,28,24" />
-                                </ScrollViewer>
-                            </ControlTemplate>
-                        </ItemsControl.Template>
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <VirtualizingStackPanel />
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                    </ItemsControl>
-                    <TextBlock
-                        MaxWidth="520"
-                        Margin="0,40,28,0"
-                        HorizontalAlignment="Center"
-                        VerticalAlignment="Top"
-                        Foreground="{DynamicResource Theme.Ink2}"
-                        Text="{DynamicResource Space_Empty}"
-                        TextAlignment="Center"
-                        TextWrapping="Wrap"
-                        Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}}" />
-                </Grid>
-            </DockPanel>
-        </Grid>
+                <TextBlock
+                    MaxWidth="520"
+                    Margin="0,40,28,0"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Top"
+                    Foreground="{DynamicResource Theme.Ink2}"
+                    Text="{DynamicResource Space_Empty}"
+                    TextAlignment="Center"
+                    TextWrapping="Wrap"
+                    Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}}" />
+            </Grid>
+        </DockPanel>
     </Grid>
 </Page>
