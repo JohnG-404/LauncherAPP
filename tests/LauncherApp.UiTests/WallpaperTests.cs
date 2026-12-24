@@ -149,6 +149,7 @@ public class WallpaperTests
             app.Library.CreateCollection("Para depois"); // com duas, as setas de ordenar ficam ligadas
             app.Start();
             app.Main.Patterns.Window.Pattern.SetWindowVisualState(WindowVisualState.Maximized);
+            app.Main.SetForeground(); // as cores são lidas da tela: outra janela por cima seria medida no lugar do app
             Mouse.Position = new Point(0, 0); // parado sobre um item, ele abriria uma dica por cima do texto medido
             app.Until(() => Card(app, "Aurora") is not null, "a Biblioteca no estilo " + style);
             app.Until(() => tone == "Light" ? RailBrightness(app) > 150 : RailBrightness(app) < 110, $"os painéis {tone} no estilo {style}");

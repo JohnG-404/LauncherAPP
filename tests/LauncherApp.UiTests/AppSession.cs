@@ -245,7 +245,10 @@ public sealed class AppSession : IDisposable
         {
             var elements = _automation.GetDesktop().FindAllDescendants(c => c.ByProcessId(_app!.ProcessId)).Take(150)
                 .Select(e => $"{e.Properties.ControlType.ValueOrDefault} id='{e.Properties.AutomationId.ValueOrDefault}' nome='{e.Properties.Name.ValueOrDefault}'");
-            return CrashLog() + Environment.NewLine + string.Join(Environment.NewLine, elements);
+            // De cima para baixo: uma janela de outro programa sobre a do app muda o que os testes leem da tela.
+            var windows = _automation.GetDesktop().FindAllChildren()
+                .Select(w => $"janela '{w.Properties.Name.ValueOrDefault}' ({w.Properties.ClassName.ValueOrDefault}) em {w.Properties.BoundingRectangle.ValueOrDefault}");
+            return CrashLog() + Environment.NewLine + string.Join(Environment.NewLine, windows.Concat(elements));
         }
         catch (Exception ex)
         {
