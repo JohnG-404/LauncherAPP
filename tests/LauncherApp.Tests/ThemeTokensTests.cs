@@ -93,7 +93,7 @@ public class ThemeTokensTests
     public void Every_theme_resource_used_by_the_app_exists()
     {
         var folder = AppFolder();
-        var defined = new HashSet<string>(ThemeTokens.All.Select(t => t.Key)) { "TextureBrush", "AccentColor", "SolidBg", "PageBg", "StageOverlay", "Items", "SelectedItem" };
+        var defined = new HashSet<string>(ThemeTokens.All.Select(t => t.Key)) { "TextureBrush", "AccentColor", "SolidBg", "PageBg", "PageTopBg", "PageShelvesBg", "StageOverlay", "Items", "SelectedItem" };
         foreach (var theme in Directory.GetFiles(Path.Combine(folder, "Themes"), "*.xaml"))
         {
             foreach (var e in XDocument.Load(theme).Root!.Elements())

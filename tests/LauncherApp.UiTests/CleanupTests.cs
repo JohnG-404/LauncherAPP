@@ -109,6 +109,7 @@ public class CleanupTests
 
         app.Find("SpaceUnused6").Patterns.SelectionItem.Pattern.Select();
         app.Until(() => Listed(app) == "Alfa", "só o que está parado há 6 meses");
+        app.Until(() => app.Find("SpaceSummary").Name.StartsWith("1 item,", StringComparison.Ordinal), "o resumo de um item só");
         app.Find("SpaceUnused12").Patterns.SelectionItem.Pattern.Select();
         app.Until(() => Listed(app) == "", "nada parado há 1 ano");
         Assert.Equal(AppSession.NoCrash, app.CrashLog());

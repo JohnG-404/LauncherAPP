@@ -167,7 +167,14 @@ public class WallpaperTests
         app.Find("CollectionsNav").Patterns.SelectionItem.Pattern.Select();
         app.Until(() => Text(app, "Automática:") is not null, "a legenda da coleção automática");
         AppSession.Shot("we-colecao-" + look);
-        Readable(Text(app, "Automática:")!.BoundingRectangle, 4.5, $"a regra da coleção no estilo {look}");
+        foreach (var text in new[] { "Automática:", "Grandes", "Mapas", "Adicionado por você" })
+        {
+            Readable(Text(app, text)!.BoundingRectangle, 4.5, $"{text} em Coleções no estilo {look}");
+        }
+
+        // O título da página, e não o botão da lateral com o mesmo nome.
+        var title = app.Main.FindAllDescendants(c => c.ByName("Coleções").And(c.ByControlType(ControlType.Text))).MaxBy(t => t.BoundingRectangle.Height)!;
+        Readable(title.BoundingRectangle, 4.5, $"o título de Coleções no estilo {look}");
     }
 
     private static AutomationElement? Text(AppSession app, string part) =>
