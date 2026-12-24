@@ -6,12 +6,12 @@ namespace LauncherApp.UiTests;
 /// <summary>Programas de mentira para as telas que olham o computador.</summary>
 internal static class Fakes
 {
-    /// <summary>Um programa sem janela, que está na biblioteca e dá para abrir de verdade.</summary>
-    public static string AddProgram(AppSession app, string name, AppKind kind)
+    /// <summary>Um programa que está na biblioteca e dá para abrir de verdade, com janela ou sem.</summary>
+    public static string AddProgram(AppSession app, string name, AppKind kind, bool window = false)
     {
         var folder = Directory.CreateDirectory(Path.Combine(app.DataDir, "Jogos", name)).FullName;
         var exe = Path.Combine(folder, name + ".exe");
-        File.Copy(Path.Combine(Environment.SystemDirectory, "PING.EXE"), exe);
+        File.Copy(Path.Combine(Environment.SystemDirectory, window ? @"WindowsPowerShell\v1.0\powershell.exe" : "PING.EXE"), exe);
         app.Library.Initialize();
         app.Library.AddManual(new AppEntry { Source = AppSource.Manual, SourceId = name, Name = name, Kind = kind, ExePath = exe, InstallPath = folder }, null, DateTimeOffset.Now);
         return exe;
@@ -19,6 +19,13 @@ internal static class Fakes
 
     public static Process Open(string exe) =>
         Process.Start(new ProcessStartInfo(exe, "-n 300 127.0.0.1") { UseShellExecute = false, CreateNoWindow = true })!;
+
+    public static Process OpenWindow(string exe) => Process.Start(new ProcessStartInfo(exe)
+    {
+        ArgumentList = { "-NoProfile", "-Command", "Add-Type -AssemblyName System.Windows.Forms; [Windows.Forms.Application]::Run((New-Object Windows.Forms.Form -Property @{Text='Beta'; WindowState='Minimized'}))" },
+        UseShellExecute = false,
+        CreateNoWindow = true,
+    })!;
 
     /// <summary>Um WinGet que mostra a lista guardada, anota em pedidos.txt o que foi pedido e falha num dos programas.</summary>
     public static void AddWinGet(AppSession app)

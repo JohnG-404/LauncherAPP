@@ -16,15 +16,21 @@ public class GameNightTests
     {
         using var app = new AppSession();
         var exe = Fakes.AddProgram(app, "Alfa", AppKind.Game);
+        var windowed = Fakes.AddProgram(app, "Beta", AppKind.App, window: true);
         app.Start();
         app.Find("RunningNav").Patterns.SelectionItem.Pattern.Select();
         app.FindByName("Nada da sua biblioteca está aberto agora.");
 
         using var game = Fakes.Open(exe);
+        using var program = Fakes.OpenWindow(windowed);
         try
         {
             var end = app.FindByName("Encerrar Alfa");
             Assert.False(app.FindByName("Fechar Alfa").IsEnabled); // não tem janela
+            app.Until(() => app.FindByName("Fechar Beta").IsEnabled, "a Beta abrir a janela");
+            AppSession.Shot("abertos-fechar");
+            app.FindByName("Fechar Beta").AsButton().Invoke();
+            app.Until(() => program.HasExited, "a Beta fechar");
             app.Until(() => app.Find("RunningSummary").Name.StartsWith("1 aberto,", StringComparison.Ordinal), "o resumo contar um");
             AppSession.Shot("abertos");
 
@@ -38,9 +44,9 @@ public class GameNightTests
         }
         finally
         {
-            if (!game.HasExited)
+            foreach (var process in new[] { game, program }.Where(p => !p.HasExited))
             {
-                game.Kill();
+                process.Kill();
             }
         }
 

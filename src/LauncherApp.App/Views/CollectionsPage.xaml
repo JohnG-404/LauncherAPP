@@ -95,6 +95,11 @@
                                             Symbol="ReOrderDotsVertical24" />
                                     </Border>
                                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                        <StackPanel.Resources>
+                                            <!--  A seta desligada fica sem fundo como as outras: com o fundo do tema, parecia ser a disponível  -->
+                                            <SolidColorBrush x:Key="ButtonBackgroundDisabled" Color="Transparent" />
+                                            <SolidColorBrush x:Key="ButtonBorderBrushDisabled" Color="Transparent" />
+                                        </StackPanel.Resources>
                                         <ui:Button
                                             Appearance="Transparent"
                                             AutomationProperties.Name="{Binding MoveUpLabel}"

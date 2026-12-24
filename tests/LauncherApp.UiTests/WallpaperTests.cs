@@ -191,6 +191,9 @@ public class WallpaperTests
         Readable(new Rectangle(name.Left - 28, name.Top + (name.Height / 2) - 12, 20, 24), 3, $"a alça de Coleções no estilo {look}");
         Readable(app.FindByName("Descer Grandes").BoundingRectangle, 3, $"a seta de Coleções no estilo {look}");
 
+        var (on, off) = (Back(app.FindByName("Descer Grandes").BoundingRectangle), Back(app.FindByName("Subir Grandes").BoundingRectangle));
+        Assert.True(Math.Max(Math.Abs(on.R - off.R), Math.Max(Math.Abs(on.G - off.G), Math.Abs(on.B - off.B))) < 24, $"A seta desligada se destaca no estilo {look}: {off}, e a ligada {on}");
+
         // O título da página, e não o botão da lateral com o mesmo nome.
         var title = app.Main.FindAllDescendants(c => c.ByName("Coleções").And(c.ByControlType(ControlType.Text))).MaxBy(t => t.BoundingRectangle.Height)!;
         Readable(title.BoundingRectangle, 4.5, $"o título de Coleções no estilo {look}");
@@ -252,6 +255,16 @@ public class WallpaperTests
         var ranked = pixels.Select(p => ThemeColors.Contrast(p, back)).OrderDescending().ToList();
         var contrast = ranked[ranked.Count / 100]; // 1% dos pontos: um ponto perdido não conta como letra
         Assert.True(contrast >= min, $"Quase não dá para ler {what}: contraste {contrast:F1} sobre {back}");
+    }
+
+    /// <summary>A média dos tons mais comuns da área: o papel de parede muda um pouco de um ponto para o outro.</summary>
+    private static (double R, double G, double B) Back(Rectangle area)
+    {
+        using var shot = Capture.Rectangle(area);
+        var common = Enumerable.Range(0, shot.Bitmap.Width)
+            .SelectMany(x => Enumerable.Range(0, shot.Bitmap.Height).Select(y => shot.Bitmap.GetPixel(x, y)))
+            .GroupBy(p => (p.R / 16, p.G / 16, p.B / 16)).MaxBy(g => g.Count())!;
+        return (common.Average(p => p.R), common.Average(p => p.G), common.Average(p => p.B));
     }
 
     private static void SetDesktop(AppSession app, params string[] folders)
