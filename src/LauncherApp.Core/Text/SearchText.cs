@@ -70,7 +70,7 @@ public static class SearchText
     }
 
     /// <summary>As palavras em minúsculas e sem acento. O apóstrofo não separa: "Baldur's" é uma só.</summary>
-    private static List<string> Words(string text)
+    internal static List<string> Words(string text)
     {
         var words = new List<string>();
         var word = new StringBuilder();

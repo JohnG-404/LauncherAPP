@@ -140,7 +140,9 @@ public class DataTests
 
         app.Until(() => app.Find("NoticeClose").IsEnabled, "o aviso");
         Assert.Single(Directory.GetFiles(app.DataDir, "library-danificada-*.db"));
-        Assert.Empty(app.Library.GetAll());
+
+        // O aviso sai junto com a janela, e as tabelas são criadas logo depois, em segundo plano.
+        app.Until(() => app.Library.GetAll().Count == 0, "a biblioteca nova, vazia");
     }
 
     [UiFact]

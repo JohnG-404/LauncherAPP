@@ -159,7 +159,7 @@ public sealed class WallpaperThemeTests : IDisposable
         Assert.Null(SceneArt.Decode([0, 1, 2]));
     }
 
-    private static byte[] Tex(int format, int texW, int texH, int imgW, int imgH, byte[] pixels)
+    internal static byte[] Tex(int format, int texW, int texH, int imgW, int imgH, byte[] pixels)
     {
         using var ms = new MemoryStream();
         using var w = new BinaryWriter(ms);
@@ -186,7 +186,7 @@ public sealed class WallpaperThemeTests : IDisposable
         return ms.ToArray();
     }
 
-    private static byte[] Pkg(params (string Name, byte[] Data)[] files)
+    internal static byte[] Pkg(params (string Name, byte[] Data)[] files)
     {
         using var ms = new MemoryStream();
         using var w = new BinaryWriter(ms);

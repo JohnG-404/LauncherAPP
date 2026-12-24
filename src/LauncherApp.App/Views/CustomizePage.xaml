@@ -310,6 +310,8 @@
                             Content="{DynamicResource We_FollowDesktop}"
                             Foreground="{DynamicResource Theme.Ink}"
                             Unchecked="OnWeOption" />
+                        <!--  Só com mais de um monitor  -->
+                        <StackPanel x:Name="WeMonitor" Margin="30,0,0,0" />
 
                         <DockPanel Margin="0,24,0,6">
                             <ui:Button

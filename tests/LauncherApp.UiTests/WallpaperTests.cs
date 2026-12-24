@@ -6,6 +6,7 @@ using FlaUI.Core.Capturing;
 using FlaUI.Core.Definitions;
 using LauncherApp.Core.Library;
 using LauncherApp.Core.Models;
+using LauncherApp.Core.Themes;
 
 namespace LauncherApp.UiTests;
 
@@ -54,6 +55,130 @@ public class WallpaperTests
         Choose(app, "Com arte");
         AppSession.Shot("wallpaper-palco");
         Expect(app, "o papel de parede no Palco", Striped);
+    }
+
+    /// <summary>
+    /// Trocar o papel de parede no Wallpaper Engine muda o app sozinho: a imagem, as cores, o tom e o estilo. O Wallpaper
+    /// Engine é de mentira, na pasta de dados do teste: só o config.json que o app acompanha.
+    /// </summary>
+    [UiFact]
+    public void The_theme_changes_along_with_the_desktop()
+    {
+        using var app = new AppSession();
+        var dark = PaintedWallpaper(app, "Cidade Neon", Color.FromArgb(14, 10, 34), Color.FromArgb(255, 40, 160), Color.FromArgb(0, 220, 240));
+        var light = PaintedWallpaper(app, "Montanha clara", Color.FromArgb(244, 246, 250), Color.FromArgb(220, 60, 50), Color.FromArgb(60, 130, 220));
+        var warm = PaintedWallpaper(app, "Fim de tarde", Color.FromArgb(96, 44, 30), Color.FromArgb(250, 150, 40), Color.FromArgb(230, 80, 90));
+        SetDesktop(app, dark, warm);
+        app.Settings["Appearance"] = new { Wallpaper = new { Enabled = true } }; // nenhum escolhido: usa o da área de trabalho
+        app.Seed(AppKind.Game, "Aurora", "Bússola", "Cometa");
+        app.Seed("Agenda", "Desenho", "Planilha");
+        app.Start();
+        app.Main.Patterns.Window.Pattern.SetWindowVisualState(WindowVisualState.Maximized);
+
+        app.Until(() => SavedFolder(app) == "Cidade Neon" && RailBrightness(app) < 90, "o papel de parede escuro da área de trabalho");
+        AppSession.Shot("we-segue-escuro");
+
+        SetDesktop(app, light, warm);
+        app.Until(() => SavedFolder(app) == "Montanha clara" && RailBrightness(app) > 170, "os painéis claros do papel de parede novo", TimeSpan.FromSeconds(15));
+        AppSession.Shot("we-segue-claro");
+
+        app.Find("CustomizeNav").Patterns.SelectionItem.Pattern.Select();
+        app.Find("TabWe").Patterns.SelectionItem.Pattern.Select();
+        AppSession.Shot("we-personalizar");
+        var monitors = app.Find("WeMonitorBox").AsComboBox();
+        monitors.Patterns.ScrollItem.PatternOrDefault?.ScrollIntoView();
+        monitors.Expand();
+        monitors.Items[1].Select();
+        app.Until(() => SavedFolder(app) == "Fim de tarde" && RailBrightness(app) < 120, "o papel de parede do segundo monitor", TimeSpan.FromSeconds(15));
+        AppSession.Shot("we-personalizar-monitor-2");
+        app.Find("LibraryNav").Patterns.SelectionItem.Pattern.Select();
+        AppSession.Shot("we-segue-monitor-2");
+        app.CloseApp();
+        Assert.Equal(AppSession.NoCrash, app.CrashLog());
+    }
+
+    /// <summary>Todo estilo abre nos dois tons com as cores do papel de parede, e a Biblioteca continua inteira.</summary>
+    [UiFact]
+    public void Every_style_opens_in_both_tones()
+    {
+        foreach (var (style, tone) in WallpaperStyle.All.SelectMany(s => new[] { (s, "Dark"), (s, "Light") }))
+        {
+            using var app = new AppSession();
+            var folder = PaintedWallpaper(app, "Praia", Color.FromArgb(60, 110, 150), Color.FromArgb(250, 170, 60), Color.FromArgb(240, 240, 230));
+            app.Settings["Appearance"] = new { Wallpaper = new { Enabled = true, Folder = folder, FollowDesktop = false, Style = style, Tone = tone } };
+            app.Seed(AppKind.Game, "Aurora", "Bússola");
+            app.Seed("Agenda", "Planilha");
+            app.Start();
+            app.Main.Patterns.Window.Pattern.SetWindowVisualState(WindowVisualState.Maximized);
+            app.Until(() => Card(app, "Aurora") is not null, "a Biblioteca no estilo " + style);
+            app.Until(() => tone == "Light" ? RailBrightness(app) > 150 : RailBrightness(app) < 110, $"os painéis {tone} no estilo {style}");
+            AppSession.Shot($"we-estilo-{style}-{tone}");
+            app.CloseApp();
+            Assert.Equal(AppSession.NoCrash, app.CrashLog());
+        }
+    }
+
+    private static void SetDesktop(AppSession app, params string[] folders)
+    {
+        var dir = Directory.CreateDirectory(Path.Combine(app.DataDir, "wallpaper_engine")).FullName;
+        var selected = folders.Select((f, i) => (Key: "Monitor" + i, File: f.Replace('\\', '/') + "/scene.pkg")).ToDictionary(m => m.Key, m => new { file = m.File });
+        File.WriteAllText(
+            Path.Combine(dir, "config.json"),
+            JsonSerializer.Serialize(new Dictionary<string, object> { [Environment.UserName] = new { general = new { wallpaperconfig = new { selectedwallpapers = selected } } } }));
+    }
+
+    private static string? SavedFolder(AppSession app)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(app.DataDir, "settings.json")));
+            var wallpaper = doc.RootElement.GetProperty("Appearance").GetProperty("Wallpaper");
+            return wallpaper.TryGetProperty("Folder", out var folder) ? Path.GetFileName(folder.GetString()) : null;
+        }
+        catch (Exception ex) when (ex is IOException or JsonException)
+        {
+            return null; // o app está gravando agora
+        }
+    }
+
+    /// <summary>Claridade média (0 a 255) da barra lateral, abaixo dos botões.</summary>
+    private static double RailBrightness(AppSession app)
+    {
+        var nav = app.Find("CustomizeNav").BoundingRectangle;
+        var window = app.Main.BoundingRectangle;
+        using var shot = Capture.Rectangle(new Rectangle(nav.Left + 10, window.Top + (window.Height * 60 / 100), nav.Width - 20, 40));
+        double sum = 0;
+        for (var x = 0; x < shot.Bitmap.Width; x++)
+        {
+            for (var y = 0; y < shot.Bitmap.Height; y++)
+            {
+                sum += shot.Bitmap.GetPixel(x, y).GetBrightness() * 255;
+            }
+        }
+
+        return sum / (shot.Bitmap.Width * shot.Bitmap.Height);
+    }
+
+    /// <summary>Um fundo de uma cor com faixas e círculos de outras duas.</summary>
+    private static string PaintedWallpaper(AppSession app, string title, Color back, Color first, Color second)
+    {
+        var folder = Directory.CreateDirectory(Path.Combine(app.DataDir, title)).FullName;
+        using var bitmap = new Bitmap(1600, 900);
+        using (var g = Graphics.FromImage(bitmap))
+        {
+            using var one = new SolidBrush(first);
+            using var two = new SolidBrush(second);
+            g.Clear(back);
+            g.FillEllipse(one, 1050, 120, 260, 260);
+            g.FillRectangle(two, 0, 700, 1600, 40);
+            g.FillEllipse(two, 500, 480, 120, 120);
+        }
+
+        bitmap.Save(Path.Combine(folder, "preview.png"), ImageFormat.Png);
+        File.WriteAllText(
+            Path.Combine(folder, "project.json"),
+            JsonSerializer.Serialize(new { title, type = "scene", file = "scene.json", preview = "preview.png" }));
+        return folder;
     }
 
     private static void Choose(AppSession app, string name)
