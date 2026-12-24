@@ -154,4 +154,37 @@ public class CleanListTests
 
         public Task<IReadOnlyList<AppEntry>> ScanAsync(CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<AppEntry>>(entries);
     }
+
+    private const string OfficeFolder = @"C:\Program Files\Microsoft Office";
+    private const string ClickToRun = @"C:\Program Files\Common Files\Microsoft Shared\ClickToRun\OfficeClickToRun.exe";
+
+    private static AppEntry Office365() => Registry(
+        "Microsoft 365 - en-us", $"\"{ClickToRun}\" scenario=install scenariosubtype=ARP", ("DisplayIcon", ClickToRun), ("InstallLocation", OfficeFolder), ("Publisher", "Microsoft Corporation"));
+
+    private static AppEntry OfficeShortcut(string name, string exe) => Shortcut(name, $@"{OfficeFolder}\root\Office16\{exe}");
+
+    [Fact]
+    public void Each_office_program_is_an_item_and_the_suite_is_a_component()
+    {
+        var merged = LibraryMerger.Merge(
+        [
+            Office365(), OfficeShortcut("Word", "WINWORD.EXE"), OfficeShortcut("Excel", "EXCEL.EXE"), OfficeShortcut("Excel", "EXCEL.EXE"),
+            OfficeShortcut("Office Language Preferences", "SETLANG.EXE"),
+        ]);
+
+        Assert.Equal(["Microsoft 365 - en-us", "Word", "Excel"], merged.Select(e => e.Name));
+        Assert.Equal(AppKind.Component, merged[0].Kind);
+        Assert.Null(merged[0].ExePath); // nem o instalador, nem uma das ferramentas dele
+        Assert.NotNull(merged[0].UninstallCommand);
+        Assert.EndsWith("WINWORD.EXE", merged[1].ExePath);
+        Assert.EndsWith("EXCEL.EXE", merged[2].ExePath);
+    }
+
+    [Fact]
+    public void Office_programs_are_separate_without_the_suite_too()
+    {
+        var merged = LibraryMerger.Merge([OfficeShortcut("Word", "WINWORD.EXE"), OfficeShortcut("PowerPoint", "POWERPNT.EXE")]);
+
+        Assert.Equal(["Word", "PowerPoint"], merged.Select(e => e.Name));
+    }
 }

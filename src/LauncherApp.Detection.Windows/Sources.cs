@@ -34,7 +34,7 @@ public sealed class RegistryAppSource : IAppSource
     internal static AppEntry FillExecutable(AppEntry entry)
     {
         var hasIcon = entry.IconSource is not null && File.Exists(entry.IconSource);
-        var opens = entry.ExePath is not null || entry.LaunchUri is not null || ExeGuesser.IsComponentName(entry.Name);
+        var opens = entry.ExePath is not null || entry.LaunchUri is not null || entry.Kind == AppKind.Component || ExeGuesser.IsComponentName(entry.Name);
         if ((hasIcon && opens) || entry.InstallPath is not { } dir)
         {
             return entry;
