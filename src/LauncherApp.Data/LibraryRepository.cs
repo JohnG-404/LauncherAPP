@@ -17,7 +17,7 @@ public sealed record WebArtRecord(string Query, string Kind, string? Path, strin
 /// </summary>
 public sealed class LibraryRepository(string databasePath)
 {
-    public const int SchemaVersion = 8;
+    public const int SchemaVersion = 9;
 
     public static string DefaultPath => Path.Combine(LauncherApp.Core.AppPaths.DataDir, "library.db");
 
@@ -129,6 +129,17 @@ public sealed class LibraryRepository(string databasePath)
             db.Execute("""
                 ALTER TABLE apps ADD COLUMN last_used TEXT;
                 ALTER TABLE app_prefs ADD COLUMN recent_removed_at TEXT;
+                """, transaction: tx);
+        }
+
+        if (version < 9)
+        {
+            // v9: tamanho calculado pelo app, último uso segundo o Windows e coleções automáticas.
+            db.Execute("""
+                ALTER TABLE apps ADD COLUMN measured_bytes INTEGER;
+                ALTER TABLE apps ADD COLUMN measured_at TEXT;
+                ALTER TABLE apps ADD COLUMN windows_used TEXT;
+                ALTER TABLE collections ADD COLUMN rule TEXT;
                 """, transaction: tx);
         }
 
@@ -306,6 +317,8 @@ public sealed class LibraryRepository(string databasePath)
                     icon_path = CASE WHEN excluded.icon_source IS apps.icon_source THEN apps.icon_path ELSE NULL END,
                     icon_source = excluded.icon_source, size_bytes = excluded.size_bytes, installed_at = excluded.installed_at,
                     last_used = COALESCE(excluded.last_used, apps.last_used),
+                    -- Outra pasta ou outra versão: calcula o tamanho de novo, e até lá mostra o anterior.
+                    measured_at = CASE WHEN excluded.install_path IS apps.install_path AND excluded.version IS apps.version THEN apps.measured_at ELSE NULL END,
                     last_seen_at = excluded.last_seen_at, missing = 0
                 """,
                 new
@@ -357,20 +370,29 @@ public sealed class LibraryRepository(string databasePath)
     public IReadOnlyList<Collection> GetCollections()
     {
         using var db = Open();
-        var collections = db.Query<(long Id, string Name)>("SELECT id, name FROM collections ORDER BY sort_order, name COLLATE NOCASE").ToList();
+        var collections = db.Query<(long Id, string Name, string? Rule)>("SELECT id, name, rule FROM collections ORDER BY sort_order, name COLLATE NOCASE").ToList();
         var items = db.Query<(long CollectionId, string AppKey)>("SELECT collection_id, app_key FROM collection_items ORDER BY sort_order, rowid")
             .GroupBy(i => i.CollectionId)
             .ToDictionary(g => g.Key, g => (IReadOnlyList<string>)g.Select(i => i.AppKey).ToList());
-        return collections.Select(c => new Collection(c.Id, c.Name, items.GetValueOrDefault(c.Id, []))).ToList();
+        return collections.Select(c => new Collection(c.Id, c.Name, items.GetValueOrDefault(c.Id, []), c.Rule is not null, CollectionRule.Parse(c.Rule))).ToList();
     }
 
-    public long CreateCollection(string name)
+    /// <param name="rule">A regra de uma coleção automática; null cria uma comum.</param>
+    public long CreateCollection(string name, CollectionRule? rule = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         using var db = Open();
         return db.ExecuteScalar<long>(
-            "INSERT INTO collections (name, sort_order) VALUES (@Name, (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM collections)); SELECT last_insert_rowid();",
-            new { Name = name.Trim() });
+            "INSERT INTO collections (name, sort_order, rule) VALUES (@Name, (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM collections), @Rule); SELECT last_insert_rowid();",
+            new { Name = name.Trim(), Rule = rule?.Serialize() });
+    }
+
+    /// <summary>Troca o nome e a regra de uma coleção automática.</summary>
+    public void UpdateCollection(long id, string name, CollectionRule rule)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        using var db = Open();
+        db.Execute("UPDATE collections SET name = @Name, rule = @Rule WHERE id = @Id AND rule IS NOT NULL", new { Id = id, Name = name.Trim(), Rule = rule.Serialize() });
     }
 
     public void RenameCollection(long id, string name)
@@ -386,18 +408,27 @@ public sealed class LibraryRepository(string databasePath)
         db.Execute("DELETE FROM collection_items WHERE collection_id = @Id; DELETE FROM collections WHERE id = @Id;", new { Id = id });
     }
 
-    public void AddToCollection(long id, string key)
+    public void AddToCollection(long id, string key) => AddToCollection(id, [key]);
+
+    public void AddToCollection(long id, IEnumerable<string> keys)
     {
         using var db = Open();
+        using var tx = db.BeginTransaction();
         db.Execute(
             "INSERT OR IGNORE INTO collection_items (collection_id, app_key, sort_order) VALUES (@Id, @Key, (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM collection_items WHERE collection_id = @Id))",
-            new { Id = id, Key = key });
+            keys.Select(k => new { Id = id, Key = k }),
+            tx);
+        tx.Commit();
     }
 
-    public void RemoveFromCollection(long id, string key)
+    public void RemoveFromCollection(long id, string key) => RemoveFromCollection(id, [key]);
+
+    public void RemoveFromCollection(long id, IEnumerable<string> keys)
     {
         using var db = Open();
-        db.Execute("DELETE FROM collection_items WHERE collection_id = @Id AND app_key = @Key", new { Id = id, Key = key });
+        using var tx = db.BeginTransaction();
+        db.Execute("DELETE FROM collection_items WHERE collection_id = @Id AND app_key = @Key", keys.Select(k => new { Id = id, Key = k }), tx);
+        tx.Commit();
     }
 
     /// <summary>Jogo ou aplicativo escolhido pelo usuário; null volta ao que a detecção disse.</summary>
@@ -617,19 +648,49 @@ public sealed class LibraryRepository(string databasePath)
 
     private static DateTimeOffset Time(string text) => DateTimeOffset.Parse(text, CultureInfo.InvariantCulture);
 
-    public void SetFavorite(string key, bool favorite) => UpsertPref(key, "favorite", favorite ? 1 : 0);
+    public void SetFavorite(string key, bool favorite) => SetFavorite([key], favorite);
+
+    public void SetFavorite(IEnumerable<string> keys, bool favorite) => UpsertPref(keys, "favorite", favorite ? 1 : 0);
+
+    /// <summary>O tamanho que o app calculou. Null (pasta vazia ou protegida) também conta como feito, para não tentar toda hora.</summary>
+    public void SetMeasuredSize(string key, long? bytes, DateTimeOffset now)
+    {
+        using var db = Open();
+        db.Execute("UPDATE apps SET measured_bytes = @Bytes, measured_at = @At WHERE key = @Key", new { Key = key, Bytes = bytes, At = Stamp(now) });
+    }
+
+    /// <summary>Guarda o último uso segundo o Windows. Uma data mais antiga que a guardada não vale: o Windows pode ter esquecido.</summary>
+    /// <returns>True se algo mudou.</returns>
+    public bool SetWindowsUse(IReadOnlyDictionary<string, DateTimeOffset> uses)
+    {
+        using var db = Open();
+        using var tx = db.BeginTransaction();
+        var changed = db.Execute(
+            "UPDATE apps SET windows_used = @At WHERE key = @Key AND (windows_used IS NULL OR julianday(windows_used) < julianday(@At))",
+            uses.Select(u => new { u.Key, At = Stamp(u.Value) }),
+            tx);
+        tx.Commit();
+        return changed > 0;
+    }
 
     /// <summary>Tira o item de Recentes até ser usado de novo; null devolve.</summary>
     public void SetRemovedFromRecents(string key, DateTimeOffset? at) => UpsertPref(key, "recent_removed_at", at is { } time ? Stamp(time) : null);
 
-    public void SetHidden(string key, bool hidden) => UpsertPref(key, "hidden", hidden ? 1 : 0);
+    public void SetHidden(string key, bool hidden) => SetHidden([key], hidden);
 
-    private void UpsertPref(string key, string column, object? value)
+    public void SetHidden(IEnumerable<string> keys, bool hidden) => UpsertPref(keys, "hidden", hidden ? 1 : 0);
+
+    private void UpsertPref(string key, string column, object? value) => UpsertPref([key], column, value);
+
+    private void UpsertPref(IEnumerable<string> keys, string column, object? value)
     {
         using var db = Open();
+        using var tx = db.BeginTransaction();
         db.Execute(
             $"INSERT INTO app_prefs (app_key, {column}) VALUES (@Key, @Value) ON CONFLICT(app_key) DO UPDATE SET {column} = excluded.{column}",
-            new { Key = key, Value = value });
+            keys.Select(k => new { Key = k, Value = value }),
+            tx);
+        tx.Commit();
     }
 
     private SqliteConnection Open(int timeout = 30)
@@ -676,6 +737,9 @@ public sealed class LibraryRepository(string databasePath)
         RunAsAdmin = r.run_as_admin == 1,
         PlayTime = TimeSpan.FromSeconds(r.play_seconds ?? 0),
         LastPlayed = new[] { r.last_played, r.last_used }.OfType<string>().Select(t => (DateTimeOffset?)Time(t)).Max(),
+        WindowsUsedAt = r.windows_used is null ? null : Time(r.windows_used),
+        MeasuredBytes = r.measured_bytes,
+        MeasuredAt = r.measured_at is null ? null : Time(r.measured_at),
         RemovedFromRecentsAt = r.recent_removed_at is null ? null : Time(r.recent_removed_at),
     };
 
@@ -701,6 +765,9 @@ public sealed class LibraryRepository(string databasePath)
         public long? size_bytes { get; set; }
         public string? installed_at { get; set; }
         public string? last_used { get; set; }
+        public string? windows_used { get; set; }
+        public long? measured_bytes { get; set; }
+        public string? measured_at { get; set; }
         public long missing { get; set; }
         public long? favorite { get; set; }
         public long? hidden { get; set; }

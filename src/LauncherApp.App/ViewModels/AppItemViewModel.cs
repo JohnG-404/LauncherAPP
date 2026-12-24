@@ -47,6 +47,7 @@ public sealed class AppItemViewModel(LibraryItem item, ArtStamp art = default) :
     private ImageSource? _icon;
     private bool _iconLoaded;
     private bool _isSelected;
+    private bool _isMarked;
     private ArtStamp _art = art;
 
     public LibraryItem Item { get; private set; } = item;
@@ -84,6 +85,13 @@ public sealed class AppItemViewModel(LibraryItem item, ArtStamp art = default) :
                 DropHeroArt(); // é grande: só o item escolhido fica com ela na memória
             }
         }
+    }
+
+    /// <summary>Marcado na seleção de vários itens.</summary>
+    public bool IsMarked
+    {
+        get => _isMarked;
+        set => SetProperty(ref _isMarked, value);
     }
 
     public string Initials => MakeInitials(Name);
@@ -174,13 +182,13 @@ public sealed class AppItemViewModel(LibraryItem item, ArtStamp art = default) :
 
     public string FavoriteLabel => LocalizationService.Get(IsFavorite ? "Action_Unfavorite" : "Action_Favorite");
 
-    public string SizeText => Item.Entry.SizeBytes is { } bytes ? FormatSize(bytes) : "—";
+    public string SizeText => Item.SizeBytes is { } bytes ? FormatSize(bytes) : "—";
 
     public string InstalledText => Item.Entry.InstalledAt?.LocalDateTime.ToShortDateString() ?? "—";
 
     /// <summary>Linha embaixo do título da vitrine: "Valve, Steam. Tamanho 33,4 GB".</summary>
     public string HeroSubtitle => string.Join(", ", new[] { Publisher, SourceLabel }.Where(s => !string.IsNullOrWhiteSpace(s)))
-        + (Item.Entry.SizeBytes is null ? "" : ". " + LocalizationService.Get("Col_Size") + " " + SizeText)
+        + (Item.SizeBytes is null ? "" : ". " + LocalizationService.Get("Col_Size") + " " + SizeText)
         + (PlayTimeText is null ? "" : ". " + PlayTimeText);
 
     public string Tooltip => string.Join(Environment.NewLine, new[] { Name, Publisher, InstallPath }.Where(s => !string.IsNullOrWhiteSpace(s)));
@@ -368,6 +376,14 @@ public sealed class AppItemViewModel(LibraryItem item, ArtStamp art = default) :
 
     public string? LastPlayedText => Item.LastPlayed is { } last ? LocalizationService.Format("Play_Last", last.LocalDateTime.ToShortDateString()) : null;
 
+    /// <summary>"Steam, usado em 12/03/2026", na tela de espaço.</summary>
+    public string UseText => string.Join(", ", new[]
+    {
+        SourceLabel,
+        Item.LastUse is { } last ? LocalizationService.Format("Space_LastUse", last.LocalDateTime.ToShortDateString()) : PlayTimeText ?? LocalizationService.Get("Space_NoRecord"),
+        Item.Hidden ? LocalizationService.Get("Space_Hidden") : null,
+    }.OfType<string>());
+
     public static string FormatDuration(TimeSpan time) => time.TotalHours >= 1
         ? $"{(int)time.TotalHours} h {time.Minutes:D2} min"
         : $"{Math.Max(1, (int)time.TotalMinutes)} min";
@@ -379,7 +395,7 @@ public sealed class AppItemViewModel(LibraryItem item, ArtStamp art = default) :
     /// <summary>Textos que dependem do idioma.</summary>
     public void RefreshTexts()
     {
-        foreach (var name in new[] { nameof(SourceLabel), nameof(KindLabel), nameof(LaunchLabel), nameof(OriginLabel), nameof(FavoriteLabel), nameof(HeroSubtitle), nameof(OriginName), nameof(PlayTimeText), nameof(LastPlayedText) })
+        foreach (var name in new[] { nameof(SourceLabel), nameof(KindLabel), nameof(LaunchLabel), nameof(OriginLabel), nameof(FavoriteLabel), nameof(HeroSubtitle), nameof(OriginName), nameof(PlayTimeText), nameof(LastPlayedText), nameof(UseText) })
         {
             OnPropertyChanged(name);
         }

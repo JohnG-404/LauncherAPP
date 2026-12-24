@@ -62,6 +62,33 @@ public sealed record LibraryItem
 
     public bool IsRecent => LastPlayed is { } last && !(RemovedFromRecentsAt >= last);
 
+    /// <summary>Último uso segundo o Windows, que anota o que é aberto pelo Explorer e pelo Menu Iniciar.</summary>
+    public DateTimeOffset? WindowsUsedAt { get; init; }
+
+    /// <summary>
+    /// O último uso conhecido, venha de onde vier. Recentes usa só <see cref="LastPlayed"/>, para não se encher com tudo o que
+    /// é aberto no computador.
+    /// </summary>
+    public DateTimeOffset? LastUse => LastPlayed > WindowsUsedAt || WindowsUsedAt is null ? LastPlayed : WindowsUsedAt;
+
+    /// <summary>Há algum sinal de que o item já foi aberto.</summary>
+    public bool WasUsed => LastUse is not null || PlayTime > TimeSpan.Zero;
+
+    /// <summary>
+    /// Sem uso desde essa data. Um jogo sem registro de uso conta a partir da instalação. Um aplicativo sem registro não conta:
+    /// ele pode abrir com o Windows ou por outro programa, sem que ninguém anote.
+    /// </summary>
+    public bool IsUnusedSince(DateTimeOffset date) =>
+        LastUse is { } last ? last < date : !WasUsed && Kind == AppKind.Game && Entry.InstalledAt < date;
+
+    /// <summary>Tamanho da pasta, calculado pelo app quando a origem não informa.</summary>
+    public long? MeasuredBytes { get; init; }
+
+    /// <summary>Quando o tamanho foi calculado; null pede um cálculo novo.</summary>
+    public DateTimeOffset? MeasuredAt { get; init; }
+
+    public long? SizeBytes => Entry.SizeBytes ?? MeasuredBytes;
+
     public string DisplayName => string.IsNullOrWhiteSpace(CustomName) ? Entry.Name : CustomName;
 
     public AppKind Kind => KindOverride ?? Entry.Kind;

@@ -15,7 +15,7 @@ public partial class MainWindow
 {
     private GamepadNavigator? _navigator;
 
-    private RadioButton[] Sections => [LibraryNav, CollectionsNav, CustomizeNav, SettingsNav];
+    private RadioButton[] Sections => [LibraryNav, CollectionsNav, SpaceNav, CustomizeNav, SettingsNav];
 
     private void StartGamepad()
     {
@@ -86,8 +86,13 @@ public partial class MainWindow
             case GamepadButtons.B:
                 GoBack(library, focused);
                 break;
+            case GamepadButtons.X when library?.ViewModel.IsSelecting == true:
+                library.OpenMarkedMenu(focused is not null && item is not null ? focused : ContentFrame);
+                GamepadNavigator.WhenReady(() => _navigator?.SendKey(Key.Down));
+                break;
             case GamepadButtons.X when target is not null:
-                ItemActions.ShowMenu(focused is not null && item is not null ? focused : ContentFrame, target, focused?.Tag as long?);
+                ItemActions.ShowMenu(
+                    focused is not null && item is not null ? focused : ContentFrame, target, focused?.Tag as long?, library is null ? null : () => library.StartSelecting(target));
                 GamepadNavigator.WhenReady(() => _navigator?.SendKey(Key.Down)); // já com a primeira opção marcada
                 break;
             case GamepadButtons.Y when target is not null:
@@ -126,6 +131,10 @@ public partial class MainWindow
         if (library is null)
         {
             LibraryNav.IsChecked = true;
+        }
+        else if (library.ViewModel.IsSelecting)
+        {
+            library.ViewModel.StopSelecting();
         }
         else if (library.ViewModel.SearchText.Length > 0)
         {
@@ -227,7 +236,8 @@ public partial class MainWindow
         }
 
         var inLibrary = LibraryNav.IsChecked == true;
-        AddHint(inLibrary ? "Hint_Open" : "Hint_Choose", GamepadButtons.A);
+        var selecting = inLibrary && _library?.ViewModel.IsSelecting == true;
+        AddHint(selecting ? "Hint_Mark" : inLibrary ? "Hint_Open" : "Hint_Choose", GamepadButtons.A);
         AddHint("Hint_Back", GamepadButtons.B);
         if (inLibrary)
         {

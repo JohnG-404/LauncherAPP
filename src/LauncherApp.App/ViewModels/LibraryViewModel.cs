@@ -25,7 +25,7 @@ public sealed record SourceOption(AppSource? Source, string Label, bool Componen
 /// A biblioteca, em uma das três telas (<see cref="LibraryLayout"/>) ou no modo lista,
 /// com busca, filtro de tipo e filtro de origem.
 /// </summary>
-public sealed class LibraryViewModel : ObservableObject
+public sealed partial class LibraryViewModel : ObservableObject
 {
     private readonly LibraryStore _store = LibraryStore.Instance;
     private string _searchText = "";
@@ -66,6 +66,7 @@ public sealed class LibraryViewModel : ObservableObject
         {
             BuildSourceOptions(_selectedSource?.Source, ShowsComponents);
             Rebuild();
+            OnMarksChanged();
         };
         _store.PropertyChanged += (_, e) =>
         {
@@ -569,13 +570,19 @@ public sealed class LibraryViewModel : ObservableObject
     private void OnLanguageChanged()
     {
         BuildSourceOptions(_selectedSource?.Source, ShowsComponents);
-        foreach (var item in _store.Items)
+        foreach (var item in _store.Items.Concat(_store.HiddenItems))
         {
             item.RefreshTexts();
+        }
+
+        foreach (var collection in _store.Collections)
+        {
+            collection.RefreshTexts();
         }
 
         Rebuild();
         OnPropertyChanged(nameof(StatusText));
         OnPropertyChanged(nameof(SortText));
+        OnMarksChanged();
     }
 }

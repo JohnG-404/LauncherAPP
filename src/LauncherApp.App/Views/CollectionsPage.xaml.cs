@@ -21,12 +21,22 @@ public partial class CollectionsPage : Page
 
     private void UpdateEmpty() => EmptyText.Visibility = _store.Collections.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
 
-    private void OnNewCollection(object sender, RoutedEventArgs e) => _ = ItemActions.NewCollectionAsync();
+    private void OnNewCollection(object sender, RoutedEventArgs e) => _ = ItemActions.NewCollectionAsync([]);
+
+    private void OnNewAutomatic(object sender, RoutedEventArgs e) => _ = RuleDialog.ShowAsync();
 
     private void OnRename(object sender, RoutedEventArgs e)
     {
-        if (sender is FrameworkElement { DataContext: CollectionViewModel collection }
-            && DialogWindow.Prompt(LocalizationService.Get("Action_Rename"), LocalizationService.Get("Collection_NameLabel"), collection.Name) is { } name)
+        if (sender is not FrameworkElement { DataContext: CollectionViewModel collection })
+        {
+            return;
+        }
+
+        if (collection.IsAutomatic)
+        {
+            _ = RuleDialog.ShowAsync(collection);
+        }
+        else if (DialogWindow.Prompt(LocalizationService.Get("Action_Rename"), LocalizationService.Get("Collection_NameLabel"), collection.Name) is { } name)
         {
             _ = _store.RenameCollectionAsync(collection.Id, name);
         }

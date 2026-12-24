@@ -29,7 +29,7 @@ public static class AddManualDialog
 
         var collectionBox = new ComboBox { Width = 220, HorizontalAlignment = HorizontalAlignment.Left };
         collectionBox.Items.Add(new ComboBoxItem { Content = LocalizationService.Get("Manual_NoCollection"), Tag = null });
-        foreach (var c in store.Collections)
+        foreach (var c in store.Collections.Where(c => !c.IsAutomatic))
         {
             collectionBox.Items.Add(new ComboBoxItem { Content = c.Name, Tag = c.Id });
         }

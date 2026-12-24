@@ -45,15 +45,18 @@ public partial class LibraryPage : Page
         {
             window?.KeyDown -= OnWindowKeyDown;
             window = null;
+            ViewModel.StopSelecting(); // em outra página não há o que marcar
         };
     }
 
     public LibraryViewModel ViewModel { get; } = new();
 
-    internal static void OpenContextMenu(FrameworkElement element, AppItemViewModel item, ContextMenuEventArgs e, long? collectionId = null)
+    internal static void OpenContextMenu(FrameworkElement element, AppItemViewModel item, ContextMenuEventArgs e, long? collectionId = null) =>
+        OpenContextMenu(element, ItemActions.BuildMenu(item, collectionId), e);
+
+    private static void OpenContextMenu(FrameworkElement element, ContextMenu menu, ContextMenuEventArgs e)
     {
         e.Handled = true;
-        var menu = ItemActions.BuildMenu(item, collectionId);
         menu.PlacementTarget = element;
         menu.Placement = e.CursorLeft >= 0
             ? System.Windows.Controls.Primitives.PlacementMode.MousePoint
@@ -62,10 +65,13 @@ public partial class LibraryPage : Page
     }
 
     /// <summary>Abaixo desta largura o texto do último escaneamento não cabe junto com os filtros e os botões.</summary>
-    private const double ScanStatusMinWidth = 1180;
+    private const double ScanStatusMinWidth = 1224;
 
     /// <summary>Abaixo desta largura a lista de origens encolhe para os últimos botões não saírem da tela.</summary>
     private const double WideFilterMinWidth = 880;
+
+    /// <summary>Abaixo desta largura não cabe o botão de selecionar vários; o menu de um item e o Ctrl+clique continuam.</summary>
+    private const double SelectButtonMinWidth = 930;
 
     /// <summary>Página mais estreita que isto: no Painel, os detalhes descem e a barra de cima usa a largura toda.</summary>
     private const double SideBySideMinWidth = 1160;
@@ -73,7 +79,18 @@ public partial class LibraryPage : Page
     private void OnTopBarSizeChanged(object sender, SizeChangedEventArgs e)
     {
         ScanStatus.Visibility = e.NewSize.Width < ScanStatusMinWidth ? Visibility.Collapsed : Visibility.Visible;
+        SelectButton.Visibility = e.NewSize.Width < SelectButtonMinWidth ? Visibility.Collapsed : Visibility.Visible;
         SourceFilter.Width = e.NewSize.Width < WideFilterMinWidth ? 132 : 176;
+    }
+
+    /// <summary>A barra da seleção empurra a lista para baixo: ela rola o mesmo tanto, e o item clicado fica embaixo do mouse.</summary>
+    private void OnTopBarHeightChanged(object sender, SizeChangedEventArgs e)
+    {
+        ItemsControl? list = ViewModel.IsList ? List : ViewModel.IsPanel ? Shelves : null;
+        if (e.HeightChanged && e.PreviousSize.Height > 0 && list is not null && FindChild<ScrollViewer>(list) is { } scroll)
+        {
+            scroll.ScrollToVerticalOffset(scroll.VerticalOffset + e.NewSize.Height - e.PreviousSize.Height);
+        }
     }
 
     private void OnPageSizeChanged(object sender, SizeChangedEventArgs e)
@@ -89,8 +106,19 @@ public partial class LibraryPage : Page
     {
         if (sender is FrameworkElement { DataContext: AppItemViewModel item } element)
         {
+            if (ViewModel.IsSelecting)
+            {
+                if (!item.IsMarked)
+                {
+                    ViewModel.ToggleMark(item);
+                }
+
+                OpenContextMenu(element, BuildMarkedMenu(), e);
+                return;
+            }
+
             ViewModel.Selected = item;
-            OpenContextMenu(element, item, e);
+            OpenContextMenu(element, ItemActions.BuildMenu(item, select: () => StartSelecting(item)), e);
         }
     }
 
@@ -99,14 +127,21 @@ public partial class LibraryPage : Page
         if (sender is FrameworkElement { DataContext: AppItemViewModel item } && e.ChangedButton == MouseButton.Left)
         {
             e.Handled = true;
-            ActionRunner.Open(item);
+            if (!ViewModel.IsSelecting) // dois cliques seguidos marcam e desmarcam
+            {
+                ActionRunner.Open(item);
+            }
         }
     }
 
     /// <summary>Ctrl+F leva à busca e F5 reescaneia, como no protótipo.</summary>
     private void OnWindowKeyDown(object sender, KeyEventArgs e)
     {
-        if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control)
+        if (RunSelectionWindowKey(e))
+        {
+            e.Handled = true;
+        }
+        else if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control)
         {
             e.Handled = true;
             FocusSearch();
@@ -132,7 +167,7 @@ public partial class LibraryPage : Page
         {
             e.Handled = true;
             SearchBox.GetBindingExpression(TextBox.TextProperty)?.UpdateSource(); // a busca espera um pouco depois da última letra
-            if (!e.IsRepeat && ViewModel.IsSearching && ViewModel.HasSelection)
+            if (!e.IsRepeat && ViewModel.IsSearching && ViewModel.HasSelection && !ViewModel.IsSelecting)
             {
                 ViewModel.OpenCommand.Execute(null);
             }
@@ -184,7 +219,7 @@ public partial class LibraryPage : Page
     {
         if (sender is FrameworkElement { DataContext: AppItemViewModel item })
         {
-            e.Handled = RunItemKey(item, e);
+            e.Handled = RunSelectionKey(item, e) || RunItemKey(item, e);
         }
     }
 
@@ -212,6 +247,12 @@ public partial class LibraryPage : Page
     {
         if (sender is not FrameworkElement { DataContext: AppItemViewModel item } cover)
         {
+            return;
+        }
+
+        if (RunSelectionKey(item, e))
+        {
+            e.Handled = true;
             return;
         }
 
@@ -463,7 +504,7 @@ public partial class LibraryPage : Page
     {
         if (sender is FrameworkElement anchor && ViewModel.Selected is { } item)
         {
-            ItemActions.ShowMenu(anchor, item);
+            ItemActions.ShowMenu(anchor, item, select: () => StartSelecting(item));
         }
     }
 

@@ -9,6 +9,7 @@ using LauncherApp.Core.Sources;
 using LauncherApp.Data;
 using LauncherApp.Detection.Folders;
 using LauncherApp.Detection.Icons;
+using LauncherApp.Detection.Usage;
 using LauncherApp.Detection.Windows;
 
 namespace LauncherApp.App.Services;
@@ -40,6 +41,8 @@ public sealed class LibraryStore : ObservableObject
     private bool _scanAgain;
     private bool _fillingArt;
     private bool _fillArtAgain;
+    private bool _isMeasuring;
+    private bool _measureAgain;
     private bool _isScanning;
     private bool _isFirstRun;
     private DateTimeOffset? _lastScan;
@@ -104,6 +107,13 @@ public sealed class LibraryStore : ObservableObject
     {
         get => _isScanning;
         private set => SetProperty(ref _isScanning, value);
+    }
+
+    /// <summary>Calculando o tamanho das pastas de quem não informa.</summary>
+    public bool IsMeasuring
+    {
+        get => _isMeasuring;
+        private set => SetProperty(ref _isMeasuring, value);
     }
 
     /// <summary>A biblioteca estava vazia ao abrir: mostra a tela de boas-vindas até o primeiro escaneamento terminar.</summary>
@@ -306,6 +316,7 @@ public sealed class LibraryStore : ObservableObject
         }
 
         _ = FillArtAsync();
+        _ = MeasureSizesAsync();
         _ = BackupAsync();
     }
 
@@ -356,7 +367,11 @@ public sealed class LibraryStore : ObservableObject
             // Origem que falhou ou disco desconectado: os itens deles ficam, em vez de sumirem no próximo escaneamento.
             var keep = PortableFolders.KeepOnlyChosen(UnseenPolicy.Create(result.Sources, Directory.Exists), folders);
             var uninstalled = _uninstalled.ToHashSet(StringComparer.Ordinal);
-            await Task.Run(() => _repository.ApplyScan(result.Entries, DateTimeOffset.Now, keep, uninstalled));
+            await Task.Run(() =>
+            {
+                _repository.ApplyScan(result.Entries, DateTimeOffset.Now, keep, uninstalled);
+                _repository.SetWindowsUse(UserAssist.Match(_repository.GetAll(), WindowsUsage.Read()));
+            });
             LastScan = DateTimeOffset.Now;
             await ReloadAsync();
             _uninstalled.IntersectWith(Items.Concat(HiddenItems).Select(i => i.Key));
@@ -408,6 +423,68 @@ public sealed class LibraryStore : ObservableObject
             _fillingArt = false;
         }
     }
+
+    /// <summary>
+    /// Calcula os tamanhos que faltam, uma pasta por vez e com o disco em segundo plano. Os já calculados aparecem aos poucos.
+    /// </summary>
+    private async Task MeasureSizesAsync()
+    {
+        if (IsMeasuring)
+        {
+            _measureAgain = true;
+            return;
+        }
+
+        IsMeasuring = true;
+        try
+        {
+            do
+            {
+                _measureAgain = false;
+                var due = await Task.Run(() => SizePlan.Due(
+                    _repository.GetAll(), BackgroundWork.SharedFolders(), Environment.GetFolderPath(Environment.SpecialFolder.Windows), DateTimeOffset.Now));
+                var shown = Environment.TickCount64;
+                var pending = false;
+                foreach (var target in due)
+                {
+                    pending |= await BackgroundWork.Run(() =>
+                    {
+                        if (!IsLocalFolder(target.Folder))
+                        {
+                            return false; // disco desligado ou de rede: tenta de novo no próximo escaneamento
+                        }
+
+                        _repository.SetMeasuredSize(target.Key, FolderSize.Measure(target.Folder, target.Exclude), DateTimeOffset.Now);
+                        return true;
+                    });
+                    if (pending && Environment.TickCount64 - shown > 10_000)
+                    {
+                        await ReloadAsync();
+                        (shown, pending) = (Environment.TickCount64, false);
+                    }
+                }
+
+                if (pending)
+                {
+                    await ReloadAsync();
+                }
+            }
+            while (_measureAgain);
+        }
+        catch (Exception ex) when (IsStorageError(ex))
+        {
+            CrashLog.Write(ex, "Tamanho das pastas"); // o que faltou é calculado no próximo escaneamento
+        }
+        finally
+        {
+            IsMeasuring = false;
+        }
+    }
+
+    private static bool IsLocalFolder(string folder) =>
+        UnseenPolicy.RootOf(folder) is { } root && new DriveInfo(root).DriveType != DriveType.Network && Directory.Exists(folder);
+
+    public Task SetFavoriteAsync(IReadOnlyCollection<string> keys, bool favorite) => Change(() => _repository.SetFavorite(keys, favorite));
 
     public Task SetFavoriteAsync(AppItemViewModel item, bool favorite) => Change(() => _repository.SetFavorite(item.Key, favorite));
 
@@ -475,6 +552,8 @@ public sealed class LibraryStore : ObservableObject
     /// <summary>Tira de Recentes até o próximo uso; null devolve.</summary>
     public Task SetRemovedFromRecentsAsync(string key, DateTimeOffset? at) => Change(() => _repository.SetRemovedFromRecents(key, at));
 
+    public Task SetHiddenAsync(IReadOnlyCollection<string> keys, bool hidden) => Change(() => _repository.SetHidden(keys, hidden));
+
     public Task SetHiddenAsync(string key, bool hidden) => Change(() => _repository.SetHidden(key, hidden));
 
     public Task AddManualAsync(AppEntry entry, string? launchArgs, long? collectionId) => Change(() =>
@@ -493,27 +572,21 @@ public sealed class LibraryStore : ObservableObject
 
     public Task RemoveManualAsync(AppItemViewModel item) => Change(() => _repository.RemoveManual(item.Key));
 
-    public async Task<long> CreateCollectionAsync(string name, AppItemViewModel? firstItem = null)
-    {
-        long id = 0;
-        await Change(() =>
-        {
-            id = _repository.CreateCollection(name);
-            if (firstItem is not null)
-            {
-                _repository.AddToCollection(id, firstItem.Key);
-            }
-        });
-        return id;
-    }
+    /// <param name="keys">Os itens com que ela já começa.</param>
+    public Task CreateCollectionAsync(string name, IReadOnlyCollection<string> keys) => Change(() => _repository.AddToCollection(_repository.CreateCollection(name), keys));
+
+    /// <summary>Uma coleção automática.</summary>
+    public Task CreateCollectionAsync(string name, CollectionRule rule) => Change(() => _repository.CreateCollection(name, rule));
+
+    public Task UpdateCollectionAsync(long id, string name, CollectionRule rule) => Change(() => _repository.UpdateCollection(id, name, rule));
 
     public Task RenameCollectionAsync(long id, string name) => Change(() => _repository.RenameCollection(id, name));
 
     public Task DeleteCollectionAsync(long id) => Change(() => _repository.DeleteCollection(id));
 
-    public Task AddToCollectionAsync(long id, AppItemViewModel item) => Change(() => _repository.AddToCollection(id, item.Key));
+    public Task AddToCollectionAsync(long id, IReadOnlyCollection<string> keys) => Change(() => _repository.AddToCollection(id, keys));
 
-    public Task RemoveFromCollectionAsync(long id, AppItemViewModel item) => Change(() => _repository.RemoveFromCollection(id, item.Key));
+    public Task RemoveFromCollectionAsync(long id, IReadOnlyCollection<string> keys) => Change(() => _repository.RemoveFromCollection(id, keys));
 
     /// <summary>Null enquanto um escaneamento ou a busca de capas estão criando arquivos.</summary>
     public async Task<UnusedFiles?> FindUnusedFilesAsync()
@@ -590,10 +663,12 @@ public sealed class LibraryStore : ObservableObject
         CollectionSync.Apply(HiddenItems, hidden);
 
         var known = Collections.ToDictionary(c => c.Id);
+        var now = DateTimeOffset.Now;
         CollectionSync.Apply(Collections, collections.Select(c =>
         {
             var vm = known.GetValueOrDefault(c.Id) ?? new CollectionViewModel(c.Id);
-            vm.Update(c.Name, c.AppKeys.Select(k => byKey.GetValueOrDefault(k)).OfType<AppItemViewModel>().Where(i => !i.Item.Hidden).ToList());
+            var keys = c.IsAutomatic ? c.Rule?.Apply(visible.Select(i => i.Item), now).Select(i => i.Entry.Key) ?? [] : c.AppKeys;
+            vm.Update(c, keys.Select(k => byKey.GetValueOrDefault(k)).OfType<AppItemViewModel>().Where(i => !i.Item.Hidden).ToList());
             return vm;
         }).ToList());
 

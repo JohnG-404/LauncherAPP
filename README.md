@@ -32,6 +32,9 @@ então o Windows pode mostrar um aviso do SmartScreen. Baixe sempre por esta pá
   mostra o comando. O LauncherAPP nunca apaga pastas sozinho.
 - **Organização:** favoritos, coleções que viram estantes, busca (Ctrl+F) também pelas iniciais ("rdr2"), filtros, drivers à parte em Componentes, itens escondidos e ordem por nome, último uso, tempo de
   jogo, data de instalação ou tamanho.
+- **Vários de uma vez:** Ctrl+clique ou Shift+clique marca itens para esconder, favoritar ou pôr numa coleção.
+- **Coleções automáticas:** regras como "nunca jogados" ou "sem uso há 6 meses" montam a coleção sozinhas.
+- **Espaço em disco:** o que mais ocupa cada disco, com o último uso ao lado e o botão de desinstalar.
 - **Pelo teclado:** Ctrl+Alt+L, nome e Enter abre um item de qualquer lugar; setas andam pelas capas, Enter abre, Delete esconde, Alt+Enter mostra as propriedades e F5 reescaneia.
 - **Com o controle:** Xbox ou PlayStation, na janela comum ou no [modo controle](docs/controle.md), em tela cheia (F11).
 - **Sempre em dia:** percebe quando a Steam, a Epic ou a Microsoft Store instala ou remove algo, mesmo na bandeja.
@@ -137,6 +140,7 @@ como `v1.3.4`. Só a tag publica uma release, com o instalador completo, o de at
 - [Privacidade](docs/privacidade.md)
 - [Code signing policy (assinatura de código)](docs/assinatura.md)
 - [WinGet](docs/winget.md)
+- [Notas da versão 1.11.0](docs/notas/v1.11.0.md)
 - [Notas da versão 1.10.0](docs/notas/v1.10.0.md)
 - [Notas da versão 1.9.1](docs/notas/v1.9.1.md)
 - [Notas da versão 1.9.0](docs/notas/v1.9.0.md)

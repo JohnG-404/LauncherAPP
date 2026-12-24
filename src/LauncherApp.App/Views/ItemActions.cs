@@ -14,7 +14,8 @@ namespace LauncherApp.App.Views;
 public static class ItemActions
 {
     /// <summary>Monta o menu na hora, para refletir favoritos e coleções atuais.</summary>
-    public static ContextMenu BuildMenu(AppItemViewModel item, long? fromCollection = null)
+    /// <param name="select">Começa a seleção de vários itens por este; null onde ela não existe.</param>
+    public static ContextMenu BuildMenu(AppItemViewModel item, long? fromCollection = null, Action? select = null)
     {
         var store = LibraryStore.Instance;
         var menu = new ContextMenu();
@@ -28,31 +29,22 @@ public static class ItemActions
         menu.Items.Add(Entry(item.FavoriteLabel, () => _ = store.SetFavoriteAsync(item, !item.IsFavorite)));
 
         var collections = new MenuItem { Header = LocalizationService.Get("Action_AddToCollection") };
-        foreach (var collection in store.Collections)
-        {
-            var already = collection.Items.Any(i => i.Key == item.Key);
-            var id = collection.Id;
-            var entry = Entry(collection.Name, () => _ = store.AddToCollectionAsync(id, item), !already);
-            entry.IsChecked = already;
-            collections.Items.Add(entry);
-        }
-
-        if (store.Collections.Count > 0)
-        {
-            collections.Items.Add(new Separator());
-        }
-
-        collections.Items.Add(Entry(LocalizationService.Get("Action_NewCollection"), () => _ = NewCollectionAsync(item)));
+        AddCollections(collections, [item], collection => _ = store.AddToCollectionAsync(collection.Id, [item.Key]), () => _ = NewCollectionAsync([item]));
         menu.Items.Add(collections);
 
         if (fromCollection is { } current)
         {
-            menu.Items.Add(Entry(LocalizationService.Get("Action_RemoveFromCollection"), () => _ = store.RemoveFromCollectionAsync(current, item)));
+            menu.Items.Add(Entry(LocalizationService.Get("Action_RemoveFromCollection"), () => _ = store.RemoveFromCollectionAsync(current, [item.Key])));
         }
 
         if (item.Item.IsRecent && App.Settings.Current.ShowRecents)
         {
             menu.Items.Add(Entry(LocalizationService.Get("Action_RemoveRecent"), () => _ = RemoveFromRecentsAsync(item)));
+        }
+
+        if (select is not null)
+        {
+            menu.Items.Add(Entry(LocalizationService.Get("Action_SelectMany"), select));
         }
 
         menu.Items.Add(BuildCustomizeMenu(item));
@@ -86,6 +78,25 @@ public static class ItemActions
         }
 
         return menu;
+    }
+
+    /// <summary>Uma opção por coleção, marcada quando todos estes itens já estão nela, e a de criar outra.</summary>
+    public static void AddCollections(ItemsControl menu, IReadOnlyList<AppItemViewModel> items, Action<CollectionViewModel> add, Action create)
+    {
+        foreach (var collection in LibraryStore.Instance.Collections.Where(c => !c.IsAutomatic))
+        {
+            var already = items.All(collection.Items.Contains);
+            var entry = Entry(collection.Name, () => add(collection), !already);
+            entry.IsChecked = already;
+            menu.Items.Add(entry);
+        }
+
+        if (menu.Items.Count > 0)
+        {
+            menu.Items.Add(new Separator());
+        }
+
+        menu.Items.Add(Entry(LocalizationService.Get("Action_NewCollection"), create));
     }
 
     /// <summary>Um menu é uma janela à parte: no modo controle ele não cresce junto com a tela.</summary>
@@ -234,21 +245,36 @@ public static class ItemActions
     }
 
     /// <summary>Abre o menu embaixo de um botão (o "···" da vitrine).</summary>
-    public static void ShowMenu(FrameworkElement anchor, AppItemViewModel item, long? fromCollection = null)
+    public static void ShowMenu(FrameworkElement anchor, AppItemViewModel item, long? fromCollection = null, Action? select = null) =>
+        ShowMenu(anchor, BuildMenu(item, fromCollection, select));
+
+    public static void ShowMenu(FrameworkElement anchor, ContextMenu menu)
     {
-        var menu = BuildMenu(item, fromCollection);
         menu.PlacementTarget = anchor;
         menu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
         menu.IsOpen = true;
     }
 
-    public static async Task NewCollectionAsync(AppItemViewModel? firstItem = null)
+    /// <returns>False se o usuário desistiu.</returns>
+    public static async Task<bool> NewCollectionAsync(IReadOnlyList<AppItemViewModel> items)
     {
         var name = DialogWindow.Prompt(LocalizationService.Get("Collection_NewTitle"), LocalizationService.Get("Collection_NameLabel"));
-        if (name is not null)
+        if (name is null)
         {
-            await LibraryStore.Instance.CreateCollectionAsync(name, firstItem);
+            return false;
         }
+
+        await LibraryStore.Instance.CreateCollectionAsync(name, items.Select(i => i.Key).ToList());
+        return true;
+    }
+
+    /// <summary>Uma mudança em vários itens de uma vez, com "Desfazer" no aviso.</summary>
+    /// <param name="set">Recebe as chaves e se é para aplicar (true) ou desfazer (false).</param>
+    public static Task ChangeManyAsync(IReadOnlyList<AppItemViewModel> items, string notice, Func<IReadOnlyCollection<string>, bool, Task> set)
+    {
+        var keys = items.Select(i => i.Key).ToList();
+        LibraryStore.Instance.ShowNotice(notice, LocalizationService.Get("Action_Undo"), () => _ = set(keys, false));
+        return set(keys, true);
     }
 
     public static Task HideAsync(AppItemViewModel item)
@@ -283,7 +309,7 @@ public static class ItemActions
             (LocalizationService.Get("Col_Source"), item.SourceLabel),
             (LocalizationService.Get("Prop_Publisher"), entry.Publisher),
             (LocalizationService.Get("Prop_Version"), entry.Version),
-            (LocalizationService.Get("Col_Size"), entry.SizeBytes is null ? null : item.SizeText),
+            (LocalizationService.Get("Col_Size"), item.Item.SizeBytes is null ? null : item.SizeText),
             (LocalizationService.Get("Col_Installed"), entry.InstalledAt is null ? null : item.InstalledText),
             (LocalizationService.Get("Prop_Folder"), entry.InstallPath),
             (LocalizationService.Get("Prop_Executable"), entry.ExePath),
@@ -323,7 +349,7 @@ public static class ItemActions
         [
             (LocalizationService.Get("Col_Name"), item.Name),
             (LocalizationService.Get("Col_Source"), item.SourceLabel),
-            (LocalizationService.Get("Col_Size"), entry.SizeBytes is null ? null : item.SizeText),
+            (LocalizationService.Get("Col_Size"), item.Item.SizeBytes is null ? null : item.SizeText),
             (LocalizationService.Get("Prop_Folder"), entry.InstallPath),
             (LocalizationService.Get("Uninstall_Runs"), how),
         ]));
@@ -347,7 +373,7 @@ public static class ItemActions
         }
     }
 
-    private static MenuItem Entry(string header, Action action, bool enabled = true)
+    public static MenuItem Entry(string header, Action action, bool enabled = true)
     {
         var item = new MenuItem { Header = header, IsEnabled = enabled };
         item.Click += (_, _) => action();
