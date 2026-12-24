@@ -131,6 +131,12 @@
                         Style="{StaticResource RailButton}"
                         Tag="{ui:SymbolIcon Collections24, FontSize=22}" />
                     <RadioButton
+                        x:Name="SpaceNav"
+                        Checked="OnNavigate"
+                        Content="{DynamicResource Nav_Space}"
+                        Style="{StaticResource RailButton}"
+                        Tag="{ui:SymbolIcon HardDrive24, FontSize=22}" />
+                    <RadioButton
                         x:Name="CustomizeNav"
                         Checked="OnNavigate"
                         Content="{DynamicResource Nav_Customize}"

@@ -25,7 +25,7 @@ public static class LibraryOrder
         LibrarySort.LastPlayed => item.LastPlayed?.UtcTicks,
         LibrarySort.PlayTime => item.PlayTime > TimeSpan.Zero ? item.PlayTime.Ticks : null,
         LibrarySort.InstalledAt => item.Entry.InstalledAt?.UtcTicks,
-        LibrarySort.Size => item.Entry.SizeBytes,
+        LibrarySort.Size => item.SizeBytes,
         _ => null,
     };
 }

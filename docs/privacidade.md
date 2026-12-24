@@ -55,6 +55,13 @@ do LauncherAPP".
 Para mostrar o último uso dos jogos, o app lê no computador os arquivos `localconfig.vdf` da Steam, de todas as contas que já
 entraram nela aqui, e guarda só a data mais nova de cada jogo instalado.
 
+Para saber há quanto tempo um programa está sem uso, o app lê o registro que o próprio Windows mantém do que é aberto pelo
+Explorador de Arquivos e pelo Menu Iniciar (a chave `UserAssist`, da sua conta). Ele guarda só a data mais nova de cada item da
+biblioteca; o que não está nela é ignorado. Nada é escrito nesse registro.
+
+Para calcular o tamanho dos itens que não o informam, o app lê os nomes e os tamanhos dos arquivos na pasta deles, sem abrir
+nenhum arquivo.
+
 A lista do clique direito na barra de tarefas é guardada pelo Windows, com os nomes dos recentes e dos favoritos. Desligar
 "Mostrar os usados recentemente" tira os recentes dela.
 

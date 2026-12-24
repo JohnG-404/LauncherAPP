@@ -8,7 +8,7 @@ O app só escuta o controle enquanto a janela dele está na frente. Durante um j
 | Xbox | PlayStation | O que faz |
 | --- | --- | --- |
 | Direcional ou analógico esquerdo | igual | Anda pela tela |
-| A | ✕ | Abre o jogo ou escolhe |
+| A | ✕ | Abre o jogo ou escolhe; ao selecionar vários, marca |
 | B | ○ | Volta |
 | X | □ | Mostra as opções do item; no teclado da tela, apaga uma letra |
 | Y | △ | Favorita ou desfavorita |
@@ -17,6 +17,9 @@ O app só escuta o controle enquanto a janela dele está na frente. Durante um j
 | Analógico direito | igual | Rola a página |
 | Exibir (⧉) | Share ou Create | Busca, com um teclado na tela |
 | Menu (☰) | Options | Entra no modo controle ou sai dele |
+
+Para esconder, favoritar ou pôr numa coleção vários itens de uma vez, abra as opções de um deles (X ou □) e escolha
+"Selecionar vários". A marca os outros, X mostra o que fazer com os marcados e B sai.
 
 ## Modo controle
 

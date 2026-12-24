@@ -69,13 +69,39 @@ public sealed class CollectionViewModel(long id) : ObservableObject
         private set => SetProperty(ref _name, value);
     }
 
+    /// <summary>Quem entra é decidido pela regra: não dá para pôr nem tirar um item à mão.</summary>
+    public bool IsAutomatic { get; private set; }
+
+    /// <summary>Null numa coleção comum ou com uma regra de uma versão mais nova.</summary>
+    public CollectionRule? Rule { get; private set; }
+
+    /// <summary>O id, só numa coleção de onde dá para tirar um item.</summary>
+    public long? ManualId => IsAutomatic ? null : Id;
+
+    /// <summary>A regra escrita; null numa coleção comum.</summary>
+    public string? RuleText => !IsAutomatic ? null
+        : LocalizationService.Format("Rule_Caption", Rule is null ? LocalizationService.Get("Rule_Unknown") : RuleTexts.Describe(Rule));
+
+    public string EmptyText => LocalizationService.Get(IsAutomatic ? "Empty_AutoCollection" : "Empty_Collection");
+
+    public string RenameLabel => LocalizationService.Get(IsAutomatic ? "Action_EditRule" : "Action_Rename");
+
     public ObservableCollection<AppItemViewModel> Items { get; } = [];
 
-    public void Update(string name, IReadOnlyList<AppItemViewModel> items)
+    public void Update(Collection collection, IReadOnlyList<AppItemViewModel> items)
     {
-        Name = name;
+        Name = collection.Name;
+        if ((IsAutomatic, Rule) != (collection.IsAutomatic, collection.Rule))
+        {
+            (IsAutomatic, Rule) = (collection.IsAutomatic, collection.Rule);
+            OnPropertyChanged(string.Empty);
+        }
+
         CollectionSync.Apply(Items, items);
     }
+
+    /// <summary>Textos que dependem do idioma.</summary>
+    public void RefreshTexts() => OnPropertyChanged(string.Empty);
 }
 
 /// <summary>Uma linha da tela de primeira execução: origem, estado e quantos itens achou.</summary>

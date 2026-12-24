@@ -13,6 +13,7 @@ public partial class MainWindow : FluentWindow
 {
     private LibraryPage? _library;
     private CollectionsPage? _collections;
+    private StoragePage? _storage;
     private SettingsPage? _settings;
     private CustomizePage? _customize;
     private TrayIcon? _tray;
@@ -403,6 +404,7 @@ public partial class MainWindow : FluentWindow
     private void OnNavigate(object sender, RoutedEventArgs e)
     {
         object page = sender == CollectionsNav ? _collections ??= new CollectionsPage()
+            : sender == SpaceNav ? _storage ??= new StoragePage()
             : sender == SettingsNav ? _settings ??= new SettingsPage()
             : sender == CustomizeNav ? _customize ??= new CustomizePage()
             : _library ??= CreateLibrary();
@@ -420,6 +422,10 @@ public partial class MainWindow : FluentWindow
             if (e.PropertyName is nameof(ViewModels.LibraryViewModel.IsStage) or nameof(ViewModels.LibraryViewModel.HasSelection))
             {
                 ApplyLayout();
+            }
+            else if (e.PropertyName == nameof(ViewModels.LibraryViewModel.IsSelecting))
+            {
+                BuildHints();
             }
         };
         return page;
@@ -458,7 +464,7 @@ public partial class MainWindow : FluentWindow
         RailPages.Orientation = onTop ? System.Windows.Controls.Orientation.Horizontal : System.Windows.Controls.Orientation.Vertical;
         RailPages.HorizontalAlignment = onTop ? HorizontalAlignment.Left : HorizontalAlignment.Center;
         var style = (Style)FindResource(onTop ? "StageNavButton" : "RailButton");
-        foreach (var button in new[] { LibraryNav, CollectionsNav, CustomizeNav, SettingsNav })
+        foreach (var button in Sections)
         {
             button.Style = style;
         }
