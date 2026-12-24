@@ -65,9 +65,25 @@
                 </Setter.Value>
             </Setter>
         </Style>
+        <!--  A capa escolhida sobe perto de 10 px (CardMotion), mas a área do botão não: o contorno do foco cobre as duas  -->
+        <Style x:Key="LiftedFocus">
+            <Setter Property="Control.Template">
+                <Setter.Value>
+                    <ControlTemplate>
+                        <Rectangle
+                            Margin="-5,-15,-5,-3"
+                            RadiusX="8"
+                            RadiusY="8"
+                            Stroke="{DynamicResource Theme.Ink}"
+                            StrokeThickness="2" />
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
         <DataTemplate x:Key="ShelfCover" DataType="{x:Type vm:AppItemViewModel}">
             <Button
                 Margin="0,0,14,0"
+                FocusVisualStyle="{StaticResource LiftedFocus}"
                 VerticalAlignment="Bottom"
                 AutomationProperties.Name="{Binding Name}"
                 Style="{StaticResource ItemButton}">

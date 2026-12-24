@@ -537,6 +537,7 @@
     <sys:String x:Key="Nav_Running">Running</sys:String>
     <sys:String x:Key="Running_Title">Running now</sys:String>
     <sys:String x:Key="Running_Hint">What is running now and how much memory it uses. Close is the same as clicking the X on the window.</sys:String>
+    <sys:String x:Key="Running_One">1 running, {0} of memory</sys:String>
     <sys:String x:Key="Running_Summary">{0} running, {1} of memory</sys:String>
     <sys:String x:Key="Running_Empty">Nothing from your library is running right now.</sys:String>
     <sys:String x:Key="Running_Since">Running for {0}</sys:String>

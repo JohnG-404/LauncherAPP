@@ -80,8 +80,19 @@ public sealed class RunningViewModel : ObservableObject
 
     public ObservableCollection<RunningRow> Rows { get; } = [];
 
-    public string SummaryText => Rows.Count == 0 ? ""
-        : LocalizationService.Format("Running_Summary", Rows.Count, AppItemViewModel.FormatSize(Rows.Sum(r => r.Running.MemoryBytes)));
+    public string SummaryText
+    {
+        get
+        {
+            var memory = AppItemViewModel.FormatSize(Rows.Sum(r => r.Running.MemoryBytes));
+            return Rows.Count switch
+            {
+                0 => "",
+                1 => LocalizationService.Format("Running_One", memory),
+                var count => LocalizationService.Format("Running_Summary", count, memory),
+            };
+        }
+    }
 
     public bool IsEmpty => _loaded && Rows.Count == 0;
 

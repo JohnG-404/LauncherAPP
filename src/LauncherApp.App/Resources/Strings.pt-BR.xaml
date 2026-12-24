@@ -537,6 +537,7 @@
     <sys:String x:Key="Nav_Running">Abertos</sys:String>
     <sys:String x:Key="Running_Title">Aberto agora</sys:String>
     <sys:String x:Key="Running_Hint">O que está aberto agora e quanto de memória usa. Fechar é o mesmo que clicar no X da janela.</sys:String>
+    <sys:String x:Key="Running_One">1 aberto, {0} de memória</sys:String>
     <sys:String x:Key="Running_Summary">{0} abertos, {1} de memória</sys:String>
     <sys:String x:Key="Running_Empty">Nada da sua biblioteca está aberto agora.</sys:String>
     <sys:String x:Key="Running_Since">Aberto há {0}</sys:String>

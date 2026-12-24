@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.IO;
+using System.Windows.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using LauncherApp.App.Services;
 using LauncherApp.Core.Library;
@@ -30,6 +31,11 @@ public sealed class UpdateRow(ProgramUpdate update, AppItemViewModel? app) : Obs
     public AppItemViewModel? App => app;
 
     public string Name => app?.Name ?? update.Name;
+
+    /// <summary>No lugar do ícone, para um programa que não está na biblioteca.</summary>
+    public string Initials => AppItemViewModel.MakeInitials(Name);
+
+    public Brush InitialsBrush { get; } = new SolidColorBrush(AppItemViewModel.NameColor(update.Name));
 
     public string VersionsText => LocalizationService.Format("Updates_Versions", update.Version, update.Available);
 

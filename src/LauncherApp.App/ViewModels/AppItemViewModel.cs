@@ -104,7 +104,10 @@ public sealed class AppItemViewModel(LibraryItem item, ArtStamp art = default) :
     /// </summary>
     public Color CoverColor => _coverColor ??= Icon is BitmapSource bitmap
         ? IconColors.Background(bitmap) ?? NeutralCover
-        : CoverPalette[Math.Abs(StableHash(Name)) % CoverPalette.Length];
+        : NameColor(Name);
+
+    /// <summary>A cor de quem não tem ícone, sempre a mesma para o mesmo nome.</summary>
+    internal static Color NameColor(string name) => CoverPalette[Math.Abs(StableHash(name)) % CoverPalette.Length];
 
     private Color? _iconBackColor;
 

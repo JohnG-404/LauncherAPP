@@ -112,6 +112,7 @@ public class WallpaperTests
             app.Seed("Agenda", "Planilha");
             app.Library.AddManual(
                 new AppEntry { Source = AppSource.Manual, SourceId = "Mapas", Name = "Mapas", ExePath = @"C:\Teste\Mapas.exe", SizeBytes = 3L << 30 }, null, DateTimeOffset.Now);
+            var program = Fakes.AddProgram(app, "Relógio", AppKind.App);
             app.Library.CreateCollection("Grandes", new CollectionRule(CollectionRuleKind.LargerThan, 1));
             app.Start();
             app.Main.Patterns.Window.Pattern.SetWindowVisualState(WindowVisualState.Maximized);
@@ -135,6 +136,7 @@ public class WallpaperTests
             }
 
             CheckCleanupScreens(app, $"{style}-{tone}");
+            CheckRunningAndUpdates(app, program, $"{style}-{tone}");
             app.CloseApp();
             Assert.Equal(AppSession.NoCrash, app.CrashLog());
         }
@@ -164,21 +166,47 @@ public class WallpaperTests
         Readable(Text(app, "Mapas")!.BoundingRectangle, 4.5, $"o nome na lista de espaço no estilo {look}");
         Readable(Text(app, "sem registro de uso")!.BoundingRectangle, 4.5, $"o último uso no estilo {look}");
 
-        app.Find("RunningNav").Patterns.SelectionItem.Pattern.Select();
-        app.Until(() => Text(app, "está aberto agora") is not null, "a página Abertos");
-        AppSession.Shot("we-abertos-" + look);
-        Readable(Text(app, "está aberto agora")!.BoundingRectangle, 4.5, $"a página Abertos no estilo {look}");
-
-        app.Find("UpdatesNav").Patterns.SelectionItem.Pattern.Select();
-        app.Until(() => app.Find("UpdatesSummary").Name.StartsWith("O WinGet não está", StringComparison.Ordinal), "a página Atualizações");
-        AppSession.Shot("we-atualizacoes-" + look);
-        Readable(app.Find("UpdatesCheck").BoundingRectangle, 4.5, $"o botão de procurar atualizações no estilo {look}");
-        Readable(app.Find("UpdatesSummary").BoundingRectangle, 4.5, $"a página Atualizações no estilo {look}");
-
         app.Find("CollectionsNav").Patterns.SelectionItem.Pattern.Select();
         app.Until(() => Text(app, "Automática:") is not null, "a legenda da coleção automática");
         AppSession.Shot("we-colecao-" + look);
         Readable(Text(app, "Automática:")!.BoundingRectangle, 4.5, $"a regra da coleção no estilo {look}");
+    }
+
+    /// <summary>As páginas Abertos e Atualizações, vazias e com linhas.</summary>
+    private static void CheckRunningAndUpdates(AppSession app, string program, string look)
+    {
+        app.Find("RunningNav").Patterns.SelectionItem.Pattern.Select();
+        app.Until(() => Text(app, "está aberto agora") is not null, "a página Abertos");
+        Readable(Text(app, "está aberto agora")!.BoundingRectangle, 4.5, $"a página Abertos vazia no estilo {look}");
+        using (var open = Fakes.Open(program))
+        {
+            try
+            {
+                var end = app.FindByName("Encerrar Relógio");
+                app.Until(() => Text(app, "Relógio") is not null && Text(app, "segundo plano") is not null, "a linha do Relógio");
+                AppSession.Shot("we-abertos-" + look);
+                Readable(app.Find("RunningSummary").BoundingRectangle, 4.5, $"o resumo de Abertos no estilo {look}");
+                Readable(Text(app, "Relógio")!.BoundingRectangle, 4.5, $"o nome em Abertos no estilo {look}");
+                Readable(Text(app, "segundo plano")!.BoundingRectangle, 4.5, $"a situação em Abertos no estilo {look}");
+                Readable(end.BoundingRectangle, 4.5, $"o botão Encerrar no estilo {look}");
+            }
+            finally
+            {
+                open.Kill();
+            }
+        }
+
+        app.Find("UpdatesNav").Patterns.SelectionItem.Pattern.Select();
+        app.Until(() => app.Find("UpdatesSummary").Name.StartsWith("O WinGet não está", StringComparison.Ordinal), "a página Atualizações");
+        Fakes.AddWinGet(app);
+        app.Find("UpdatesCheck").AsButton().Invoke();
+        var update = app.FindByName("Atualizar Beta");
+        AppSession.Shot("we-atualizacoes-" + look);
+        Readable(app.Find("UpdatesCheck").BoundingRectangle, 4.5, $"o botão de procurar atualizações no estilo {look}");
+        Readable(app.Find("UpdatesSummary").BoundingRectangle, 4.5, $"o resumo de Atualizações no estilo {look}");
+        Readable(Text(app, "Beta")!.BoundingRectangle, 4.5, $"o nome em Atualizações no estilo {look}");
+        Readable(Text(app, "3.0")!.BoundingRectangle, 4.5, $"as versões em Atualizações no estilo {look}");
+        Readable(update.BoundingRectangle, 4.5, $"o botão Atualizar no estilo {look}");
     }
 
     private static AutomationElement? Text(AppSession app, string part) =>

@@ -15,22 +15,17 @@ public class GameNightTests
     public void Running_page_lists_an_open_game_and_ends_it()
     {
         using var app = new AppSession();
-        var folder = Directory.CreateDirectory(Path.Combine(app.DataDir, "Jogos", "Alfa")).FullName;
-        var exe = Path.Combine(folder, "Alfa.exe");
-        File.Copy(Path.Combine(Environment.SystemDirectory, "PING.EXE"), exe);
-        app.Library.Initialize();
-        app.Library.AddManual(
-            new AppEntry { Source = AppSource.Manual, SourceId = "Alfa", Name = "Alfa", Kind = AppKind.Game, ExePath = exe, InstallPath = folder }, null, DateTimeOffset.Now);
+        var exe = Fakes.AddProgram(app, "Alfa", AppKind.Game);
         app.Start();
         app.Find("RunningNav").Patterns.SelectionItem.Pattern.Select();
         app.FindByName("Nada da sua biblioteca está aberto agora.");
 
-        using var game = Process.Start(new ProcessStartInfo(exe, "-n 300 127.0.0.1") { UseShellExecute = false, CreateNoWindow = true })!;
+        using var game = Fakes.Open(exe);
         try
         {
             var end = app.FindByName("Encerrar Alfa");
             Assert.False(app.FindByName("Fechar Alfa").IsEnabled); // não tem janela
-            app.Until(() => app.Find("RunningSummary").Name.StartsWith("1 abertos", StringComparison.Ordinal), "o resumo contar um");
+            app.Until(() => app.Find("RunningSummary").Name.StartsWith("1 aberto,", StringComparison.Ordinal), "o resumo contar um");
             AppSession.Shot("abertos");
 
             end.AsButton().Invoke();
@@ -61,32 +56,7 @@ public class GameNightTests
         app.Find("UpdatesNav").Patterns.SelectionItem.Pattern.Select();
         app.Until(() => app.Find("UpdatesSummary").Name.StartsWith("O WinGet não está neste Windows", StringComparison.Ordinal), "o aviso de que não há WinGet");
 
-        // Um WinGet de mentira: mostra a lista guardada, anota o que foi pedido e falha num dos programas.
-        File.WriteAllText(Path.Combine(app.DataDir, "winget.cmd"), """
-            @echo off
-            if "%2"=="--id" (
-              echo %3>>"%~dp0pedidos.txt"
-              if "%3"=="Beta.Beta" (
-                echo Installer failed with exit code: 1603
-                exit 1
-              )
-              exit /b 0
-            )
-            type "%~dp0lista.txt"
-            """.ReplaceLineEndings("\r\n"));
-        File.WriteAllText(Path.Combine(app.DataDir, "lista.txt"), """
-            Nome           ID                      Versão Disponível Origem
-            ---------------------------------------------------------------
-            Alfa 1.0 (x64) Alfa.Alfa               1.0    1.1        winget
-            Beta           Beta.Beta               2.0    3.0        winget
-            LauncherAPP    JohnG-404.LauncherAPP   1.0    9.9        winget
-            3 atualizações disponíveis.
-
-            Estes pacotes só podem ser atualizados por escolha:
-            Nome           ID                      Versão Disponível Origem
-            ---------------------------------------------------------------
-            Gama           Gama.Gama               5.0    5.1        winget
-            """.ReplaceLineEndings("\r\n"));
+        Fakes.AddWinGet(app);
         app.Find("UpdatesCheck").AsButton().Invoke();
         app.Until(() => app.Find("UpdatesSummary").Name == "Com versão nova: 3", "os três programas, sem o próprio app");
         Assert.False(File.Exists(Path.Combine(app.DataDir, "pedidos.txt")));
@@ -144,11 +114,13 @@ public class GameNightTests
             app.Seed("Gama", "Delta");
             app.Seed(AppKind.Game, "Zeta");
             app.Start();
+            app.Main.Patterns.Window.Pattern.SetWindowVisualState(WindowVisualState.Maximized); // a tela da CI é menor que a janela
             app.Until(() => Card(app, "Zeta") is not null, $"o card Zeta ({layout})");
             app.Main.SetForeground();
             Keyboard.TypeSimultaneously(VirtualKeyShort.CONTROL, VirtualKeyShort.KEY_J);
             app.FindByName("Que tal Zeta?");
             Assert.Equal("Jogar", app.Find("NoticeButton").Name);
+            Assert.True(app.Main.BoundingRectangle.Contains(app.Find("NoticeButton").BoundingRectangle), "o aviso saiu da janela");
             Assert.All(app.Library.GetAll(), i => Assert.Null(i.LastPlayed));
             AppSession.Shot($"sorteio-{layout}");
             Assert.Equal(AppSession.NoCrash, app.CrashLog());
