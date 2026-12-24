@@ -35,7 +35,14 @@ public partial class StoragePage : Page
         }
     }
 
-    private void OnPeriod(object sender, RoutedEventArgs e) => _viewModel.UnusedMonths = int.Parse((string)((FrameworkElement)sender).Tag, CultureInfo.InvariantCulture);
+    private void OnPeriod(object sender, RoutedEventArgs e)
+    {
+        // Ao montar a página, "Tudo" é marcado antes de ter o Tag; já é o valor inicial.
+        if (sender is FrameworkElement { Tag: string months })
+        {
+            _viewModel.UnusedMonths = int.Parse(months, CultureInfo.InvariantCulture);
+        }
+    }
 
     private void OnUninstall(object sender, RoutedEventArgs e)
     {

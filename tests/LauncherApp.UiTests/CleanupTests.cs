@@ -70,12 +70,15 @@ public class CleanupTests
         app.FindInPopups("Trabalho").AsMenuItem().Invoke();
         app.Until(() => app.Library.GetCollections()[0].AppKeys.Count == 2, "os dois entrarem na coleção");
 
-        app.Find("SelectButton").AsButton().Invoke();
-        app.Find("MarkAllButton").AsButton().Invoke();
+        // O botão do topo não aparece na tela pequena da CI.
+        app.Until(() => app.Main.FindFirstDescendant("SelectionCount") is null, "a seleção terminar");
+        Keyboard.TypeSimultaneously(VirtualKeyShort.CONTROL, VirtualKeyShort.KEY_A);
+        app.Until(() => app.Find("SelectionCount").Name == "3 selecionados", "o Ctrl+A marcar tudo de novo");
         app.Find("MarkFavoriteButton").AsButton().Invoke();
         app.Until(() => app.Library.GetAll().All(i => i.Favorite), "todos virarem favoritos");
 
-        app.Find("SelectButton").AsButton().Invoke();
+        app.Until(() => app.Main.FindFirstDescendant("SelectionCount") is null, "a seleção terminar de novo");
+        Keyboard.TypeSimultaneously(VirtualKeyShort.CONTROL, VirtualKeyShort.KEY_A);
         app.Find("SelectionCount");
         Keyboard.Type(VirtualKeyShort.ESCAPE);
         app.Until(() => app.Main.FindFirstDescendant("SelectionCount") is null, "o Esc sair da seleção");
