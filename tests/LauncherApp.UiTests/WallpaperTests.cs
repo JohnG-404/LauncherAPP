@@ -167,8 +167,15 @@ public class WallpaperTests
         app.Find("CollectionsNav").Patterns.SelectionItem.Pattern.Select();
         app.Until(() => Text(app, "Automática:") is not null, "a legenda da coleção automática");
         AppSession.Shot("we-colecao-" + look);
-        foreach (var text in new[] { "Automática:", "Grandes", "Mapas", "Adicionado por você" })
+        string[] texts = ["Automática:", "Grandes", "Mapas"];
+        if (look.StartsWith(ThemeCatalog.Wallpaper, StringComparison.Ordinal) || look.StartsWith(ThemeCatalog.Nave, StringComparison.Ordinal))
         {
+            texts = [.. texts, "Adicionado por você"]; // só os cards destes dois estilos escrevem a origem
+        }
+
+        foreach (var text in texts)
+        {
+            Assert.True(Text(app, text) is not null, $"Falta o texto {text} em Coleções no estilo {look}");
             Readable(Text(app, text)!.BoundingRectangle, 4.5, $"{text} em Coleções no estilo {look}");
         }
 
