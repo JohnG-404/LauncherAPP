@@ -30,7 +30,7 @@ public class CoverTests
             AddCover(app, "Vertical", 600, 900);
             AddCover(app, "Horizontal", 920, 430);
             app.Start();
-            app.Main.Patterns.Window.Pattern.SetWindowVisualState(WindowVisualState.Maximized);
+            app.Maximize();
 
             foreach (var name in new[] { "Vertical", "Horizontal" })
             {

@@ -103,6 +103,30 @@ public sealed class AppSession : IDisposable
         Main = _app.GetMainWindow(_automation, Timeout) ?? throw new InvalidOperationException("A janela não abriu. " + CrashLog());
     }
 
+    /// <summary>
+    /// Maximiza e confere. Um pedido que chega enquanto a janela ainda está aparecendo se perde: na tela da CI, menor que a
+    /// janela, ela ficava centralizada com a barra lateral para fora, e os testes que leem as cores mediam o vazio.
+    /// </summary>
+    public void Maximize()
+    {
+        Until(
+            () =>
+            {
+                if (IsMaximized())
+                {
+                    Thread.Sleep(300);
+                    return IsMaximized(); // continuou assim
+                }
+
+                Main.Patterns.Window.Pattern.SetWindowVisualState(WindowVisualState.Maximized);
+                return false;
+            },
+            "a janela maximizar");
+
+        // Maximizada, a moldura passa só alguns pixels da tela.
+        bool IsMaximized() => Main.Patterns.Window.Pattern.WindowVisualState.Value == WindowVisualState.Maximized && Main.BoundingRectangle.Left > -30;
+    }
+
     /// <summary>Só na primeira abertura: depois vale o que o próprio app salvou.</summary>
     private void WriteFirstSettings()
     {
