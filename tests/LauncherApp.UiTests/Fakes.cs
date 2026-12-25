@@ -17,6 +17,23 @@ internal static class Fakes
         return exe;
     }
 
+    /// <summary>Compila um programa de janela com o compilador que já vem no Windows (C# 5).</summary>
+    public static void Compile(string source, string exe)
+    {
+        var file = exe + ".cs";
+        File.WriteAllText(file, source);
+        var csc = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), @"Microsoft.NET\Framework64\v4.0.30319\csc.exe");
+        using var compiler = Process.Start(new ProcessStartInfo(csc, $"/nologo /target:winexe \"/out:{exe}\" \"{file}\"")
+        {
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardOutput = true,
+        })!;
+        var output = compiler.StandardOutput.ReadToEnd();
+        compiler.WaitForExit();
+        Assert.True(compiler.ExitCode == 0, output);
+    }
+
     public static Process Open(string exe) =>
         Process.Start(new ProcessStartInfo(exe, "-n 300 127.0.0.1") { UseShellExecute = false, CreateNoWindow = true })!;
 

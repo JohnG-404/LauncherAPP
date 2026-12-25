@@ -28,7 +28,7 @@ public class WallpaperTests
         app.Seed(AppKind.Game, "Com arte", "Sem arte");
         AddCover(app, "Com arte");
         app.Start();
-        app.Main.Patterns.Window.Pattern.SetWindowVisualState(WindowVisualState.Maximized);
+        app.Maximize();
 
         Choose(app, "Com arte");
         AppSession.Shot("wallpaper-com-arte");
@@ -52,7 +52,7 @@ public class WallpaperTests
         app.Seed(AppKind.Game, "Com arte");
         AddCover(app, "Com arte");
         app.Start();
-        app.Main.Patterns.Window.Pattern.SetWindowVisualState(WindowVisualState.Maximized);
+        app.Maximize();
 
         Choose(app, "Com arte");
         AppSession.Shot("wallpaper-palco");
@@ -75,7 +75,7 @@ public class WallpaperTests
         app.Seed(AppKind.Game, "Aurora", "Bússola", "Cometa");
         app.Seed("Agenda", "Desenho", "Planilha");
         app.Start();
-        app.Main.Patterns.Window.Pattern.SetWindowVisualState(WindowVisualState.Maximized);
+        app.Maximize();
 
         app.Until(() => SavedFolder(app) == "Cidade Neon" && RailBrightness(app) < 90, "o papel de parede escuro da área de trabalho");
         AppSession.Shot("we-segue-escuro");
@@ -148,7 +148,7 @@ public class WallpaperTests
             app.Library.CreateCollection("Grandes", new CollectionRule(CollectionRuleKind.LargerThan, 1));
             app.Library.CreateCollection("Para depois"); // com duas, as setas de ordenar ficam ligadas
             app.Start();
-            app.Main.Patterns.Window.Pattern.SetWindowVisualState(WindowVisualState.Maximized);
+            app.Maximize();
             Mouse.Position = new Point(0, 0); // parado sobre um item, ele abriria uma dica por cima do texto medido
             app.Until(() => Card(app, "Aurora") is not null, "a Biblioteca no estilo " + style);
             app.Until(() => tone == "Light" ? RailBrightness(app) > 150 : RailBrightness(app) < 110, $"os painéis {tone} no estilo {style}");

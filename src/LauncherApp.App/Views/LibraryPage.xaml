@@ -134,26 +134,42 @@
 
         <!--  Jogar, Abrir pasta, Abrir na origem e o menu (Prateleira e Palco)  -->
         <DataTemplate x:Key="HeroActions" DataType="{x:Type vm:LibraryViewModel}">
-            <StackPanel Orientation="Horizontal">
+            <!--  Numa janela estreita os botões passam para outra linha, em vez de sumir  -->
+            <WrapPanel Margin="0,-8,0,0">
                 <Button
+                    Margin="0,8,10,0"
                     Command="{Binding OpenCommand}"
                     Content="{Binding Selected.LaunchLabel}"
                     IsEnabled="{Binding Selected.CanOpen}"
                     Style="{StaticResource HeroPrimaryButton}"
                     Tag="Play24" />
                 <Button
+                    Margin="0,8,10,0"
+                    AutomationProperties.AutomationId="PlayOtimizador"
+                    AutomationProperties.HelpText="{Binding Selected.OtimizadorTip}"
+                    Command="{Binding PlayOtimizadorCommand}"
+                    Content="{DynamicResource Action_PlayOtimizador}"
+                    IsEnabled="{Binding Selected.CanPlayOtimizador, FallbackValue=False}"
+                    Style="{StaticResource HeroButton}"
+                    Tag="{Binding Selected.OtimizadorIcon}"
+                    ToolTip="{Binding Selected.OtimizadorTip}"
+                    Visibility="{Binding Selected.CanPlayOtimizador, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}" />
+                <Button
+                    Margin="0,8,10,0"
                     Command="{Binding OpenFolderCommand}"
                     Content="{DynamicResource Action_OpenFolder}"
                     IsEnabled="{Binding Selected.CanOpenFolder}"
                     Style="{StaticResource HeroButton}"
                     Tag="Folder24" />
                 <Button
+                    Margin="0,8,10,0"
                     Command="{Binding OpenOriginCommand}"
                     Content="{Binding Selected.OriginLabel}"
                     IsEnabled="{Binding Selected.CanOpenOrigin}"
                     Style="{StaticResource HeroButton}"
                     Tag="Open24" />
                 <Button
+                    Margin="0,8,10,0"
                     Width="46"
                     Padding="0"
                     AutomationProperties.Name="{DynamicResource Action_More}"
@@ -161,7 +177,7 @@
                     Content="···"
                     Style="{StaticResource HeroButton}"
                     ToolTip="{DynamicResource Action_More}" />
-            </StackPanel>
+            </WrapPanel>
         </DataTemplate>
 
         <!--  Linha do modo lista  -->
@@ -694,6 +710,16 @@
                                     Visibility="{Binding Selected.Notes, Converter={x:Static vm:NotNullToVisibilityConverter.Instance}}" />
                             </StackPanel>
                             <Border Height="12" />
+                            <Button
+                                AutomationProperties.AutomationId="PlayOtimizadorPanel"
+                                AutomationProperties.HelpText="{Binding Selected.OtimizadorTip}"
+                                Command="{Binding PlayOtimizadorCommand}"
+                                Content="{DynamicResource Action_PlayOtimizador}"
+                                IsEnabled="{Binding Selected.CanPlayOtimizador, FallbackValue=False}"
+                                Style="{StaticResource PanelAction}"
+                                Tag="{Binding Selected.OtimizadorIcon}"
+                                ToolTip="{Binding Selected.OtimizadorTip}"
+                                Visibility="{Binding Selected.CanPlayOtimizador, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}" />
                             <Button
                                 Command="{Binding OpenFolderCommand}"
                                 Content="{DynamicResource Action_OpenFolder}"

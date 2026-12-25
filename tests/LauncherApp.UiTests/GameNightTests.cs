@@ -120,7 +120,7 @@ public class GameNightTests
             app.Seed("Gama", "Delta");
             app.Seed(AppKind.Game, "Zeta");
             app.Start();
-            app.Main.Patterns.Window.Pattern.SetWindowVisualState(WindowVisualState.Maximized); // a tela da CI é menor que a janela
+            app.Maximize(); // a tela da CI é menor que a janela
             app.Until(() => Card(app, "Zeta") is not null, $"o card Zeta ({layout})");
             app.Main.SetForeground();
             Keyboard.TypeSimultaneously(VirtualKeyShort.CONTROL, VirtualKeyShort.KEY_J);

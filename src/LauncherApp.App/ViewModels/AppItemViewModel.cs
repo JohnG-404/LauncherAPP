@@ -173,6 +173,26 @@ public sealed class AppItemViewModel(LibraryItem item, ArtStamp art = default) :
 
     public bool CanOpen => LaunchPlan.Open(Item.Entry) is not null;
 
+    public bool CanPlayOtimizador => OtimizadorLink.Instance.CanPlay(Item);
+
+    /// <summary>Com o Otimizador fechado, o escudo avisa que o Windows vai pedir permissão.</summary>
+    public string OtimizadorIcon => OtimizadorLink.Instance.IsOpen ? "Rocket24" : "ShieldKeyhole24";
+
+    public string OtimizadorTip => string.Join(Environment.NewLine, new[]
+    {
+        LocalizationService.Get("Otimizador_Tip"),
+        OtimizadorLink.Instance.IsOpen ? null : LocalizationService.Get("Otimizador_TipClosed"),
+        Item.RunAsAdmin || !string.IsNullOrWhiteSpace(Item.LaunchArgs) ? LocalizationService.Get("Otimizador_TipOptions") : null,
+    }.OfType<string>());
+
+    /// <summary>O Otimizador abriu, fechou ou mudou a lista de jogos dele.</summary>
+    public void RefreshOtimizador()
+    {
+        OnPropertyChanged(nameof(CanPlayOtimizador));
+        OnPropertyChanged(nameof(OtimizadorIcon));
+        OnPropertyChanged(nameof(OtimizadorTip));
+    }
+
     public bool CanOpenOrigin => LaunchPlan.OpenInOrigin(Item.Entry) is not null;
 
     public string OriginName => Source == AppSource.Adobe ? "Creative Cloud" : SourceLabel;
@@ -448,7 +468,7 @@ public sealed class AppItemViewModel(LibraryItem item, ArtStamp art = default) :
     /// <summary>Textos que dependem do idioma.</summary>
     public void RefreshTexts()
     {
-        foreach (var name in new[] { nameof(SourceLabel), nameof(KindLabel), nameof(LaunchLabel), nameof(OriginLabel), nameof(FavoriteLabel), nameof(HeroSubtitle), nameof(OriginName), nameof(PlayTimeText), nameof(LastPlayedText), nameof(UseText), nameof(StatusText), nameof(RatingText), nameof(FpsText), nameof(FpsWhen) })
+        foreach (var name in new[] { nameof(SourceLabel), nameof(KindLabel), nameof(LaunchLabel), nameof(OriginLabel), nameof(FavoriteLabel), nameof(HeroSubtitle), nameof(OriginName), nameof(PlayTimeText), nameof(LastPlayedText), nameof(UseText), nameof(StatusText), nameof(RatingText), nameof(FpsText), nameof(FpsWhen), nameof(OtimizadorTip) })
         {
             OnPropertyChanged(name);
         }

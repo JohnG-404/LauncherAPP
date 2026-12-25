@@ -37,6 +37,47 @@ public class OtherProgramsTests
     }
 
     [UiFact]
+    public void Plays_with_otimizador_and_offers_to_play_normally_when_it_refuses()
+    {
+        using var app = new AppSession();
+        using var otimizador = new FakeOtimizador(app);
+        var alfa = Fakes.AddProgram(app, "Alfa", AppKind.Game);
+        Fakes.AddProgram(app, "Beta", AppKind.Game);
+        otimizador.Know(on: true, alfa);
+        otimizador.Answer("recebido", "aberto");
+        var closed = Environment.IsPrivilegedProcess; // sem administrador, abri-lo mostraria o aviso do Windows
+        if (!closed)
+        {
+            otimizador.Open();
+        }
+
+        app.Start();
+        app.Until(() => app.Find("PlayOtimizador").HelpText.Contains("permissão de administrador") == closed, "o botão dizer se o Windows vai pedir permissão");
+        AppSession.Shot("otimizador-vitrine");
+        app.Find("PlayOtimizador").AsButton().Invoke();
+        app.Until(() => LastPlayed("Alfa") is not null, "a Alfa contar como aberta");
+        Assert.Equal(closed ? "[--atender-launcher]" : "[]", Assert.Single(otimizador.Calls));
+        Assert.EndsWith($"\"id\":\"{OtimizadorGames.ManualId(alfa)}\"}}", Assert.Single(otimizador.Requests));
+        app.Until(() => !app.Find("PlayOtimizador").HelpText.Contains("permissão de administrador"), "o botão ver o Otimizador aberto");
+
+        var before = LastPlayed("Alfa");
+        otimizador.Answer("recusado jogo-desconhecido");
+        app.Find("PlayOtimizador").AsButton().Invoke();
+        app.FindByName("O Otimizador não tem mais Alfa na lista dele.");
+        AppSession.Shot("otimizador-recusado");
+        Assert.Equal(before, LastPlayed("Alfa"));
+        app.FindByName("Jogar normalmente").AsButton().Invoke();
+        app.Until(() => LastPlayed("Alfa") > before, "a Alfa abrir sem ele");
+
+        otimizador.Know(on: false); // desligado com o app aberto
+        app.Until(() => app.Main.FindFirstDescendant("PlayOtimizador") is null, "o botão sumir");
+        app.CloseApp();
+        Assert.Equal(AppSession.NoCrash, app.CrashLog());
+
+        DateTimeOffset? LastPlayed(string name) => app.Library.GetAll().Single(i => i.DisplayName == name).LastPlayed;
+    }
+
+    [UiFact]
     public void Start_with_windows_shows_what_windows_will_do()
     {
         const string name = "LauncherAPP";

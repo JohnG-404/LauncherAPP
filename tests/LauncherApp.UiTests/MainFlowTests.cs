@@ -71,8 +71,7 @@ public class MainFlowTests
         app.Start();
         app.Find("ShowListButton").AsButton().Invoke();
         app.Find("List");
-        app.Main.Patterns.Window.Pattern.SetWindowVisualState(WindowVisualState.Maximized);
-        app.Until(() => State(app) == WindowVisualState.Maximized, "a janela maximizar");
+        app.Maximize();
         app.CloseApp();
 
         app.Start();

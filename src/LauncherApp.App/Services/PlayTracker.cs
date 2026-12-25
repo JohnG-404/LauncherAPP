@@ -61,6 +61,9 @@ public static class PlayTracker
 
     public static bool IsWatching(string key) => Watching.ContainsKey(key);
 
+    /// <summary>O jogo já começou a rodar; <see cref="IsWatching"/> vale também enquanto ele é só esperado.</summary>
+    public static bool IsPlaying(string key) => Watching.GetValueOrDefault(key);
+
     /// <summary>O jogo já está rodando, aberto por fora do app.</summary>
     public static void TrackRunning(AppItemViewModel item)
     {

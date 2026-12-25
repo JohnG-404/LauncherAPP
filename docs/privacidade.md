@@ -66,6 +66,9 @@ nenhum arquivo.
 Para mostrar o FPS medido de cada jogo, o app lê o arquivo `partidas.json` do Otimizador, se esse programa estiver instalado, e
 usa só o jogo, a data e o FPS de cada partida. Ele não altera nem guarda uma cópia desse arquivo.
 
+O botão "Jogar com o Otimizador" só aparece se você ligar essa opção no Otimizador. O app lê a lista de jogos que ele aceita abrir e,
+quando você clica, envia só o identificador do jogo ao Otimizador deste computador. Nada passa pela internet.
+
 A página Abertos lê os programas em execução na sua conta, com a memória e as janelas de cada um, só enquanto está na tela.
 Nada disso é guardado.
 

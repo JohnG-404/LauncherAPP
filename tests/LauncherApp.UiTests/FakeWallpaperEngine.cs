@@ -60,18 +60,7 @@ internal sealed class FakeWallpaperEngine : IDisposable
     public FakeWallpaperEngine(string dir)
     {
         _dir = Directory.CreateDirectory(dir).FullName;
-        var source = Path.Combine(_dir, "fonte.cs");
-        File.WriteAllText(source, Source);
-        var csc = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), @"Microsoft.NET\Framework64\v4.0.30319\csc.exe");
-        using var compiler = Process.Start(new ProcessStartInfo(csc, $"/nologo /target:winexe \"/out:{Path.Combine(_dir, "wallpaper64.exe")}\" \"{source}\"")
-        {
-            UseShellExecute = false,
-            CreateNoWindow = true,
-            RedirectStandardOutput = true,
-        })!;
-        var output = compiler.StandardOutput.ReadToEnd();
-        compiler.WaitForExit();
-        Assert.True(compiler.ExitCode == 0, output);
+        Fakes.Compile(Source, Path.Combine(_dir, "wallpaper64.exe"));
     }
 
     /// <summary>Alguém o chamou sem haver outro aberto, e ele abriu de novo.</summary>
