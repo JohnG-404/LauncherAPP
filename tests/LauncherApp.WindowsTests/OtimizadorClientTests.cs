@@ -46,10 +46,10 @@ public class OtimizadorClientTests
         _ = Serve(Answer("recebido"));
         Assert.Equal(OtimizadorOutcome.Lost, (await Client().OpenAsync(_request, "steam.730")).Outcome);
         _ = Serve(Answer("recebido"), stay: TimeSpan.FromSeconds(5));
-        Assert.Equal(OtimizadorOutcome.Lost, (await Client().OpenAsync(_request, "steam.730")).Outcome);
+        Assert.Equal(OtimizadorOutcome.Lost, (await Client(finishSeconds: 2).OpenAsync(_request, "steam.730")).Outcome);
         await Gone();
         _ = Serve("", stay: TimeSpan.FromSeconds(5));
-        Assert.Equal(OtimizadorOutcome.NoAnswer, (await Client().OpenAsync(_request, "steam.730")).Outcome);
+        Assert.Equal(OtimizadorOutcome.NoAnswer, (await Client(receiveSeconds: 2).OpenAsync(_request, "steam.730")).Outcome);
     }
 
     [Fact]
@@ -131,7 +131,9 @@ public class OtimizadorClientTests
         }
     }
 
-    private OtimizadorClient Client(string? server = null) => new(_pipe, server ?? Me) { ReceiveTimeout = TimeSpan.FromSeconds(2), FinishTimeout = TimeSpan.FromSeconds(2) };
+    /// <summary>Espera pouco só onde o teste é o silêncio: quem responde é este mesmo processo, que divide a máquina com os outros testes.</summary>
+    private OtimizadorClient Client(string? server = null, int receiveSeconds = 30, int finishSeconds = 30) =>
+        new(_pipe, server ?? Me) { ReceiveTimeout = TimeSpan.FromSeconds(receiveSeconds), FinishTimeout = TimeSpan.FromSeconds(finishSeconds) };
 
     private string Answer(string status, string? code = null) =>
         $$"""{"contrato":1,"pedido":"{{_request}}","situacao":"{{status}}","codigo":{{(code is null ? "null" : $"\"{code}\"")}},"mensagem":"…","quando":"2026-12-24T19:00:00-03:00"}""" + "\n";
