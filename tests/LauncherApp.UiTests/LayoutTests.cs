@@ -76,6 +76,28 @@ public class LayoutTests
         }
     }
 
+    /// <summary>A busca só encolhe quando falta espaço: com vão sobrando antes dos botões da direita, ela fica inteira.</summary>
+    [UiFact]
+    public void The_search_box_takes_the_free_space_before_the_gap()
+    {
+        using var app = new AppSession();
+        app.Seed(AppKind.Game, "Alfa", "Beta");
+        app.Start();
+        app.Until(() => Card(app, "Alfa") is not null, "o card Alfa");
+
+        app.Until(
+            () =>
+            {
+                var search = app.Find("SearchBox").BoundingRectangle;
+                var rescan = app.FindByName("Reescanear").BoundingRectangle;
+                var middle = new[] { "SortButton", "HistoryButton", "SurpriseButton", "SelectButton" }
+                    .Select(id => app.Main.FindFirstDescendant(id)?.BoundingRectangle)
+                    .Max(r => r is { IsEmpty: false } box ? box.Right : 0);
+                return search.Width >= 295 || rescan.Left - middle <= 24;
+            },
+            "a busca usar o espaço livre do topo");
+    }
+
     private static void Choose(AppSession app, string layout)
     {
         app.Find("CustomizeNav").Patterns.SelectionItem.Pattern.Select();
