@@ -28,6 +28,22 @@ public class LayoutTests
         app.Until(() => NavigationOnTop(app), "o Palco voltar");
     }
 
+    /// <summary>Item sem launcher não ganha um botão apagado, na vitrine da Prateleira nem no Painel.</summary>
+    [UiFact]
+    public void Items_without_a_launcher_have_no_origin_button()
+    {
+        foreach (var layout in new[] { LibraryLayout.Prateleira, LibraryLayout.Painel })
+        {
+            using var app = new AppSession { Layout = layout.ToString() };
+            app.Seed(AppKind.Game, "Alfa");
+            app.Start();
+            app.Until(() => Hero(app) == "Alfa", $"a Alfa nos detalhes ({layout})");
+
+            Assert.NotNull(app.Main.FindFirstDescendant(c => c.ByName("Abrir pasta")));
+            Assert.Null(app.Main.FindFirstDescendant(c => c.ByName("Sem launcher")));
+        }
+    }
+
     /// <summary>Nas duas telas novas as setas andam pelos itens e o escolhido é o que os detalhes mostram.</summary>
     [UiFact]
     public void Arrows_choose_items_in_the_other_layouts()
@@ -73,22 +89,6 @@ public class LayoutTests
             app.Until(
                 () => app.Find("ShowListButton").BoundingRectangle is { IsEmpty: false } button && button.Right <= app.Main.BoundingRectangle.Right,
                 $"o último botão do topo caber ({layout})");
-        }
-    }
-
-    /// <summary>Item sem launcher não ganha um botão apagado, na vitrine da Prateleira nem no Painel.</summary>
-    [UiFact]
-    public void Items_without_a_launcher_have_no_origin_button()
-    {
-        foreach (var layout in new[] { LibraryLayout.Prateleira, LibraryLayout.Painel })
-        {
-            using var app = new AppSession { Layout = layout.ToString() };
-            app.Seed(AppKind.Game, "Alfa");
-            app.Start();
-            app.Until(() => Hero(app) == "Alfa", $"a Alfa nos detalhes ({layout})");
-
-            Assert.NotNull(app.Main.FindFirstDescendant(c => c.ByName("Abrir pasta")));
-            Assert.Null(app.Main.FindFirstDescendant(c => c.ByName("Sem launcher")));
         }
     }
 
