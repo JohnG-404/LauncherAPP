@@ -374,11 +374,25 @@ public partial class MainWindow : FluentWindow
 
         _offeredUpdate = update.Version;
 
-        var body = new System.Windows.Controls.TextBlock
+        var body = new System.Windows.Controls.StackPanel();
+        body.Children.Add(new System.Windows.Controls.TextBlock
         {
             Text = LocalizationService.Format("Update_Body", update.Version.ToString(3), Updater.Current.ToString(3)),
             TextWrapping = TextWrapping.Wrap,
-        };
+        });
+
+        // As notas das releases são escritas em português.
+        if (update.Notes is { } notes && System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "pt")
+        {
+            body.Children.Add(new System.Windows.Controls.ScrollViewer
+            {
+                MaxHeight = 260,
+                Margin = new Thickness(0, 16, 0, 0),
+                VerticalScrollBarVisibility = System.Windows.Controls.ScrollBarVisibility.Auto,
+                Content = new System.Windows.Controls.TextBlock { Text = notes, TextWrapping = TextWrapping.Wrap },
+            });
+        }
+
         if (!Views.Dialogs.DialogWindow.Show(LocalizationService.Get("Update_Title"), body, LocalizationService.Get("Update_Install"), closeText: LocalizationService.Get("Update_Later")))
         {
             return;

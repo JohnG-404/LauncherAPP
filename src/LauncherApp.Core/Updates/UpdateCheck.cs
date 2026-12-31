@@ -8,7 +8,11 @@ public sealed record UpdatePackage(string Url, string HashUrl);
 
 /// <summary>Uma versão nova publicada: número, instalador completo e a página com as novidades.</summary>
 /// <param name="Small">Instalador só com os arquivos do app, quando o .NET instalado é o mesmo da versão nova.</param>
-public sealed record UpdateInfo(Version Version, UpdatePackage Full, string PageUrl, UpdatePackage? Small = null);
+public sealed record UpdateInfo(Version Version, UpdatePackage Full, string PageUrl, UpdatePackage? Small = null)
+{
+    /// <summary>O que há de novo, em texto simples; null se a release não diz.</summary>
+    public string? Notes { get; init; }
+}
 
 /// <summary>Lê a última release do GitHub e diz se ela é mais nova que a instalada.</summary>
 public static class UpdateCheck
@@ -56,7 +60,8 @@ public static class UpdateCheck
             }
 
             var small = string.IsNullOrWhiteSpace(baseId) ? null : Find($"-update-{baseId.Trim()}.exe");
-            return Find("-setup.exe") is { } full ? new UpdateInfo(version, full, page, small) : null;
+            var notes = root.TryGetProperty("body", out var b) && b.ValueKind == JsonValueKind.String ? ReleaseNotes.ForDisplay(b.GetString()) : null;
+            return Find("-setup.exe") is { } full ? new UpdateInfo(version, full, page, small) { Notes = notes } : null;
 
             // Sem o SHA-256 publicado não dá para conferir o instalador baixado: não oferece.
             UpdatePackage? Find(string ending) =>
