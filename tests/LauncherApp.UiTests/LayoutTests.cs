@@ -76,6 +76,22 @@ public class LayoutTests
         }
     }
 
+    /// <summary>Item sem launcher não ganha um botão apagado, na vitrine da Prateleira nem no Painel.</summary>
+    [UiFact]
+    public void Items_without_a_launcher_have_no_origin_button()
+    {
+        foreach (var layout in new[] { LibraryLayout.Prateleira, LibraryLayout.Painel })
+        {
+            using var app = new AppSession { Layout = layout.ToString() };
+            app.Seed(AppKind.Game, "Alfa");
+            app.Start();
+            app.Until(() => Hero(app) == "Alfa", $"a Alfa nos detalhes ({layout})");
+
+            Assert.NotNull(app.Main.FindFirstDescendant(c => c.ByName("Abrir pasta")));
+            Assert.Null(app.Main.FindFirstDescendant(c => c.ByName("Sem launcher")));
+        }
+    }
+
     private static void Choose(AppSession app, string layout)
     {
         app.Find("CustomizeNav").Patterns.SelectionItem.Pattern.Select();

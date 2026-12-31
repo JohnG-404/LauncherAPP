@@ -46,7 +46,6 @@
     <sys:String x:Key="Action_Open">Open</sys:String>
     <sys:String x:Key="Action_OpenFolder">Open folder</sys:String>
     <sys:String x:Key="Action_OpenIn">Open in {0}</sys:String>
-    <sys:String x:Key="Action_NoLauncher">No launcher</sys:String>
     <sys:String x:Key="Action_More">More actions</sys:String>
     <sys:String x:Key="Action_Favorite">Add to favorites</sys:String>
     <sys:String x:Key="Action_Unfavorite">Remove from favorites</sys:String>
