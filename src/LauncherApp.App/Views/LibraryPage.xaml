@@ -379,10 +379,11 @@
         </Grid>
         <Border Padding="28,14,28,14">
             <StackPanel>
+            <!--  A sobra vai primeiro para a busca (até 300) e só depois para o vão antes dos botões da direita.  -->
             <!--  Janela estreita: a busca encolhe e o texto do escaneamento some antes de os botões saírem da tela.  -->
             <Grid SizeChanged="OnTopBarSizeChanged">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" MinWidth="110" MaxWidth="300" />
+                    <ColumnDefinition Width="1000*" MinWidth="110" MaxWidth="300" />
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />

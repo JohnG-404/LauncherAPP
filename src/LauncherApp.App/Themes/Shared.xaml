@@ -744,6 +744,7 @@
                                     Foreground="{DynamicResource Theme.SearchInk}"
                                     IsHitTestVisible="False"
                                     Opacity="0.6"
+                                    TextTrimming="CharacterEllipsis"
                                     Text="{TemplateBinding Tag}"
                                     Visibility="Collapsed" />
                                 <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center" />
