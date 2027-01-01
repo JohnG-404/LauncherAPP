@@ -1,7 +1,9 @@
+using System.Globalization;
 using System.IO;
 using System.Text;
 using System.Windows;
 using System.Windows.Threading;
+using LauncherApp.Core.Text;
 
 namespace LauncherApp.App.Services;
 
@@ -41,14 +43,13 @@ public static class CrashLog
     {
         try
         {
-            Directory.CreateDirectory(System.IO.Path.GetDirectoryName(Path)!);
             var text = new StringBuilder()
                 .AppendLine("==== " + DateTimeOffset.Now.ToString("yyyy-MM-dd HH:mm:ss zzz") + " [" + where + "]")
                 .AppendLine("LauncherAPP " + (typeof(CrashLog).Assembly.GetName().Version?.ToString(3) ?? "?")
                     + " | " + Environment.OSVersion.VersionString + " | " + (Environment.Is64BitProcess ? "x64" : "x86"))
                 .AppendLine(ex?.ToString() ?? "(sem detalhes)")
                 .AppendLine();
-            File.AppendAllText(Path, text.ToString());
+            LogFile.Append(Path, text.ToString());
         }
         catch (Exception logError) when (logError is IOException or UnauthorizedAccessException)
         {
@@ -64,8 +65,7 @@ public static class CrashLog
             return; // uma mensagem só, mesmo com erros em cascata
         }
 
-        var message = "O LauncherAPP encontrou um erro" + (fatal ? " e vai fechar" : "") + ".\n\n"
-            + (ex?.GetBaseException().Message ?? "") + "\n\nDetalhes em:\n" + Path;
+        var message = CrashText.Message(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, fatal, ex?.GetBaseException().Message ?? "", Path);
         try
         {
             MessageBox.Show(message, "LauncherAPP", MessageBoxButton.OK, MessageBoxImage.Error);
