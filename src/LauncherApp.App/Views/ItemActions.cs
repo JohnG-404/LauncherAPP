@@ -29,7 +29,11 @@ public static class ItemActions
         }
 
         menu.Items.Add(Entry(LocalizationService.Get("Action_OpenFolder"), () => ActionRunner.OpenFolder(item), item.CanOpenFolder));
-        menu.Items.Add(Entry(item.OriginLabel, () => ActionRunner.OpenInOrigin(item), item.CanOpenOrigin));
+        if (item.CanOpenOrigin)
+        {
+            menu.Items.Add(Entry(item.OriginLabel, () => ActionRunner.OpenInOrigin(item)));
+        }
+
         menu.Items.Add(new Separator());
 
         menu.Items.Add(Entry(item.FavoriteLabel, () => _ = store.SetFavoriteAsync(item, !item.IsFavorite)));

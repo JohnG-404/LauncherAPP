@@ -46,7 +46,6 @@
     <sys:String x:Key="Action_Open">Abrir</sys:String>
     <sys:String x:Key="Action_OpenFolder">Abrir pasta</sys:String>
     <sys:String x:Key="Action_OpenIn">Abrir no {0}</sys:String>
-    <sys:String x:Key="Action_NoLauncher">Sem launcher</sys:String>
     <sys:String x:Key="Action_More">Mais ações</sys:String>
     <sys:String x:Key="Action_Favorite">Favoritar</sys:String>
     <sys:String x:Key="Action_Unfavorite">Tirar dos favoritos</sys:String>

@@ -166,6 +166,7 @@
                     Command="{Binding OpenOriginCommand}"
                     Content="{Binding Selected.OriginLabel}"
                     IsEnabled="{Binding Selected.CanOpenOrigin}"
+                    Visibility="{Binding Selected.CanOpenOrigin, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}"
                     Style="{StaticResource HeroButton}"
                     Tag="Open24" />
                 <Button
@@ -731,6 +732,7 @@
                                 Command="{Binding OpenOriginCommand}"
                                 Content="{Binding Selected.OriginLabel}"
                                 IsEnabled="{Binding Selected.CanOpenOrigin}"
+                                Visibility="{Binding Selected.CanOpenOrigin, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}"
                                 Style="{StaticResource PanelAction}"
                                 Tag="Open24" />
                             <Button

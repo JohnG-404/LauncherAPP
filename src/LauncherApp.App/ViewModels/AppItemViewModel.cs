@@ -197,9 +197,8 @@ public sealed class AppItemViewModel(LibraryItem item, ArtStamp art = default) :
 
     public string OriginName => Source == AppSource.Adobe ? "Creative Cloud" : SourceLabel;
 
-    public string OriginLabel => CanOpenOrigin
-        ? LocalizationService.Format("Action_OpenIn", OriginName)
-        : LocalizationService.Get("Action_NoLauncher");
+    /// <summary>Texto de "Abrir na origem"; o botão e a linha do menu só aparecem com <see cref="CanOpenOrigin"/>.</summary>
+    public string OriginLabel => LocalizationService.Format("Action_OpenIn", OriginName);
 
     public bool CanOpenFolder => LaunchPlan.OpenFolder(Item.Entry) is not null;
 
